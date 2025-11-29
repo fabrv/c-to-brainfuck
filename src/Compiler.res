@@ -3,16 +3,16 @@ open Bindings
 let ops = [">", "<", "+", "-", "[", "]", ".", ","]
 
 type operation =
-| Left
-| Right
-| Inc
-| Dec
 | Output
 | Input
 | Debug
 
 type token =
 | ...operation
+| Left
+| Right
+| Inc
+| Dec
 | LBracket(int)
 | RBracket(int)
 | NoOp
@@ -42,6 +42,8 @@ let tokenize = string =>
 
 type rec tree =
 | OpNode(operation)
+| MoveNode(int)
+| ModifyNode(int)
 | LoopNode(list<tree>)
 
 type syntaxError =
@@ -62,6 +64,28 @@ let rec analyze = (tokens: list<token>, opened: int) => switch tokens {
 | list{_, ...tail} => analyze(tail, opened)
 }
 
+let isMove = token => token == Left || token == Right 
+let isModify = token => token == Inc || token == Dec
+
+let countChar = (value, toFind) =>
+  value
+  ->List.filter(token => token == toFind)
+  ->List.length
+
+let calcMoves = value => {
+  let left = value->countChar(Left)
+  let right = value->countChar(Right)
+
+  right - left
+}
+
+let calcModifies = value => {
+  let inc = value->countChar(Inc)
+  let dec = value->countChar(Dec)
+
+  inc - dec
+}
+
 let rec buildTree = (tokens: list<token>) => switch tokens {
 | list{} => (list{}, list{})
 | list{RBracket(_), ...tail} => (list{}, tail)
@@ -70,9 +94,19 @@ let rec buildTree = (tokens: list<token>) => switch tokens {
   let (siblings, final) = buildTree(remaining)
   (list{LoopNode(children), ...siblings}, final)
 | list{NoOp, ...tail} => buildTree(tail)
+| list{head, ...tail} if (head == Left || head == Right) =>
+  let (moves, remaining) = tail->ListExt.span(isMove)
+  let (siblings, final) = buildTree(remaining)
+  let token = MoveNode(list{head, ...moves}->calcMoves)
+  (list{token, ...siblings}, final)
+| list{head, ...tail} if (head == Inc || head == Dec) =>
+  let (moves, remaining) = tail->ListExt.span(isModify)
+  let (siblings, final) = buildTree(remaining)
+  let token = ModifyNode(list{head, ...moves}->calcModifies)
+  (list{token, ...siblings}, final)
 | list{operation, ...tail} =>
-    let (siblings, remaining) = buildTree(tail)
-    (list{OpNode(operation->tokenToOperation), ...siblings}, remaining)
+  let (siblings, remaining) = buildTree(tail)
+  (list{OpNode(operation->tokenToOperation), ...siblings}, remaining)
 }
 
 let parse = (tokens: list<token>) => {
@@ -100,7 +134,7 @@ ${code}
 
 let end = performance.now()
 
-console.log("Runned in ", end - start, "ms")
+console.log("Ran in ", end - start, "ms")
 
 l.memdump(mem, mp)`
 
@@ -125,19 +159,52 @@ let indexToPosition = (source, index) => {
   }  
 }
 
-let rec generateCode = (tree: list<tree>) => switch tree {
-| list{} => ""
-| list{OpNode(Left), ...tail} => "mp = mp > 0 ? mp - 1 : 0;\n" + generateCode(tail)
-| list{OpNode(Right), ...tail} => "mp++;\n" + generateCode(tail)
-| list{OpNode(Inc), ...tail} => "mem[mp] = mod((mem[mp] ?? 0) + 1, 256);\n" + generateCode(tail)
-| list{OpNode(Dec), ...tail} => "mem[mp] = mod((mem[mp] ?? 0) - 1, 256);\n" + generateCode(tail)
-| list{OpNode(Output), ...tail} => "process.stdout.write(String.fromCharCode(mem[mp] ?? 0));\n" + generateCode(tail)
-| list{OpNode(Input), ...tail} => "mem[mp] = read();\n" + generateCode(tail)
-| list{OpNode(Debug), ...tail} => "l.debug(mem, mp);\n" + generateCode(tail)
-| list{LoopNode(children), ...tail} => `while (mem[mp] > 0) {
-  ${generateCode(children)}}
-${generateCode(tail)}`
+
+let rec generateCode = (tree: list<tree>) => {
+  let generateLoop = (tree: list<tree>) => {
+    switch tree {
+    | list{ModifyNode(-1)} => "mem[mp] = 0;\n"
+    | list{
+      MoveNode(directionA),
+      ModifyNode(amount),
+      MoveNode(directionB),
+      ModifyNode(-1),
+      } if (Math.abs(directionA->Int.toFloat) == Math.abs(directionB->Int.toFloat)) =>
+      `mem[mp + ${directionA->Int.toString}] = mod((mem[mp + ${directionA->Int.toString}] ?? 0) + ((mem[mp] ?? 0) * ${amount->Int.toString}), 256);
+mem[mp]=0;\n`
+    | list{
+      MoveNode(directionA),
+      ModifyNode(1),
+      MoveNode(directionB),
+      ModifyNode(1),
+      MoveNode(directionC),
+      ModifyNode(-1)
+    } if ((directionA + directionB) == (-directionC)) =>
+      `mem[mp + ${directionA->Int.toString}] = mem[mp] ?? 0;
+mem[mp + ${(directionA + directionB)->Int.toString}] = mem[mp] ?? 0;
+mem[mp] = 0;\n`
+    | children => `while (mem[mp] > 0) {\n${generateCode(children)}}\n`
+    }
+  }
+
+  switch tree {
+  | list{} => ""
+  | list{MoveNode(val), ...tail} if (val > 0) =>
+    `mp = mp + ${val->Int.toString};\n` + generateCode(tail)
+  | list{MoveNode(val), ...tail} if (val < 0) =>
+    `mp = Math.max(0, mp + ${val->Int.toString});\n` + generateCode(tail)
+  | list{MoveNode(_), ...tail} => generateCode(tail)
+  | list{ModifyNode(val), ...tail} if (val == 0) => generateCode(tail)
+  | list{ModifyNode(val), ...tail} =>
+    `mem[mp] = mod((mem[mp] ?? 0) + ${val->Int.toString}, 256);\n` + generateCode(tail)
+  | list{OpNode(Output), ...tail} => "process.stdout.write(String.fromCharCode(mem[mp] ?? 0));\n" + generateCode(tail)
+  | list{OpNode(Input), ...tail} => "mem[mp] = read();\n" + generateCode(tail)
+  | list{OpNode(Debug), ...tail} => "l.debug(mem, mp);\n" + generateCode(tail)
+  | list{LoopNode(children), ...tail} => generateLoop(children) + generateCode(tail)
+  }
 }
+
+
 
 let handleError = (error, sourceCode) => {
   let errorString = switch error {

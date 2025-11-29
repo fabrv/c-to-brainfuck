@@ -4,6 +4,7 @@ import * as Prelude from "./Prelude.res.js";
 import * as Stdlib_List from "rescript/lib/es6/Stdlib_List.js";
 import * as Stdlib_Option from "rescript/lib/es6/Stdlib_Option.js";
 import * as Stdlib_Result from "rescript/lib/es6/Stdlib_Result.js";
+import * as Primitive_object from "rescript/lib/es6/Primitive_object.js";
 
 let ops = [
   ">",
@@ -130,6 +131,38 @@ function analyze(_tokens, _opened) {
   };
 }
 
+function isMove(token) {
+  if (token === "Left") {
+    return true;
+  } else {
+    return token === "Right";
+  }
+}
+
+function isModify(token) {
+  if (token === "Inc") {
+    return true;
+  } else {
+    return token === "Dec";
+  }
+}
+
+function countChar(value, toFind) {
+  return Stdlib_List.length(Stdlib_List.filter(value, token => Primitive_object.equal(token, toFind)));
+}
+
+function calcMoves(value) {
+  let left = countChar(value, "Left");
+  let right = countChar(value, "Right");
+  return right - left | 0;
+}
+
+function calcModifies(value) {
+  let inc = countChar(value, "Inc");
+  let dec = countChar(value, "Dec");
+  return inc - dec | 0;
+}
+
 function buildTree(_tokens) {
   while (true) {
     let tokens = _tokens;
@@ -139,41 +172,78 @@ function buildTree(_tokens) {
         /* [] */0
       ];
     }
-    let operation = tokens.hd;
-    if (typeof operation !== "object") {
-      if (operation === "NoOp") {
+    let head = tokens.hd;
+    if (typeof head !== "object") {
+      if (head === "NoOp") {
         _tokens = tokens.tl;
         continue;
       }
-      let match = buildTree(tokens.tl);
+      let tail = tokens.tl;
+      if (head === "Left" || head === "Right") {
+        let match = Prelude.ListExt.span(tail, isMove);
+        let match$1 = buildTree(match[1]);
+        let token = {
+          TAG: "MoveNode",
+          _0: calcMoves({
+            hd: head,
+            tl: match[0]
+          })
+        };
+        return [
+          {
+            hd: token,
+            tl: match$1[0]
+          },
+          match$1[1]
+        ];
+      }
+      if (head === "Inc" || head === "Dec") {
+        let match$2 = Prelude.ListExt.span(tail, isModify);
+        let match$3 = buildTree(match$2[1]);
+        let token$1 = {
+          TAG: "ModifyNode",
+          _0: calcModifies({
+            hd: head,
+            tl: match$2[0]
+          })
+        };
+        return [
+          {
+            hd: token$1,
+            tl: match$3[0]
+          },
+          match$3[1]
+        ];
+      }
+      let match$4 = buildTree(tail);
       return [
         {
           hd: {
             TAG: "OpNode",
-            _0: operation
+            _0: head
           },
-          tl: match[0]
+          tl: match$4[0]
         },
-        match[1]
+        match$4[1]
       ];
     } else {
-      if (operation.TAG !== "LBracket") {
+      if (head.TAG !== "LBracket") {
         return [
           /* [] */0,
           tokens.tl
         ];
       }
-      let match$1 = buildTree(tokens.tl);
-      let match$2 = buildTree(match$1[1]);
+      let match$5 = buildTree(tokens.tl);
+      let match$6 = buildTree(match$5[1]);
       return [
         {
           hd: {
             TAG: "LoopNode",
-            _0: match$1[0]
+            _0: match$5[0]
           },
-          tl: match$2[0]
+          tl: match$6[0]
         },
-        match$2[1]
+        match$6[1]
       ];
     }
   };
@@ -185,7 +255,7 @@ function parse(tokens) {
 }
 
 function bootstrap(code, input) {
-  return "import * as l from './lib.js'\nconst mem = [];\nlet mp = 0;\nfunction mod(n, m) {\n  return ((n % m) + m) % m;\n}\nlet input = \`" + input + "\`\n\nfunction read() {\n  let res = input[0] ?? String.fromCharCode(0)\n  input = input.substring(1)\n  return res.charCodeAt(0)\n}\n\nlet start = performance.now()\n\n" + code + "\n\nlet end = performance.now()\n\nconsole.log(\"Runned in \", end - start, \"ms\")\n\nl.memdump(mem, mp)";
+  return "import * as l from './lib.js'\nconst mem = [];\nlet mp = 0;\nfunction mod(n, m) {\n  return ((n % m) + m) % m;\n}\nlet input = \`" + input + "\`\n\nfunction read() {\n  let res = input[0] ?? String.fromCharCode(0)\n  input = input.substring(1)\n  return res.charCodeAt(0)\n}\n\nlet start = performance.now()\n\n" + code + "\n\nlet end = performance.now()\n\nconsole.log(\"Ran in \", end - start, \"ms\")\n\nl.memdump(mem, mp)";
 }
 
 function indexToPosition(source, index) {
@@ -229,30 +299,123 @@ function indexToPosition(source, index) {
   }
 }
 
-function generateCode(tree) {
-  if (tree === 0) {
-    return "";
-  }
-  let children = tree.hd;
-  if (children.TAG !== "OpNode") {
-    return "while (mem[mp] > 0) {\n  " + generateCode(children._0) + "}\n" + generateCode(tree.tl);
-  }
-  switch (children._0) {
-    case "Left" :
-      return "mp = mp > 0 ? mp - 1 : 0;\n" + generateCode(tree.tl);
-    case "Right" :
-      return "mp++;\n" + generateCode(tree.tl);
-    case "Inc" :
-      return "mem[mp] = mod((mem[mp] ?? 0) + 1, 256);\n" + generateCode(tree.tl);
-    case "Dec" :
-      return "mem[mp] = mod((mem[mp] ?? 0) - 1, 256);\n" + generateCode(tree.tl);
-    case "Output" :
-      return "process.stdout.write(String.fromCharCode(mem[mp] ?? 0));\n" + generateCode(tree.tl);
-    case "Input" :
-      return "mem[mp] = read();\n" + generateCode(tree.tl);
-    case "Debug" :
-      return "l.debug(mem, mp);\n" + generateCode(tree.tl);
-  }
+function generateCode(_tree) {
+  while (true) {
+    let tree = _tree;
+    let generateLoop = tree => {
+      if (tree !== 0) {
+        let directionA = tree.hd;
+        switch (directionA.TAG) {
+          case "MoveNode" :
+            let match = tree.tl;
+            if (match !== 0) {
+              let amount = match.hd;
+              if (amount.TAG === "ModifyNode") {
+                let amount$1 = amount._0;
+                let directionA$1 = directionA._0;
+                let match$1 = match.tl;
+                if (match$1 !== 0) {
+                  let directionB = match$1.hd;
+                  if (directionB.TAG === "MoveNode") {
+                    let match$2 = match$1.tl;
+                    if (match$2 !== 0) {
+                      let match$3 = match$2.hd;
+                      if (match$3.TAG === "ModifyNode") {
+                        if (match$3._0 !== -1) {
+                          if (amount$1 === 1) {
+                            let match$4 = match.tl;
+                            let match$5 = match$4.tl;
+                            if (match$5.hd._0 === 1) {
+                              let match$6 = match$5.tl;
+                              if (match$6 !== 0) {
+                                let directionC = match$6.hd;
+                                if (directionC.TAG === "MoveNode") {
+                                  let match$7 = match$6.tl;
+                                  if (match$7 !== 0) {
+                                    let match$8 = match$7.hd;
+                                    if (match$8.TAG === "ModifyNode" && match$8._0 === -1 && match$7.tl === 0) {
+                                      let directionB$1 = match$4.hd._0;
+                                      if ((directionA$1 + directionB$1 | 0) === (-directionC._0 | 0)) {
+                                        return "mem[mp + " + directionA$1.toString() + "] = mem[mp] ?? 0;\nmem[mp + " + (directionA$1 + directionB$1 | 0).toString() + "] = mem[mp] ?? 0;\nmem[mp] = 0;\n";
+                                      }
+                                      
+                                    }
+                                    
+                                  }
+                                  
+                                }
+                                
+                              }
+                              
+                            }
+                            
+                          }
+                          
+                        } else if (match$2.tl === 0 && Math.abs(directionA$1) === Math.abs(directionB._0)) {
+                          return "mem[mp + " + directionA$1.toString() + "] = mod((mem[mp + " + directionA$1.toString() + "] ?? 0) + ((mem[mp] ?? 0) * " + amount$1.toString() + "), 256);\nmem[mp]=0;\n";
+                        }
+                        
+                      }
+                      
+                    }
+                    
+                  }
+                  
+                }
+                
+              }
+              
+            }
+            break;
+          case "ModifyNode" :
+            if (directionA._0 === -1 && tree.tl === 0) {
+              return "mem[mp] = 0;\n";
+            }
+            break;
+          case "OpNode" :
+          case "LoopNode" :
+            break;
+        }
+      }
+      return "while (mem[mp] > 0) {\n" + generateCode(tree) + "}\n";
+    };
+    if (tree === 0) {
+      return "";
+    }
+    let val = tree.hd;
+    switch (val.TAG) {
+      case "OpNode" :
+        switch (val._0) {
+          case "Output" :
+            return "process.stdout.write(String.fromCharCode(mem[mp] ?? 0));\n" + generateCode(tree.tl);
+          case "Input" :
+            return "mem[mp] = read();\n" + generateCode(tree.tl);
+          case "Debug" :
+            return "l.debug(mem, mp);\n" + generateCode(tree.tl);
+        }
+      case "MoveNode" :
+        let tail = tree.tl;
+        let val$1 = val._0;
+        if (val$1 > 0) {
+          return "mp = mp + " + val$1.toString() + ";\n" + generateCode(tail);
+        }
+        if (val$1 < 0) {
+          return "mp = Math.max(0, mp + " + val$1.toString() + ");\n" + generateCode(tail);
+        }
+        _tree = tail;
+        continue;
+      case "ModifyNode" :
+        let tail$1 = tree.tl;
+        let val$2 = val._0;
+        if (val$2 !== 0) {
+          return "mem[mp] = mod((mem[mp] ?? 0) + " + val$2.toString() + ", 256);\n" + generateCode(tail$1);
+        }
+        _tree = tail$1;
+        continue;
+      case "LoopNode" :
+        return generateLoop(val._0) + generateCode(tree.tl);
+    }
+  };
 }
 
 function handleError(error, sourceCode) {
@@ -320,6 +483,11 @@ export {
   tokenize,
   errorMessage,
   analyze,
+  isMove,
+  isModify,
+  countChar,
+  calcMoves,
+  calcModifies,
   buildTree,
   parse,
   bootstrap,

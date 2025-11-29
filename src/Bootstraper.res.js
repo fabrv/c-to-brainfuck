@@ -10,7 +10,7 @@ function regToInt(reg) {
   switch (reg) {
     case "IP" :
       return 5;
-    case "BP" :
+    case "FP" :
       return 6;
     case "SP" :
       return 7;
@@ -671,10 +671,9 @@ function complement(regs) {
       _1: "Low"
     }),
     Operations.move(-3),
-    "<->[<->-]<[>+<-]>#",
+    "<->[<->-]<[>+<-]>",
     fromMem(undefined),
-    pop(regs),
-    Operations.debug
+    pop(regs)
   ].join("");
 }
 
@@ -744,14 +743,168 @@ function int16Sub(regA, value) {
   }
 }
 
+let int16Crawler = "\n<[-]>\n>[-]    Clear T0\n>>[-]   Clear T1\n<<<\n\n==START OF (AL || AH)==\n\n            START ON (AL)\n[>+>>+<<<-] Copy AL to T1\n>[<+>-]\n\n>>                T1\n[>+<[-]]>[<+>-]<  To Binary\n\n<<<<              AH\n[>>+>>>+<<<<<-]   Copy AH to T2\n>>[<<+>>-]\n\n>>>               T2\n[>+<[-]]>[<+>-]<  To Binary\n\n[<+>-]<           T1 || T2\n[>+<[-]]>[<+>-]<\n\n\nRun automata until (Or) condition is no longer met\nCurrent location (T1)\n[\n  >[-]\n  <<<[-]\n  <\n\n  [>>>>+>+<<<<<-]     Copy AL to T1\n  >>>>>[<<<<<+>>>>>-]\n\n  +                   Leave flag on T2\n\n  <[                  If AL != 0 then\n  >-<[-]]>[           Else        \n    <<<<<<-\n  >>>>>>-]\n\n  <<[-]               Clear T1\n\n  <<<-                Remove 1 from AL\n                      Move AL and AH\n  <[>>>>+<<<<-]\n  >[>>>>+<<<<-]\n\n  ==Go To new AL==\n  >>>>\n\n  ==Do OR again==\n  [>+>>+<<<-] Copy AL to T1\n  >[<+>-]\n\n  >>                T1\n  [>+<[-]]>[<+>-]<  To Binary\n\n  <<<<              AH\n  [>>+>>>+<<<<<-]   Copy AH to T2\n  >>[<<+>>-]\n\n  >>>               T2\n  [>+<[-]]>[<+>-]<  To Binary\n\n  [<+>-]<           T1 || T2\n  [>+<[-]]>[<+>-]\n\n  <<<<<<<<<+        Leave indicator for final return\n  >>>>>>>>\n]\n<<<<+>>>\n";
+
+function toInt16Mem(value) {
+  switch (value.TAG) {
+    case "Reg" :
+      let reg = value._0;
+      return [
+        loadTemp("GT", {
+          TAG: "Reg",
+          _0: reg,
+          _1: "High"
+        }),
+        loadTemp("HT", {
+          TAG: "Reg",
+          _0: reg,
+          _1: "Low"
+        }),
+        toTemp("GT"),
+        Operations.loop([
+          Operations.move(786),
+          Operations.modify(1),
+          Operations.move(-786),
+          Operations.modify(-1)
+        ]),
+        Operations.move(1),
+        Operations.loop([
+          Operations.move(786),
+          Operations.modify(1),
+          Operations.move(-786),
+          Operations.modify(-1)
+        ]),
+        Operations.move(786),
+        int16Crawler
+      ].join("");
+    case "Literal" :
+      return Operations.move(790 + (value._0 << 2) | 0);
+    case "TempReg" :
+      return "ToDo";
+  }
+}
+
+function fromInt16Mem(literal) {
+  if (literal !== undefined) {
+    return Operations.move(-(790 + (literal << 2) | 0) | 0);
+  } else {
+    return [
+      "<<<[<<<<]",
+      Operations.move(-804)
+    ].join("");
+  }
+}
+
+function push$1(param) {
+  let position = param._1;
+  let reg = param._0;
+  let high = position === "High";
+  return [
+    push({
+      TAG: "Reg",
+      _0: reg,
+      _1: position
+    }),
+    toInt16Mem({
+      TAG: "Reg",
+      _0: "SP",
+      _1: "Low"
+    }),
+    Operations.clearCell,
+    fromInt16Mem(undefined),
+    toReg(reg, high),
+    Operations.loop([
+      fromReg(reg, high),
+      toInt16Mem({
+        TAG: "Reg",
+        _0: "SP",
+        _1: "Low"
+      }),
+      Operations.modify(1),
+      fromInt16Mem(undefined),
+      toReg(reg, high),
+      Operations.modify(-1)
+    ]),
+    fromReg(reg, high),
+    pop({
+      TAG: "Reg",
+      _0: reg,
+      _1: position
+    }),
+    int16Increment("SP")
+  ].join("");
+}
+
+function pop$1(maybeReg) {
+  if (maybeReg === undefined) {
+    return [
+      toInt16Mem({
+        TAG: "Reg",
+        _0: "SP",
+        _1: "Low"
+      }),
+      Operations.move(-4),
+      Operations.clearCell,
+      fromInt16Mem(undefined),
+      int16Decrement("SP")
+    ].join("");
+  }
+  let position = maybeReg._1;
+  let reg = maybeReg._0;
+  return [
+    toInt16Mem({
+      TAG: "Reg",
+      _0: "SP",
+      _1: "Low"
+    }),
+    Operations.move(-4),
+    Operations.loop([
+      fromInt16Mem(undefined),
+      toReg(reg, position === "High"),
+      Operations.modify(1),
+      fromReg(reg, position === "High"),
+      toInt16Mem({
+        TAG: "Reg",
+        _0: "SP",
+        _1: "Low"
+      }),
+      Operations.move(-4),
+      Operations.modify(-1)
+    ]),
+    fromInt16Mem(undefined),
+    int16Decrement("SP"),
+    Operations.debug
+  ].join("");
+}
+
+let Stack = {
+  push: push$1,
+  pop: pop$1
+};
+
 let code = [
-  load("A", toDecimal("0503"), undefined),
-  load("B", toDecimal("0001"), undefined),
-  int16Sub("B", {
+  load("A", 5, undefined),
+  push$1({
     TAG: "Reg",
     _0: "A",
     _1: "Low"
-  })
+  }),
+  push$1({
+    TAG: "Reg",
+    _0: "A",
+    _1: "Low"
+  }),
+  push$1({
+    TAG: "Reg",
+    _0: "A",
+    _1: "Low"
+  }),
+  push$1({
+    TAG: "Reg",
+    _0: "A",
+    _1: "Low"
+  }),
+  pop$1(undefined)
 ].join("\n");
 
 await Bun.write("test.brainfuck", Optimizer.run(code));
@@ -788,6 +941,10 @@ export {
   sub,
   complement,
   int16Sub,
+  int16Crawler,
+  toInt16Mem,
+  fromInt16Mem,
+  Stack,
   code,
 }
 /* code Not a pure module */

@@ -1,7 +1,7 @@
 open Operations
 type reg =
 | IP
-| BP
+| FP
 | SP
 | A
 | B
@@ -16,7 +16,7 @@ let regToInt = reg => switch reg {
 | D => 3
 | E => 4
 | IP => 5
-| BP => 6
+| FP => 6
 | SP => 7
 }
 
@@ -476,10 +476,9 @@ let complement = (regs: regs) => {
     TempStack.push(regs->regsToVal),
     toMem(Reg(E, Low)),
     move(-3),
-    "<->[<->-]<[>+<-]>#",
+    "<->[<->-]<[>+<-]>",
     fromMem(),
     TempStack.pop(Some(regs)),
-    debug,
   ]->Array.join("")
 }
 
@@ -509,10 +508,179 @@ let int16Sub = (regA: reg, value: value) => {
   }
 }
 
+let int16Crawler = `
+<[-]>
+>[-]    Clear T0
+>>[-]   Clear T1
+<<<
+
+==START OF (AL || AH)==
+
+            START ON (AL)
+[>+>>+<<<-] Copy AL to T1
+>[<+>-]
+
+>>                T1
+[>+<[-]]>[<+>-]<  To Binary
+
+<<<<              AH
+[>>+>>>+<<<<<-]   Copy AH to T2
+>>[<<+>>-]
+
+>>>               T2
+[>+<[-]]>[<+>-]<  To Binary
+
+[<+>-]<           T1 || T2
+[>+<[-]]>[<+>-]<
+
+
+Run automata until (Or) condition is no longer met
+Current location (T1)
+[
+  >[-]
+  <<<[-]
+  <
+
+  [>>>>+>+<<<<<-]     Copy AL to T1
+  >>>>>[<<<<<+>>>>>-]
+
+  +                   Leave flag on T2
+
+  <[                  If AL != 0 then
+  >-<[-]]>[           Else        
+    <<<<<<-
+  >>>>>>-]
+
+  <<[-]               Clear T1
+
+  <<<-                Remove 1 from AL
+                      Move AL and AH
+  <[>>>>+<<<<-]
+  >[>>>>+<<<<-]
+
+  ==Go To new AL==
+  >>>>
+
+  ==Do OR again==
+  [>+>>+<<<-] Copy AL to T1
+  >[<+>-]
+
+  >>                T1
+  [>+<[-]]>[<+>-]<  To Binary
+
+  <<<<              AH
+  [>>+>>>+<<<<<-]   Copy AH to T2
+  >>[<<+>>-]
+
+  >>>               T2
+  [>+<[-]]>[<+>-]<  To Binary
+
+  [<+>-]<           T1 || T2
+  [>+<[-]]>[<+>-]
+
+  <<<<<<<<<+        Leave indicator for final return
+  >>>>>>>>
+]
+<<<<+>>>
+`
+
+let toInt16Mem = value => switch value {
+  | Reg(reg, _) =>
+    [
+      loadTemp(GT, Reg(reg, High)),
+      loadTemp(HT, Reg(reg, Low)),
+      toTemp(GT),
+      loop([
+        move(786),
+        modify(1),
+        move(-786),
+        modify(-1),
+      ]),
+      move(1),
+      loop([
+        move(786),
+        modify(1),
+        move(-786),
+        modify(-1),
+      ]),
+      move(786),
+      int16Crawler
+    ]->Array.join("")
+  | Literal(value) =>
+    let offset = 790
+    move(offset + (value * 4))
+  | TempReg(_) => "ToDo"
+}
+
+let fromInt16Mem = (~literal=?) => {
+  switch literal {
+  | Some(val) => move(-(790 + (val * 4)))
+  | None => [
+      "<<<[<<<<]",
+      move(-804)
+    ]->Array.join("")
+  }
+}
+
+module Stack = {
+  let push = (Reg(reg, position): regWithPos) => {
+    let high = position == High
+    [
+      TempStack.push(Reg(reg, position)),
+      toInt16Mem(Reg(SP, Low)),
+      clearCell,
+      fromInt16Mem(),
+      toReg(reg, ~high=high),
+      loop([
+        fromReg(reg, ~high=high),
+        toInt16Mem(Reg(SP, Low)),
+        modify(1),
+        fromInt16Mem(),
+        toReg(reg, ~high=high),
+        modify(-1),
+      ]),
+      fromReg(reg, ~high=high),
+      TempStack.pop(Some(Reg(reg, position))),
+      int16Increment(SP)
+    ]->Array.join("")
+  }
+
+  let pop = (maybeReg: option<regWithPos>) => {
+    switch maybeReg {
+      | Some(Reg(reg, position)) => [
+        toInt16Mem(Reg(SP, Low)),
+        move(-4),
+        loop([
+          fromInt16Mem(),
+          toReg(reg, ~high=position == High),
+          modify(1),
+          fromReg(reg, ~high=position == High),
+          toInt16Mem(Reg(SP, Low)),
+          move(-4),
+          modify(-1),
+        ]),
+        fromInt16Mem(),
+        int16Decrement(SP),
+        debug,
+      ]->Array.join("")
+      | None => [
+        toInt16Mem(Reg(SP, Low)),
+        move(-4),
+        clearCell,
+        fromInt16Mem(),
+        int16Decrement(SP)
+      ]->Array.join("")
+    }
+  }
+}
+
 let code = [
-  load(A, "0503"->toDecimal),
-  load(B, "0001"->toDecimal),
-  int16Sub(B, Reg(A, Low))
+  load(A, 5),
+  Stack.push(Reg(A, Low)),
+  Stack.push(Reg(A, Low)),
+  Stack.push(Reg(A, Low)),
+  Stack.push(Reg(A, Low)),
+  Stack.pop(None),
 ]->Array.join("\n")
 
 await Bindings.write("test.brainfuck", code->Optimizer.run)
