@@ -13,6 +13,14 @@ module ListExt = {
   }
 }
 
+module ArrayExt = {
+  @editor.completeFrom(Array)
+
+  type t<'a> = array<'a>
+
+  let toReverse: t<'a> => t<'a> = %raw("arr => arr.toReversed()")
+}
+
 module Tuple = {
   type t<'a, 'b> = ('a, 'b)
   let fst = ((first, _)) => first

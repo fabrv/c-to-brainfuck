@@ -29,6 +29,12 @@ let ListExt = {
   span: span
 };
 
+let toReverse = (arr => arr.toReversed());
+
+let ArrayExt = {
+  toReverse: toReverse
+};
+
 function fst(param) {
   return param[0];
 }
@@ -44,6 +50,7 @@ let Tuple = {
 
 export {
   ListExt,
+  ArrayExt,
   Tuple,
 }
 /* No side effect */

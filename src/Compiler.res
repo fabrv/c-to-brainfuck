@@ -189,6 +189,42 @@ mem[mp] = 0;\n`
 
   switch tree {
   | list{} => ""
+  | list{
+    LoopNode(list{
+      MoveNode(3),
+      ModifyNode(1),
+      MoveNode(-3),
+      ModifyNode(-1),
+    }),
+    MoveNode(3),
+    LoopNode(list{
+      MoveNode(3),
+      LoopNode(_),
+      MoveNode(-3),
+      LoopNode(list{
+        MoveNode(3),
+        ModifyNode(1),
+        MoveNode(-3),
+        ModifyNode(-1)
+      }),
+      ModifyNode(1),
+      MoveNode(3),
+      ModifyNode(-1),
+    }),
+    ModifyNode(1),
+    MoveNode(n),
+    ...tail
+  } =>
+    `//8bit crawler\nmp += ((mem[mp] * 3) + 3) + ${n->Int.toString};\n` + generateCode(tail)
+  | list{
+    MoveNode(-2),
+    LoopNode(list{
+      MoveNode(-3)
+    }),
+    MoveNode(n),
+    ...tail
+  } =>
+    `//8bit crawler return\nmp = ${(23 + n)->Int.toString};\n` + generateCode(tail)
   | list{MoveNode(val), ...tail} if (val > 0) =>
     `mp = mp + ${val->Int.toString};\n` + generateCode(tail)
   | list{MoveNode(val), ...tail} if (val < 0) =>
@@ -203,8 +239,6 @@ mem[mp] = 0;\n`
   | list{LoopNode(children), ...tail} => generateLoop(children) + generateCode(tail)
   }
 }
-
-
 
 let handleError = (error, sourceCode) => {
   let errorString = switch error {
@@ -242,6 +276,13 @@ let getSourceAndInput = async (args: array<string>) => {
   }
 }
 
+// let listen = (a: result<list<tree>, syntaxError>) => {
+//   Console.log(a->Result.map(v => {
+//     Console.log(v->List.toArray)
+//   }))
+//   a
+// }
+
 switch (await getSourceAndInput(argv)) {
 | Ok((source, input)) => 
   let startTime = nanoseconds()
@@ -250,6 +291,7 @@ switch (await getSourceAndInput(argv)) {
   source
   ->tokenize
   ->parse
+  // ->listen
   ->Result.map(generateCode)
   ->Result.map(code => bootstrap(code, input))
   ) {
