@@ -2,14 +2,22 @@ module ListExt = {
   @editor.completeFrom(List)
   type t<'a> = list<'a>
 
-  let rec span = (t: t<'a>, predicate: 'a => bool) => {
-    switch t {
-    | list{} => (list{}, list{})
-    | list{head, ...tail} if (predicate(head)) =>
-      let (ys, zs) = tail->span(predicate)
-      (list{head, ...ys}, zs)
-    | _ => (list{}, t)
+  let span = (t: t<'a>, predicate: 'a => bool) => {
+    let satisfied = ref(list{})
+    let remaining = ref(t)
+
+    let continue = ref(true)
+    while continue.contents {
+      switch remaining.contents {
+      | list{head, ...tail} if predicate(head) => {
+          satisfied := list{head, ...satisfied.contents}
+          remaining := tail
+        }
+      | _ => continue := false
+      }
     }
+
+    (satisfied.contents->List.reverse, remaining.contents)
   }
 }
 

@@ -212,19 +212,17 @@ mem[mp] = 0;\n`
       ModifyNode(-1),
     }),
     ModifyNode(1),
-    MoveNode(n),
     ...tail
   } =>
-    `//8bit crawler\nmp += ((mem[mp] * 3) + 3) + ${n->Int.toString};\n` + generateCode(tail)
+    `//8bit crawler\nmp += ((mem[mp] * 3) + 3);\n` + generateCode(tail)
   | list{
     MoveNode(-2),
     LoopNode(list{
       MoveNode(-3)
     }),
-    MoveNode(n),
     ...tail
   } =>
-    `//8bit crawler return\nmp = ${(23 + n)->Int.toString};\n` + generateCode(tail)
+    `//8bit crawler return\nmp = ${23->Int.toString};\n` + generateCode(tail)
   | list{MoveNode(val), ...tail} if (val > 0) =>
     `mp = mp + ${val->Int.toString};\n` + generateCode(tail)
   | list{MoveNode(val), ...tail} if (val < 0) =>

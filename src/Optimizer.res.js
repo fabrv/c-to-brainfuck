@@ -52,72 +52,66 @@ function calcModifies(value) {
   return inc - dec | 0;
 }
 
-function tokenize(_chars) {
-  while (true) {
-    let chars = _chars;
-    if (chars === 0) {
-      return [
-        /* [] */0,
-        /* [] */0
-      ];
-    }
-    let tail = chars.tl;
-    let head = chars.hd;
-    if ([
-        "[",
-        "]",
-        ".",
-        ",",
-        "#"
-      ].includes(head)) {
-      let match = tokenize(tail);
-      return [
-        {
+function tokenize(chars) {
+  let tokens = /* [] */0;
+  let remaining = chars;
+  let $$continue = true;
+  while ($$continue) {
+    let match = remaining;
+    if (match !== 0) {
+      let tail = match.tl;
+      let head = match.hd;
+      if ([
+          "[",
+          "]",
+          ".",
+          ",",
+          "#"
+        ].includes(head)) {
+        tokens = {
           hd: charToToken(head),
-          tl: match[0]
-        },
-        match[1]
-      ];
-    }
-    if (head === "+" || head === "-") {
-      let match$1 = Prelude.ListExt.span(tail, isModify);
-      let match$2 = tokenize(match$1[1]);
-      let token = {
-        TAG: "Modify",
-        _0: calcModifies({
-          hd: head,
-          tl: match$1[0]
-        })
-      };
-      return [
-        {
+          tl: tokens
+        };
+        remaining = tail;
+      } else if (head === "+" || head === "-") {
+        let match$1 = Prelude.ListExt.span(tail, isModify);
+        let token = {
+          TAG: "Modify",
+          _0: calcModifies({
+            hd: head,
+            tl: match$1[0]
+          })
+        };
+        tokens = {
           hd: token,
-          tl: match$2[0]
-        },
-        match$2[1]
-      ];
-    }
-    if (head === "<" || head === ">") {
-      let match$3 = Prelude.ListExt.span(tail, isMove);
-      let match$4 = tokenize(match$3[1]);
-      let token$1 = {
-        TAG: "Move",
-        _0: calcMoves({
-          hd: head,
-          tl: match$3[0]
-        })
-      };
-      return [
-        {
+          tl: tokens
+        };
+        remaining = match$1[1];
+      } else if (head === "<" || head === ">") {
+        let match$2 = Prelude.ListExt.span(tail, isMove);
+        let token$1 = {
+          TAG: "Move",
+          _0: calcMoves({
+            hd: head,
+            tl: match$2[0]
+          })
+        };
+        tokens = {
           hd: token$1,
-          tl: match$4[0]
-        },
-        match$4[1]
-      ];
+          tl: tokens
+        };
+        remaining = match$2[1];
+      } else {
+        remaining = tail;
+      }
+    } else {
+      $$continue = false;
     }
-    _chars = tail;
-    continue;
   };
+  return [
+    Stdlib_List.reverse(tokens),
+    /* [] */0
+  ];
 }
 
 function tokensToCode(token) {

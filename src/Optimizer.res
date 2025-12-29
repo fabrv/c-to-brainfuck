@@ -43,24 +43,35 @@ let calcModifies = value => {
   inc - dec
 }
 
-let rec tokenize = (chars: ListExt.t<string>) => {
-  switch chars {
-  | list{} => (list{}, list{})
-  | list{head, ...tail} if (["[", "]", ".", ",", "#"]->Array.includes(head)) =>
-    let (siblings, final) = tokenize(tail)
-    (list{head->charToToken, ...siblings}, final)
-  | list{head, ...tail} if (head == "+" || head == "-") =>
-    let (moves, remaining) = tail->ListExt.span(isModify)
-    let (siblings, final) = tokenize(remaining)
-    let token = Modify(list{head, ...moves}->calcModifies)
-    (list{token, ...siblings}, final)
-  | list{head, ...tail} if (head == "<" || head == ">") =>
-    let (moves, remaining) = tail->ListExt.span(isMove)
-    let (siblings, final) = tokenize(remaining)
-    let token = Move(list{head, ...moves}->calcMoves)
-    (list{token, ...siblings}, final)
-  | list{_, ...tail} => tokenize(tail)
+let tokenize = (chars: ListExt.t<string>) => {
+  let tokens = ref(list{})
+  let remaining = ref(chars)
+
+  let continue = ref(true)
+  while continue.contents {
+    switch remaining.contents {
+    | list{} => continue := false
+    | list{head, ...tail} if (["[", "]", ".", ",", "#"]->Array.includes(head)) => {
+        tokens := list{head->charToToken, ...tokens.contents}
+        remaining := tail
+      }
+    | list{head, ...tail} if (head == "+" || head == "-") => {
+        let (moves, rest) = tail->ListExt.span(isModify)
+        let token = Modify(list{head, ...moves}->calcModifies)
+        tokens := list{token, ...tokens.contents}
+        remaining := rest
+      }
+    | list{head, ...tail} if (head == "<" || head == ">") => {
+        let (moves, rest) = tail->ListExt.span(isMove)
+        let token = Move(list{head, ...moves}->calcMoves)
+        tokens := list{token, ...tokens.contents}
+        remaining := rest
+      }
+    | list{_, ...tail} => remaining := tail
+    }
   }
+
+  (tokens.contents->List.reverse, list{})
 }
 
 let tokensToCode = token => switch token {

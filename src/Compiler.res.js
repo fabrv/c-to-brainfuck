@@ -404,15 +404,7 @@ function generateCode(_tree) {
               if (match$2 !== 0) {
                 let match$3 = match$2.hd;
                 if (match$3.TAG === "MoveNode" && match$3._0 === -3 && match$2.tl === 0) {
-                  let match$4 = match.tl;
-                  if (match$4 !== 0) {
-                    let n = match$4.hd;
-                    if (n.TAG === "MoveNode") {
-                      return "//8bit crawler return\nmp = " + (23 + n._0 | 0).toString() + ";\n" + generateCode(match$4.tl);
-                    }
-                    
-                  }
-                  
+                  return "//8bit crawler return\nmp = " + (23).toString() + ";\n" + generateCode(match.tl);
                 }
                 
               }
@@ -443,83 +435,75 @@ function generateCode(_tree) {
       case "LoopNode" :
         let children = val._0;
         if (children !== 0) {
-          let match$5 = children.hd;
-          if (match$5.TAG === "MoveNode" && match$5._0 === 3) {
-            let match$6 = children.tl;
-            if (match$6 !== 0) {
-              let match$7 = match$6.hd;
-              if (match$7.TAG === "ModifyNode" && match$7._0 === 1) {
-                let match$8 = match$6.tl;
-                if (match$8 !== 0) {
-                  let match$9 = match$8.hd;
-                  if (match$9.TAG === "MoveNode" && match$9._0 === -3) {
-                    let match$10 = match$8.tl;
-                    if (match$10 !== 0) {
-                      let match$11 = match$10.hd;
-                      if (match$11.TAG === "ModifyNode" && match$11._0 === -1 && match$10.tl === 0) {
-                        let match$12 = tree.tl;
-                        if (match$12 !== 0) {
-                          let match$13 = match$12.hd;
-                          if (match$13.TAG === "MoveNode" && match$13._0 === 3) {
-                            let match$14 = match$12.tl;
-                            if (match$14 !== 0) {
-                              let match$15 = match$14.hd;
-                              if (match$15.TAG === "LoopNode") {
-                                let match$16 = match$15._0;
-                                if (match$16 !== 0) {
-                                  let match$17 = match$16.hd;
-                                  if (match$17.TAG === "MoveNode" && match$17._0 === 3) {
-                                    let match$18 = match$16.tl;
-                                    if (match$18 !== 0 && match$18.hd.TAG === "LoopNode") {
-                                      let match$19 = match$18.tl;
-                                      if (match$19 !== 0) {
-                                        let match$20 = match$19.hd;
-                                        if (match$20.TAG === "MoveNode" && match$20._0 === -3) {
-                                          let match$21 = match$19.tl;
-                                          if (match$21 !== 0) {
-                                            let match$22 = match$21.hd;
-                                            if (match$22.TAG === "LoopNode") {
-                                              let match$23 = match$22._0;
-                                              if (match$23 !== 0) {
-                                                let match$24 = match$23.hd;
-                                                if (match$24.TAG === "MoveNode" && match$24._0 === 3) {
-                                                  let match$25 = match$23.tl;
-                                                  if (match$25 !== 0) {
-                                                    let match$26 = match$25.hd;
-                                                    if (match$26.TAG === "ModifyNode" && match$26._0 === 1) {
-                                                      let match$27 = match$25.tl;
-                                                      if (match$27 !== 0) {
-                                                        let match$28 = match$27.hd;
-                                                        if (match$28.TAG === "MoveNode" && match$28._0 === -3) {
-                                                          let match$29 = match$27.tl;
-                                                          if (match$29 !== 0) {
-                                                            let match$30 = match$29.hd;
-                                                            if (match$30.TAG === "ModifyNode" && match$30._0 === -1 && match$29.tl === 0) {
-                                                              let match$31 = match$21.tl;
-                                                              if (match$31 !== 0) {
-                                                                let match$32 = match$31.hd;
-                                                                if (match$32.TAG === "ModifyNode" && match$32._0 === 1) {
-                                                                  let match$33 = match$31.tl;
-                                                                  if (match$33 !== 0) {
-                                                                    let match$34 = match$33.hd;
-                                                                    if (match$34.TAG === "MoveNode" && match$34._0 === 3) {
-                                                                      let match$35 = match$33.tl;
-                                                                      if (match$35 !== 0) {
-                                                                        let match$36 = match$35.hd;
-                                                                        if (match$36.TAG === "ModifyNode" && match$36._0 === -1 && match$35.tl === 0) {
-                                                                          let match$37 = match$14.tl;
-                                                                          if (match$37 !== 0) {
-                                                                            let match$38 = match$37.hd;
-                                                                            if (match$38.TAG === "ModifyNode" && match$38._0 === 1) {
-                                                                              let match$39 = match$37.tl;
-                                                                              if (match$39 !== 0) {
-                                                                                let n$1 = match$39.hd;
-                                                                                if (n$1.TAG === "MoveNode") {
-                                                                                  return "//8bit crawler\nmp += ((mem[mp] * 3) + 3) + " + n$1._0.toString() + ";\n" + generateCode(match$39.tl);
-                                                                                }
-                                                                                
-                                                                              }
-                                                                              
+          let match$4 = children.hd;
+          if (match$4.TAG === "MoveNode" && match$4._0 === 3) {
+            let match$5 = children.tl;
+            if (match$5 !== 0) {
+              let match$6 = match$5.hd;
+              if (match$6.TAG === "ModifyNode" && match$6._0 === 1) {
+                let match$7 = match$5.tl;
+                if (match$7 !== 0) {
+                  let match$8 = match$7.hd;
+                  if (match$8.TAG === "MoveNode" && match$8._0 === -3) {
+                    let match$9 = match$7.tl;
+                    if (match$9 !== 0) {
+                      let match$10 = match$9.hd;
+                      if (match$10.TAG === "ModifyNode" && match$10._0 === -1 && match$9.tl === 0) {
+                        let match$11 = tree.tl;
+                        if (match$11 !== 0) {
+                          let match$12 = match$11.hd;
+                          if (match$12.TAG === "MoveNode" && match$12._0 === 3) {
+                            let match$13 = match$11.tl;
+                            if (match$13 !== 0) {
+                              let match$14 = match$13.hd;
+                              if (match$14.TAG === "LoopNode") {
+                                let match$15 = match$14._0;
+                                if (match$15 !== 0) {
+                                  let match$16 = match$15.hd;
+                                  if (match$16.TAG === "MoveNode" && match$16._0 === 3) {
+                                    let match$17 = match$15.tl;
+                                    if (match$17 !== 0 && match$17.hd.TAG === "LoopNode") {
+                                      let match$18 = match$17.tl;
+                                      if (match$18 !== 0) {
+                                        let match$19 = match$18.hd;
+                                        if (match$19.TAG === "MoveNode" && match$19._0 === -3) {
+                                          let match$20 = match$18.tl;
+                                          if (match$20 !== 0) {
+                                            let match$21 = match$20.hd;
+                                            if (match$21.TAG === "LoopNode") {
+                                              let match$22 = match$21._0;
+                                              if (match$22 !== 0) {
+                                                let match$23 = match$22.hd;
+                                                if (match$23.TAG === "MoveNode" && match$23._0 === 3) {
+                                                  let match$24 = match$22.tl;
+                                                  if (match$24 !== 0) {
+                                                    let match$25 = match$24.hd;
+                                                    if (match$25.TAG === "ModifyNode" && match$25._0 === 1) {
+                                                      let match$26 = match$24.tl;
+                                                      if (match$26 !== 0) {
+                                                        let match$27 = match$26.hd;
+                                                        if (match$27.TAG === "MoveNode" && match$27._0 === -3) {
+                                                          let match$28 = match$26.tl;
+                                                          if (match$28 !== 0) {
+                                                            let match$29 = match$28.hd;
+                                                            if (match$29.TAG === "ModifyNode" && match$29._0 === -1 && match$28.tl === 0) {
+                                                              let match$30 = match$20.tl;
+                                                              if (match$30 !== 0) {
+                                                                let match$31 = match$30.hd;
+                                                                if (match$31.TAG === "ModifyNode" && match$31._0 === 1) {
+                                                                  let match$32 = match$30.tl;
+                                                                  if (match$32 !== 0) {
+                                                                    let match$33 = match$32.hd;
+                                                                    if (match$33.TAG === "MoveNode" && match$33._0 === 3) {
+                                                                      let match$34 = match$32.tl;
+                                                                      if (match$34 !== 0) {
+                                                                        let match$35 = match$34.hd;
+                                                                        if (match$35.TAG === "ModifyNode" && match$35._0 === -1 && match$34.tl === 0) {
+                                                                          let match$36 = match$13.tl;
+                                                                          if (match$36 !== 0) {
+                                                                            let match$37 = match$36.hd;
+                                                                            if (match$37.TAG === "ModifyNode" && match$37._0 === 1) {
+                                                                              return "//8bit crawler\nmp += ((mem[mp] * 3) + 3);\n" + generateCode(match$36.tl);
                                                                             }
                                                                             
                                                                           }
