@@ -34,3 +34,17 @@ module Tuple = {
   let fst = ((first, _)) => first
   let snd = ((_, second)) => second
 }
+
+module StringExt = {
+  @editor.completeFrom(String)
+  type t = string
+
+  let newLineEvery: (t, int) => t = (str, n) => {
+    str
+    ->String.replaceRegExp(
+      RegExp.fromString(`.{1,${n->Int.toString}}`, ~flags="g"),
+      "$&\n"
+    )
+    ->String.trimEnd
+  }
+}

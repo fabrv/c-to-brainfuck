@@ -683,6 +683,114 @@ let mod = (regA: regs, value: value) => {
   ]->Array.join("")
 }
 
+let and_ = (regA: regs, value: value) => {
+  let (toDest, fromDest) = directionsFromRegs(regA)
+  [
+    if_(regA->regsToValue, [
+      if_(value, [
+        toDest,
+        clearCell,
+        modify(1),
+        fromDest
+      ], [
+        toDest,
+        clearCell,
+        fromDest,
+      ])
+    ], [
+      toDest,
+      clearCell,
+      fromDest,
+    ])
+  ]->Array.join("")
+}
+
+let or_ = (regA: regs, value: value) => {
+  let (toDest, fromDest) = directionsFromRegs(regA)
+  [
+    if_(regA->regsToValue, [
+      toDest,
+      clearCell,
+      modify(1),
+      fromDest
+    ], [
+      if_(value, [
+        toDest,
+        clearCell,
+        modify(1),
+        fromDest
+      ], [
+        toDest,
+        clearCell,
+        fromDest,
+      ])
+    ])
+  ]->Array.join("")
+}
+
+let xor = (regA: regs, value: value) => {
+  let (toDest, fromDest) = directionsFromRegs(regA)
+  [
+    if_(regA->regsToValue, [
+      if_(value, [
+        toDest,
+        clearCell,
+        fromDest,
+      ], [
+        toDest,
+        clearCell,
+        modify(1),
+        fromDest
+      ])
+    ], [
+      if_(value, [
+        toDest,
+        clearCell,
+        modify(1),
+        fromDest
+      ], [
+        toDest,
+        clearCell,
+        fromDest,
+      ])
+    ])
+  ]->Array.join("")
+}
+
+let shl = (regA: regs, value: value) => {
+  [
+    TempStack.push(value),
+    toMem(Reg(E, Low)),
+    move(-3),
+    loop([
+      fromMem(),
+      mul(regA, Literal(2)),
+      toMem(Reg(E, Low)),
+      move(-3),
+      modify(-1)
+    ]),
+    fromMem(),
+    TempStack.pop(None)
+  ]->Array.join("")
+}
+
+let shr = (regA: regs, value: value) => {
+  [
+    TempStack.push(value),
+    toMem(Reg(E, Low)),
+    move(-3),
+    loop([
+      fromMem(),
+      div(regA, Literal(2)),
+      toMem(Reg(E, Low)),
+      move(-3),
+      modify(-1)
+    ]),
+    fromMem(),
+    TempStack.pop(None)
+  ]->Array.join("")
+}
+
 let eq = sub
 
 type case = (value, array<string>)
@@ -761,19 +869,84 @@ let toInt16Mem = value => switch value {
       int16Crawler
     ]->Array.join("")
   | Literal(value) =>
-    let offset = 790
+    let offset = 811
     move(offset + (value * 4))
   | TempReg(_) => "ToDo"
 }
 
 let fromInt16Mem = (~literal=?) => {
   switch literal {
-  | Some(val) => move(-(790 + (val * 4)))
+  | Some(val) => move(-(811 + (val * 4)))
   | None => [
       "<<<[<<<<]",
       move(-804)
     ]->Array.join("")
   }
+}
+
+let ld = (regA: regs, value: value) => {
+  let from = switch value {
+  | Literal(val) => fromInt16Mem(~literal=val)
+  | _ => fromInt16Mem()
+  }
+  [
+    TempStack.push(Literal(0)),
+    TempStack.push(Literal(0)),
+    moveValue(regA, Literal(0)),
+    toInt16Mem(value),
+    loop([
+      from,
+      toMem(Reg(E, Low)),
+      move(-3),
+      modify(1),
+      move(-3),
+      modify(1),
+      fromMem(),
+      toInt16Mem(value),
+      modify(-1)
+    ]),
+    from,
+    toMem(Reg(E, Low)),
+    move(-3),
+    loop([
+      fromMem(),
+      toInt16Mem(value),
+      modify(1),
+      from,
+      toMem(Reg(E, Low)),
+      move(-3),
+      modify(-1),
+    ]),
+    fromMem(),
+    TempStack.pop(None),
+    TempStack.pop(Some(regA))
+  ]->Array.join("")
+}
+
+let st = (regA: regs, value: value) => {
+  let from = switch value {
+  | Literal(val) => fromInt16Mem(~literal=val)
+  | _ => fromInt16Mem()
+  }
+  [
+    toInt16Mem(value),
+    clearCell,
+    from,
+    TempStack.push(regA->regsToValue),
+    toMem(Reg(E, Low)),
+    move(-3),
+    loop([
+      fromMem(),
+      toInt16Mem(value),
+      modify(1),
+      from,
+      toMem(Reg(E, Low)),
+      move(-3),
+      modify(-1),
+    ]),
+    fromMem(),
+    TempStack.pop(None),
+  ]->Array.join("")
 }
 
 module Stack = {
@@ -883,13 +1056,85 @@ let modInstructions = (offset: int) => {
   aToA->Array.concat(instructions)
 }
 
+let andInstructions = (offset: int) => {
+  [0, 1, 2, 3, 4, 5, 6, 7]->Array.map(reg =>
+    (Literal(reg + offset), [and_(Reg(A, Low), Reg(reg->intToReg, Low))])
+  )
+}
+
+let orInstructions = (offset: int) => {
+  [0, 1, 2, 3, 4, 5, 6, 7]->Array.map(reg =>
+    (Literal(reg + offset), [or_(Reg(A, Low), Reg(reg->intToReg, Low))])
+  )
+}
+
+let xorInstructions = (offset: int) => {
+  [0, 1, 2, 3, 4, 5, 6, 7]->Array.map(reg =>
+    (Literal(reg + offset), [xor(Reg(A, Low), Reg(reg->intToReg, Low))])
+  )
+}
+
+let shlInstructions = (offset: int) => {
+  [0, 1, 2, 3, 4, 5, 6, 7]->Array.map(reg =>
+    (Literal(reg + offset), [shl(Reg(A, Low), Reg(reg->intToReg, Low))])
+  )
+}
+
+let shrInstructions = (offset: int) => {
+  [0, 1, 2, 3, 4, 5, 6, 7]->Array.map(reg =>
+    (Literal(reg + offset), [shr(Reg(A, Low), Reg(reg->intToReg, Low))])
+  )
+}
+
+let movInstructions = (offset: int) => {
+  let aToA = [(Literal(offset), [])]
+  let instructions = [1, 2, 3, 4, 5, 6, 7]->Array.map(reg =>
+    (Literal(reg + offset), [moveValue(Reg(A, Low), Reg(reg->intToReg, Low))])
+  )
+  aToA->Array.concat(instructions)
+}
+
+let stoInstructions = (offset: int) => {
+  let aToA = [(Literal(offset), [])]
+  let instructions = [1, 2, 3, 4, 5, 6, 7]->Array.map(reg =>
+    (Literal(reg + offset), [moveValue(Reg(reg->intToReg, Low), Reg(A, Low))])
+  )
+  aToA->Array.concat(instructions)
+}
+
+let ldInstructions = (offset: int) => {
+  [0, 1, 2, 3, 4, 5, 6, 7]->Array.map(reg =>
+    (Literal(reg + offset), [ld(Reg(A, Low), Reg(reg->intToReg, Low))])
+  )
+}
+
+let stInstructions = (offset: int) => {
+  [0, 1, 2, 3, 4, 5, 6, 7]->Array.map(reg =>
+    (Literal(reg + offset), [st(Reg(A, Low), Reg(reg->intToReg, Low))])
+  )
+}
+
 let eval = (regs) => [
   cond(regs, [
+    // Arithmetics
     ...addInstructions(0),
     ...subInstructions(1*8),
     ...mulInstructions(2*8),
     ...divInstructions(3*8),
-    ...modInstructions(4*8)
+    ...modInstructions(4*8),
+    ...andInstructions(5*8),
+    ...orInstructions(5*8),
+    ...xorInstructions(6*8),
+    
+    // Mem managment
+    ...movInstructions(7*8),
+    ...stoInstructions(8*8),
+    ...ldInstructions(9*8),
+    ...stInstructions(10*8),
+
+    // Bit ops
+    ...shlInstructions(15*8),
+    ...shrInstructions(16*8),
   ], []),
 ]->Array.join("")
 
@@ -931,14 +1176,15 @@ let runLoop = () => [
 ]->Array.join("")
 
 let code = [
-  load(A, 30),
-  load(B, 16),
-  // mod(Reg(A, Low), Reg(B, Low))
-  load(C, 33),
-  Stack.push(Reg(C, Low)),
-  load(C, 255),
-  Stack.push(Reg(C, Low)),
-  runLoop()
+  load(A, 2),
+  st(Reg(A, Low), Reg(A, Low)),
+  //load(A, 127),
+  //load(B, 3),
+  //load(C, 33),
+  //Stack.push(Reg(C, Low)),
+  //load(C, 255),
+  //Stack.push(Reg(C, Low)),
+  //runLoop()
 ]->Array.join("\n")
 
 await Bindings.write("test.brainfuck", code->Optimizer.run)

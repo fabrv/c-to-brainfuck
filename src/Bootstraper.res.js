@@ -929,6 +929,128 @@ function mod(regA, value) {
   ].join("");
 }
 
+function and_(regA, value) {
+  let match = directionsFromRegs(regA);
+  let fromDest = match[1];
+  let toDest = match[0];
+  return [if_(regsToValue(regA), [if_(value, [
+        toDest,
+        Operations.clearCell,
+        Operations.modify(1),
+        fromDest
+      ], [
+        toDest,
+        Operations.clearCell,
+        fromDest
+      ])], [
+      toDest,
+      Operations.clearCell,
+      fromDest
+    ])].join("");
+}
+
+function or_(regA, value) {
+  let match = directionsFromRegs(regA);
+  let fromDest = match[1];
+  let toDest = match[0];
+  return [if_(regsToValue(regA), [
+      toDest,
+      Operations.clearCell,
+      Operations.modify(1),
+      fromDest
+    ], [if_(value, [
+        toDest,
+        Operations.clearCell,
+        Operations.modify(1),
+        fromDest
+      ], [
+        toDest,
+        Operations.clearCell,
+        fromDest
+      ])])].join("");
+}
+
+function xor(regA, value) {
+  let match = directionsFromRegs(regA);
+  let fromDest = match[1];
+  let toDest = match[0];
+  return [if_(regsToValue(regA), [if_(value, [
+        toDest,
+        Operations.clearCell,
+        fromDest
+      ], [
+        toDest,
+        Operations.clearCell,
+        Operations.modify(1),
+        fromDest
+      ])], [if_(value, [
+        toDest,
+        Operations.clearCell,
+        Operations.modify(1),
+        fromDest
+      ], [
+        toDest,
+        Operations.clearCell,
+        fromDest
+      ])])].join("");
+}
+
+function shl(regA, value) {
+  return [
+    push(value),
+    toMem({
+      TAG: "Reg",
+      _0: "E",
+      _1: "Low"
+    }),
+    Operations.move(-3),
+    Operations.loop([
+      fromMem(undefined),
+      mul(regA, {
+        TAG: "Literal",
+        _0: 2
+      }),
+      toMem({
+        TAG: "Reg",
+        _0: "E",
+        _1: "Low"
+      }),
+      Operations.move(-3),
+      Operations.modify(-1)
+    ]),
+    fromMem(undefined),
+    pop(undefined)
+  ].join("");
+}
+
+function shr(regA, value) {
+  return [
+    push(value),
+    toMem({
+      TAG: "Reg",
+      _0: "E",
+      _1: "Low"
+    }),
+    Operations.move(-3),
+    Operations.loop([
+      fromMem(undefined),
+      div(regA, {
+        TAG: "Literal",
+        _0: 2
+      }),
+      toMem({
+        TAG: "Reg",
+        _0: "E",
+        _1: "Low"
+      }),
+      Operations.move(-3),
+      Operations.modify(-1)
+    ]),
+    fromMem(undefined),
+    pop(undefined)
+  ].join("");
+}
+
 function cond(a, cases, $$default) {
   return [
     loadTemp("DT", regsToValue(a)),
@@ -1062,7 +1184,7 @@ function toInt16Mem(value) {
         Snippets.int16Crawler
       ].join("");
     case "Literal" :
-      return Operations.move(790 + (value._0 << 2) | 0);
+      return Operations.move(811 + (value._0 << 2) | 0);
     case "TempReg" :
       return "ToDo";
   }
@@ -1070,13 +1192,119 @@ function toInt16Mem(value) {
 
 function fromInt16Mem(literal) {
   if (literal !== undefined) {
-    return Operations.move(-(790 + (literal << 2) | 0) | 0);
+    return Operations.move(-(811 + (literal << 2) | 0) | 0);
   } else {
     return [
       "<<<[<<<<]",
       Operations.move(-804)
     ].join("");
   }
+}
+
+function ld(regA, value) {
+  let from;
+  switch (value.TAG) {
+    case "Literal" :
+      from = fromInt16Mem(value._0);
+      break;
+    case "Reg" :
+    case "TempReg" :
+      from = fromInt16Mem(undefined);
+      break;
+  }
+  return [
+    push({
+      TAG: "Literal",
+      _0: 0
+    }),
+    push({
+      TAG: "Literal",
+      _0: 0
+    }),
+    moveValue(regA, {
+      TAG: "Literal",
+      _0: 0
+    }),
+    toInt16Mem(value),
+    Operations.loop([
+      from,
+      toMem({
+        TAG: "Reg",
+        _0: "E",
+        _1: "Low"
+      }),
+      Operations.move(-3),
+      Operations.modify(1),
+      Operations.move(-3),
+      Operations.modify(1),
+      fromMem(undefined),
+      toInt16Mem(value),
+      Operations.modify(-1)
+    ]),
+    from,
+    toMem({
+      TAG: "Reg",
+      _0: "E",
+      _1: "Low"
+    }),
+    Operations.move(-3),
+    Operations.loop([
+      fromMem(undefined),
+      toInt16Mem(value),
+      Operations.modify(1),
+      from,
+      toMem({
+        TAG: "Reg",
+        _0: "E",
+        _1: "Low"
+      }),
+      Operations.move(-3),
+      Operations.modify(-1)
+    ]),
+    fromMem(undefined),
+    pop(undefined),
+    pop(regA)
+  ].join("");
+}
+
+function st(regA, value) {
+  let from;
+  switch (value.TAG) {
+    case "Literal" :
+      from = fromInt16Mem(value._0);
+      break;
+    case "Reg" :
+    case "TempReg" :
+      from = fromInt16Mem(undefined);
+      break;
+  }
+  return [
+    toInt16Mem(value),
+    Operations.clearCell,
+    from,
+    push(regsToValue(regA)),
+    toMem({
+      TAG: "Reg",
+      _0: "E",
+      _1: "Low"
+    }),
+    Operations.move(-3),
+    Operations.loop([
+      fromMem(undefined),
+      toInt16Mem(value),
+      Operations.modify(1),
+      from,
+      toMem({
+        TAG: "Reg",
+        _0: "E",
+        _1: "Low"
+      }),
+      Operations.move(-3),
+      Operations.modify(-1)
+    ]),
+    fromMem(undefined),
+    pop(undefined)
+  ].join("");
 }
 
 function push$1(param) {
@@ -1355,13 +1583,279 @@ function modInstructions(offset) {
   return aToA.concat(instructions);
 }
 
+function andInstructions(offset) {
+  return [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ].map(reg => [
+    {
+      TAG: "Literal",
+      _0: reg + offset | 0
+    },
+    [and_({
+        TAG: "Reg",
+        _0: "A",
+        _1: "Low"
+      }, {
+        TAG: "Reg",
+        _0: intToReg(reg),
+        _1: "Low"
+      })]
+  ]);
+}
+
+function orInstructions(offset) {
+  return [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ].map(reg => [
+    {
+      TAG: "Literal",
+      _0: reg + offset | 0
+    },
+    [or_({
+        TAG: "Reg",
+        _0: "A",
+        _1: "Low"
+      }, {
+        TAG: "Reg",
+        _0: intToReg(reg),
+        _1: "Low"
+      })]
+  ]);
+}
+
+function xorInstructions(offset) {
+  return [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ].map(reg => [
+    {
+      TAG: "Literal",
+      _0: reg + offset | 0
+    },
+    [xor({
+        TAG: "Reg",
+        _0: "A",
+        _1: "Low"
+      }, {
+        TAG: "Reg",
+        _0: intToReg(reg),
+        _1: "Low"
+      })]
+  ]);
+}
+
+function shlInstructions(offset) {
+  return [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ].map(reg => [
+    {
+      TAG: "Literal",
+      _0: reg + offset | 0
+    },
+    [shl({
+        TAG: "Reg",
+        _0: "A",
+        _1: "Low"
+      }, {
+        TAG: "Reg",
+        _0: intToReg(reg),
+        _1: "Low"
+      })]
+  ]);
+}
+
+function shrInstructions(offset) {
+  return [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ].map(reg => [
+    {
+      TAG: "Literal",
+      _0: reg + offset | 0
+    },
+    [shr({
+        TAG: "Reg",
+        _0: "A",
+        _1: "Low"
+      }, {
+        TAG: "Reg",
+        _0: intToReg(reg),
+        _1: "Low"
+      })]
+  ]);
+}
+
+function movInstructions(offset) {
+  let aToA = [[
+      {
+        TAG: "Literal",
+        _0: offset
+      },
+      []
+    ]];
+  let instructions = [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ].map(reg => [
+    {
+      TAG: "Literal",
+      _0: reg + offset | 0
+    },
+    [moveValue({
+        TAG: "Reg",
+        _0: "A",
+        _1: "Low"
+      }, {
+        TAG: "Reg",
+        _0: intToReg(reg),
+        _1: "Low"
+      })]
+  ]);
+  return aToA.concat(instructions);
+}
+
+function stoInstructions(offset) {
+  let aToA = [[
+      {
+        TAG: "Literal",
+        _0: offset
+      },
+      []
+    ]];
+  let instructions = [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ].map(reg => [
+    {
+      TAG: "Literal",
+      _0: reg + offset | 0
+    },
+    [moveValue({
+        TAG: "Reg",
+        _0: intToReg(reg),
+        _1: "Low"
+      }, {
+        TAG: "Reg",
+        _0: "A",
+        _1: "Low"
+      })]
+  ]);
+  return aToA.concat(instructions);
+}
+
+function ldInstructions(offset) {
+  return [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ].map(reg => [
+    {
+      TAG: "Literal",
+      _0: reg + offset | 0
+    },
+    [ld({
+        TAG: "Reg",
+        _0: "A",
+        _1: "Low"
+      }, {
+        TAG: "Reg",
+        _0: intToReg(reg),
+        _1: "Low"
+      })]
+  ]);
+}
+
+function stInstructions(offset) {
+  return [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ].map(reg => [
+    {
+      TAG: "Literal",
+      _0: reg + offset | 0
+    },
+    [st({
+        TAG: "Reg",
+        _0: "A",
+        _1: "Low"
+      }, {
+        TAG: "Reg",
+        _0: intToReg(reg),
+        _1: "Low"
+      })]
+  ]);
+}
+
 function $$eval(regs) {
   return [cond(regs, Belt_Array.concatMany([
       addInstructions(0),
       subInstructions(8),
       mulInstructions(16),
       divInstructions(24),
-      modInstructions(32)
+      modInstructions(32),
+      andInstructions(40),
+      orInstructions(40),
+      xorInstructions(48),
+      movInstructions(56),
+      stoInstructions(64),
+      ldInstructions(72),
+      stInstructions(80),
+      shlInstructions(120),
+      shrInstructions(128)
     ]), [])].join("");
 }
 
@@ -1424,21 +1918,16 @@ function runLoop() {
 }
 
 let code = [
-  load("A", 30, undefined),
-  load("B", 16, undefined),
-  load("C", 33, undefined),
-  push$1({
+  load("A", 2, undefined),
+  st({
     TAG: "Reg",
-    _0: "C",
+    _0: "A",
     _1: "Low"
-  }),
-  load("C", 255, undefined),
-  push$1({
+  }, {
     TAG: "Reg",
-    _0: "C",
+    _0: "A",
     _1: "Low"
-  }),
-  runLoop()
+  })
 ].join("\n");
 
 await Bun.write("test.brainfuck", Optimizer.run(code));
@@ -1481,18 +1970,34 @@ export {
   moveValue,
   div,
   mod,
+  and_,
+  or_,
+  xor,
+  shl,
+  shr,
   eq,
   cond,
   complement,
   int16Sub,
   toInt16Mem,
   fromInt16Mem,
+  ld,
+  st,
   Stack,
   addInstructions,
   subInstructions,
   mulInstructions,
   divInstructions,
   modInstructions,
+  andInstructions,
+  orInstructions,
+  xorInstructions,
+  shlInstructions,
+  shrInstructions,
+  movInstructions,
+  stoInstructions,
+  ldInstructions,
+  stInstructions,
   $$eval,
   runLoop,
   code,

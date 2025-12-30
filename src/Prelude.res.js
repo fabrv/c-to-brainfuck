@@ -52,9 +52,18 @@ let Tuple = {
   snd: snd
 };
 
+function newLineEvery(str, n) {
+  return str.replace(new RegExp(".{1," + n.toString() + "}", "g"), "$&\n").trimEnd();
+}
+
+let StringExt = {
+  newLineEvery: newLineEvery
+};
+
 export {
   ListExt,
   ArrayExt,
   Tuple,
+  StringExt,
 }
 /* No side effect */
