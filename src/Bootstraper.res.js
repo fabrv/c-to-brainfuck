@@ -213,9 +213,7 @@ function toMem(value) {
         ">>>[-]<<<[>>>+<<<-]>>>[>>>[-]<<<[>>>+<<<-]+>>>-]+<"
       ].join("");
     case "Literal" :
-      let value$1 = value._0;
-      let offset = (Math.abs(value$1 % 255) | 0) + 25 | 0;
-      return Operations.move(offset + (value$1 * 3 | 0) | 0);
+      return Operations.move(25 + (value._0 * 3 | 0) | 0);
     case "TempReg" :
       return [
         loadTemp("HT", {
@@ -592,6 +590,72 @@ function int16Add(regA, value) {
         return Stdlib_Array.make(Math.abs(val) | 0, int16Decrement(regA)).join("");
       } else if (val > 0) {
         return Stdlib_Array.make(Math.abs(val) | 0, int16Increment(regA)).join("");
+      } else {
+        return "";
+      }
+    case "TempReg" :
+      return "ToDO";
+  }
+}
+
+function _int16Sub(regA, value) {
+  switch (value.TAG) {
+    case "Reg" :
+      let regB = value._0;
+      return [
+        push({
+          TAG: "Reg",
+          _0: regB,
+          _1: "High"
+        }),
+        push({
+          TAG: "Reg",
+          _0: regB,
+          _1: "Low"
+        }),
+        internalOr({
+          TAG: "Reg",
+          _0: regB,
+          _1: "High"
+        }, {
+          TAG: "Reg",
+          _0: regA,
+          _1: "Low"
+        }),
+        toTemp("BT"),
+        Operations.loop([
+          fromTemp("BT"),
+          int16Decrement(regB),
+          int16Decrement(regA),
+          internalOr({
+            TAG: "Reg",
+            _0: regB,
+            _1: "High"
+          }, {
+            TAG: "Reg",
+            _0: regB,
+            _1: "Low"
+          }),
+          toTemp("BT")
+        ]),
+        fromTemp("BT"),
+        pop({
+          TAG: "Reg",
+          _0: regB,
+          _1: "Low"
+        }),
+        pop({
+          TAG: "Reg",
+          _0: regB,
+          _1: "High"
+        })
+      ].join("");
+    case "Literal" :
+      let val = value._0;
+      if (val < 0) {
+        return Stdlib_Array.make(Math.abs(val) | 0, int16Increment(regA)).join("");
+      } else if (val > 0) {
+        return Stdlib_Array.make(Math.abs(val) | 0, int16Decrement(regA)).join("");
       } else {
         return "";
       }
@@ -1393,6 +1457,74 @@ let Stack = {
   pop: pop$1
 };
 
+function cmp(regA, value) {
+  return [
+    push(regsToValue(regA)),
+    push(value),
+    loadTemp("ET", value),
+    and_({
+      TAG: "TempReg",
+      _0: "ET"
+    }, regsToValue(regA)),
+    while_({
+      TAG: "TempReg",
+      _0: "ET"
+    }, [
+      toMem({
+        TAG: "Reg",
+        _0: "E",
+        _1: "Low"
+      }),
+      Operations.move(-3),
+      Operations.modify(-1),
+      fromMem(undefined),
+      sub(regA, {
+        TAG: "Literal",
+        _0: 1
+      }),
+      pop({
+        TAG: "TempReg",
+        _0: "ET"
+      }),
+      push({
+        TAG: "TempReg",
+        _0: "ET"
+      }),
+      and_({
+        TAG: "TempReg",
+        _0: "ET"
+      }, regsToValue(regA))
+    ]),
+    pop({
+      TAG: "TempReg",
+      _0: "ET"
+    }),
+    if_(regsToValue(regA), [], [if_({
+        TAG: "TempReg",
+        _0: "ET"
+      }, [
+        toMem({
+          TAG: "Literal",
+          _0: 254
+        }),
+        Operations.modify(1),
+        fromMem(254)
+      ], [
+        toMem({
+          TAG: "Literal",
+          _0: 255
+        }),
+        Operations.modify(1),
+        fromMem(255)
+      ])]),
+    loadTemp("ET", {
+      TAG: "Literal",
+      _0: 0
+    }),
+    pop(regA)
+  ].join("");
+}
+
 function addInstructions(offset) {
   let aToA = [[
       {
@@ -1840,6 +1972,262 @@ function stInstructions(offset) {
   ]);
 }
 
+function ldi(offset) {
+  return [
+    {
+      TAG: "Literal",
+      _0: offset
+    },
+    [
+      int16Increment("IP"),
+      ld({
+        TAG: "Reg",
+        _0: "A",
+        _1: "Low"
+      }, {
+        TAG: "Reg",
+        _0: "IP",
+        _1: "Low"
+      })
+    ]
+  ];
+}
+
+function ldoInstructions(offset) {
+  return [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ].map(reg => [
+    {
+      TAG: "Literal",
+      _0: offset + reg | 0
+    },
+    [
+      int16Increment("IP"),
+      ld({
+        TAG: "Reg",
+        _0: "A",
+        _1: "Low"
+      }, {
+        TAG: "Reg",
+        _0: "IP",
+        _1: "Low"
+      }),
+      add({
+        TAG: "Reg",
+        _0: "A",
+        _1: "Low"
+      }, {
+        TAG: "Reg",
+        _0: intToReg(reg),
+        _1: "Low"
+      }),
+      ld({
+        TAG: "Reg",
+        _0: "A",
+        _1: "Low"
+      }, {
+        TAG: "Reg",
+        _0: "A",
+        _1: "Low"
+      })
+    ]
+  ]);
+}
+
+function cmpInstructions(offset) {
+  let aToA = [[
+      {
+        TAG: "Literal",
+        _0: offset
+      },
+      [
+        toMem({
+          TAG: "Literal",
+          _0: 255
+        }),
+        Operations.modify(1),
+        fromMem(255)
+      ]
+    ]];
+  let instructions = [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ].map(reg => [
+    {
+      TAG: "Literal",
+      _0: reg + offset | 0
+    },
+    [cmp({
+        TAG: "Reg",
+        _0: intToReg(reg),
+        _1: "Low"
+      }, {
+        TAG: "Reg",
+        _0: "A",
+        _1: "Low"
+      })]
+  ]);
+  return aToA.concat(instructions);
+}
+
+function tst(offset) {
+  return [
+    {
+      TAG: "Literal",
+      _0: offset
+    },
+    [if_({
+        TAG: "Reg",
+        _0: "A",
+        _1: "Low"
+      }, [], [
+        toMem({
+          TAG: "Literal",
+          _0: 255
+        }),
+        Operations.modify(1),
+        fromMem(255)
+      ])]
+  ];
+}
+
+function jmp(offset) {
+  return [
+    {
+      TAG: "Literal",
+      _0: offset
+    },
+    [
+      push({
+        TAG: "Reg",
+        _0: "A",
+        _1: "Low"
+      }),
+      push({
+        TAG: "Reg",
+        _0: "A",
+        _1: "High"
+      }),
+      int16Increment("IP"),
+      ld({
+        TAG: "Reg",
+        _0: "A",
+        _1: "High"
+      }, {
+        TAG: "Reg",
+        _0: "IP",
+        _1: "Low"
+      }),
+      int16Increment("IP"),
+      ld({
+        TAG: "Reg",
+        _0: "A",
+        _1: "Low"
+      }, {
+        TAG: "Reg",
+        _0: "IP",
+        _1: "Low"
+      }),
+      moveValue({
+        TAG: "Reg",
+        _0: "A",
+        _1: "High"
+      }, {
+        TAG: "Reg",
+        _0: "IP",
+        _1: "High"
+      }),
+      moveValue({
+        TAG: "Reg",
+        _0: "A",
+        _1: "Low"
+      }, {
+        TAG: "Reg",
+        _0: "IP",
+        _1: "Low"
+      }),
+      pop({
+        TAG: "Reg",
+        _0: "A",
+        _1: "High"
+      }),
+      pop({
+        TAG: "Reg",
+        _0: "A",
+        _1: "Low"
+      })
+    ]
+  ];
+}
+
+function jeq(offset) {
+  return [
+    {
+      TAG: "Literal",
+      _0: offset
+    },
+    [
+      toMem({
+        TAG: "Literal",
+        _0: 255
+      }),
+      Operations.loop([
+        fromMem(255),
+        Prelude.Tuple.snd(jmp(offset)).join(""),
+        toMem({
+          TAG: "Literal",
+          _0: 255
+        }),
+        Operations.clearCell
+      ]),
+      fromMem(255)
+    ]
+  ];
+}
+
+function jne(offset) {
+  return [
+    {
+      TAG: "Literal",
+      _0: offset
+    },
+    [
+      toMem({
+        TAG: "Literal",
+        _0: 255
+      }),
+      Operations.loop([
+        fromMem(255),
+        toTemp("ET"),
+        Operations.modify(1),
+        fromTemp("ET"),
+        toMem({
+          TAG: "Literal",
+          _0: 255
+        }),
+        Operations.modify(-1)
+      ]),
+      fromMem(255),
+      if_({
+        TAG: "TempReg",
+        _0: "ET"
+      }, [], [])
+    ]
+  ];
+}
+
 function $$eval(regs) {
   return [cond(regs, Belt_Array.concatMany([
       addInstructions(0),
@@ -1854,8 +2242,15 @@ function $$eval(regs) {
       stoInstructions(64),
       ldInstructions(72),
       stInstructions(80),
-      shlInstructions(120),
-      shrInstructions(128)
+      [ldi(88)],
+      ldoInstructions(96),
+      shlInstructions(104),
+      shrInstructions(112),
+      cmpInstructions(120),
+      [
+        tst(128),
+        jmp(136)
+      ]
     ]), [])].join("");
 }
 
@@ -1918,16 +2313,27 @@ function runLoop() {
 }
 
 let code = [
-  load("A", 2, undefined),
-  st({
+  load("A", 127, undefined),
+  load("B", 3, undefined),
+  load("C", 88, undefined),
+  push$1({
     TAG: "Reg",
-    _0: "A",
+    _0: "C",
     _1: "Low"
-  }, {
+  }),
+  load("C", 23, undefined),
+  push$1({
     TAG: "Reg",
-    _0: "A",
+    _0: "C",
     _1: "Low"
-  })
+  }),
+  load("C", 255, undefined),
+  push$1({
+    TAG: "Reg",
+    _0: "C",
+    _1: "Low"
+  }),
+  runLoop()
 ].join("\n");
 
 await Bun.write("test.brainfuck", Optimizer.run(code));
@@ -1963,6 +2369,7 @@ export {
   int16Decrement,
   internalOr,
   int16Add,
+  _int16Sub,
   add,
   sub,
   mul,
@@ -1984,6 +2391,7 @@ export {
   ld,
   st,
   Stack,
+  cmp,
   addInstructions,
   subInstructions,
   mulInstructions,
@@ -1998,6 +2406,13 @@ export {
   stoInstructions,
   ldInstructions,
   stInstructions,
+  ldi,
+  ldoInstructions,
+  cmpInstructions,
+  tst,
+  jmp,
+  jeq,
+  jne,
   $$eval,
   runLoop,
   code,

@@ -192,7 +192,7 @@ let toMem = value => switch value {
       ">>>[-]<<<[>>>+<<<-]>>>[>>>[-]<<<[>>>+<<<-]+>>>-]+<"
     ]->Array.join("")
   | Literal(value) =>
-    let offset = Math.abs((value % 255)->Int.toFloat)->Float.toInt + 25
+    let offset = 25
     move(offset + (value * 3))
   | TempReg(treg) => [
     loadTemp(HT, TempReg(treg)),
@@ -425,7 +425,7 @@ let int16Add = (regA: reg, value: value) => {
   }
 }
 
-let int16Sub = (regA: reg, value: value) => {
+let _int16Sub = (regA: reg, value: value) => {
   switch value {
   | Literal(val) if (val < 0) => Array.make(~length={Math.abs(val->Int.toFloat)->Float.toInt}, int16Increment(regA))->Array.join("")
   | Literal(val) if (val > 0) => Array.make(~length={Math.abs(val->Int.toFloat)->Float.toInt}, int16Decrement(regA))->Array.join("")
@@ -1000,6 +1000,39 @@ module Stack = {
   }
 }
 
+let cmp = (regA: regs, value: value) => {
+  [
+    TempStack.push(regA->regsToValue),
+    TempStack.push(value),
+    loadTemp(ET, value),
+    and_(TempReg(ET), regA->regsToValue),
+    while_(TempReg(ET), [
+      toMem(Reg(E, Low)),
+      move(-3),
+      modify(-1),
+      fromMem(),
+      sub(regA, Literal(1)),
+      TempStack.pop(Some(TempReg(ET))),
+      TempStack.push(TempReg(ET)),
+      and_(TempReg(ET), regA->regsToValue),
+    ]),
+    TempStack.pop(Some(TempReg(ET))),
+    if_(regA->regsToValue, [], [
+      if_(TempReg(ET), [
+        toMem(Literal(254)),
+        modify(1),
+        fromMem(~literal=254),
+      ], [
+        toMem(Literal(255)),
+        modify(1),
+        fromMem(~literal=255),
+      ])
+    ]),
+    loadTemp(ET, Literal(0)),
+    TempStack.pop(Some(regA))
+  ]->Array.join("")
+}
+
 // TODO: THIS EVENTUALLY HAS TO USE 16bit ADD
 let addInstructions = (offset: int) => {
   let aToA = [(Literal(0), [
@@ -1114,6 +1147,92 @@ let stInstructions = (offset: int) => {
   )
 }
 
+let ldi = (offset: int) => {
+  (Literal(offset), [
+    int16Increment(IP),
+    ld(Reg(A, Low), Reg(IP, Low)),
+  ]) 
+}
+
+let ldoInstructions = (offset: int) => {
+  [0, 1, 2, 3, 4, 5, 6, 7]->Array.map(reg =>
+    (Literal(offset + reg), [
+      int16Increment(IP),
+      ld(Reg(A, Low), Reg(IP, Low)),
+      add(Reg(A, Low), Reg(reg->intToReg, Low)),
+      ld(Reg(A, Low), Reg(A, Low))
+    ]) 
+  )
+}
+
+let cmpInstructions = (offset: int) => {
+  let aToA = [(Literal(offset), [
+    toMem(Literal(255)),
+    modify(1),
+    fromMem(~literal=255)
+  ])]
+  let instructions = [1, 2, 3, 4, 5, 6, 7]->Array.map(reg =>
+    (Literal(reg + offset), [cmp(Reg(reg->intToReg, Low), Reg(A, Low))])
+  )
+  aToA->Array.concat(instructions)
+}
+
+let tst = (offset: int) => {
+  (Literal(offset), [
+    if_(Reg(A, Low), [], [
+      toMem(Literal(255)),
+      modify(1),
+      fromMem(~literal=255)
+    ])
+  ])
+}
+
+let jmp = (offset: int) => {
+  (Literal(offset), [
+    TempStack.push(Reg(A, Low)),
+    TempStack.push(Reg(A, High)),
+    int16Increment(IP),
+    ld(Reg(A, High), Reg(IP, Low)),
+    int16Increment(IP),
+    ld(Reg(A, Low), Reg(IP, Low)),
+    moveValue(Reg(A, High), Reg(IP, High)),
+    moveValue(Reg(A, Low), Reg(IP, Low)),
+    TempStack.pop(Some(Reg(A, High))),
+    TempStack.pop(Some(Reg(A, Low)))
+  ])
+}
+
+let jeq = (offset: int) => {
+  (Literal(offset), [
+    toMem(Literal(255)),
+    loop([
+      fromMem(~literal=255),
+      jmp(offset)->Tuple.snd->Array.join(""),
+      toMem(Literal(255)),
+      clearCell,
+    ]),
+    fromMem(~literal=255)
+  ])
+}
+
+let jne = (offset: int) => {
+  (Literal(offset), [
+    toMem(Literal(255)),
+    loop([
+      fromMem(~literal=255),
+      toTemp(ET),
+      modify(1),
+      fromTemp(ET),
+      toMem(Literal(255)),
+      modify(-1),
+    ]),
+    fromMem(~literal=255),
+    if_(TempReg(ET), [], [
+      
+    ])
+  ])
+}
+
 let eval = (regs) => [
   cond(regs, [
     // Arithmetics
@@ -1131,14 +1250,21 @@ let eval = (regs) => [
     ...stoInstructions(8*8),
     ...ldInstructions(9*8),
     ...stInstructions(10*8),
+    ldi(11*8),
+    ...ldoInstructions(12*8),
 
     // Bit ops
-    ...shlInstructions(15*8),
-    ...shrInstructions(16*8),
+    ...shlInstructions(13*8),
+    ...shrInstructions(14*8),
+
+    // Compare
+    ...cmpInstructions(15*8),
+    tst(16*8),
+    jmp(17*8),
   ], []),
 ]->Array.join("")
 
-let runLoop = () => [
+let runLoop = () => {[
   toInt16Mem(Reg(IP, Low)),
   loop([
     fromInt16Mem(),
@@ -1173,18 +1299,18 @@ let runLoop = () => [
     modify(-255),
   ]),
   fromTemp(CT)
-]->Array.join("")
+]->Array.join("")}
 
 let code = [
-  load(A, 2),
-  st(Reg(A, Low), Reg(A, Low)),
-  //load(A, 127),
-  //load(B, 3),
-  //load(C, 33),
-  //Stack.push(Reg(C, Low)),
-  //load(C, 255),
-  //Stack.push(Reg(C, Low)),
-  //runLoop()
+  load(A, 127),
+  load(B, 3),
+  load(C, 88),
+  Stack.push(Reg(C, Low)),
+  load(C, 23),
+  Stack.push(Reg(C, Low)),
+  load(C, 255),
+  Stack.push(Reg(C, Low)),
+  runLoop()
 ]->Array.join("\n")
 
 await Bindings.write("test.brainfuck", code->Optimizer.run)

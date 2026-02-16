@@ -95,3 +95,4 @@ let run = source =>
   ->List.toArray
   ->Array.map(tokensToCode)
   ->Array.join("")
+  //->StringExt.newLineEvery(100)
