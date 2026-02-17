@@ -1000,6 +1000,25 @@ module Stack = {
   }
 }
 
+let readMem = (dest: regs, memAddr: int) => {
+  let (toDest, fromDest) = directionsFromRegs(dest)
+  [
+    toDest,
+    clearCell,
+    fromDest,
+    toMem(Literal(memAddr)),
+    loop([
+      fromMem(~literal=memAddr),
+      toDest,
+      modify(1),
+      fromDest,
+      toMem(Literal(memAddr)),
+      modify(-1),
+    ]),
+    fromMem(~literal=memAddr),
+  ]->Array.join("")
+}
+
 let cmp = (regA: regs, value: value) => {
   [
     TempStack.push(regA->regsToValue),
@@ -1217,19 +1236,121 @@ let jeq = (offset: int) => {
 
 let jne = (offset: int) => {
   (Literal(offset), [
-    toMem(Literal(255)),
-    loop([
-      fromMem(~literal=255),
-      toTemp(ET),
-      modify(1),
-      fromTemp(ET),
-      toMem(Literal(255)),
-      modify(-1),
-    ]),
-    fromMem(~literal=255),
+    TempStack.push(TempReg(ET)),
+    readMem(TempReg(ET), 255),
     if_(TempReg(ET), [], [
-      
+      jmp(offset)->Tuple.snd->Array.join("")
+    ]),
+    TempStack.pop(Some(TempReg(ET))),
+  ])
+}
+
+let jlt = (offset: int) => {
+  (Literal(offset), [
+    TempStack.push(TempReg(ET)),
+    readMem(TempReg(ET), 254),
+    if_(TempReg(ET), [
+      jmp(offset)->Tuple.snd->Array.join("")
+    ], []),
+    TempStack.pop(Some(TempReg(ET))),
+  ])
+}
+
+let jgt = (offset: int) => {
+  (Literal(offset), [
+    TempStack.push(TempReg(ET)),
+    toMem(Literal(255)),
+    "[<+>-]<",
+    fromMem(~literal=254),
+    readMem(TempReg(ET), 254),
+    if_(TempReg(ET), [], [
+      jmp(offset)->Tuple.snd->Array.join("")
+    ]),
+    TempStack.pop(Some(TempReg(ET))),
+  ])
+}
+
+let jle = (offset: int) => {
+  (Literal(offset), [
+    TempStack.push(TempReg(ET)),
+    toMem(Literal(255)),
+    "[<+>-]<",
+    fromMem(~literal=254),
+    readMem(TempReg(ET), 254),
+    if_(TempReg(ET), [
+      jmp(offset)->Tuple.snd->Array.join("")
+    ], []),
+    TempStack.pop(Some(TempReg(ET))),
+  ])
+}
+
+let jge = (offset: int) => {
+  (Literal(offset), [
+    TempStack.push(TempReg(ET)),
+    readMem(TempReg(ET), 254),
+    if_(TempReg(ET), [], [
+      jmp(offset)->Tuple.snd->Array.join("")
+    ]),
+    TempStack.pop(Some(TempReg(ET))),
+  ])
+}
+let call = (offset: int) => {
+  (Literal(offset), [
+    int16Increment(IP),
+    int16Increment(IP),
+    int16Increment(IP),
+    Stack.push(Reg(IP, High)),
+    Stack.push(Reg(IP, Low)),
+    int16Decrement(IP),
+    int16Decrement(IP),
+    int16Decrement(IP),
+    jmp(offset)->Tuple.snd->Array.join(""),
+  ])
+}
+
+let ret = (offset: int) => {
+  (Literal(offset), [
+    Stack.pop(Some(Reg(IP, Low))),
+    Stack.pop(Some(Reg(IP, High))),
+  ])
+}
+
+let jmprInstructions = (offset: int) => {
+  [0, 1, 2, 3, 4, 5, 6, 7]->Array.map(reg => {
+    let r = reg->intToReg
+    (Literal(reg + offset), [
+      TempStack.push(Reg(r, High)),
+      TempStack.push(Reg(r, Low)),
+      moveValue(Reg(IP, High), Reg(r, High)),
+      moveValue(Reg(IP, Low), Reg(r, Low)),
+      TempStack.pop(Some(Reg(r, Low))),
+      TempStack.pop(Some(Reg(r, High))),
     ])
+  })
+}
+
+let pushInstructions = (offset: int) => {
+  [0, 1, 2, 3, 4, 5, 6, 7]->Array.map(reg =>
+    (Literal(reg + offset), [Stack.push(Reg(reg->intToReg, Low))])
+  )
+}
+
+
+let popInstructions = (offset: int) => {
+  [0, 1, 2, 3, 4, 5, 6, 7]->Array.map(reg =>
+    (Literal(reg + offset), [Stack.pop(Some(Reg(reg->intToReg, Low)))])
+  )
+}
+
+let incInstructions = (offset: int) => {
+  [0, 1, 2, 3, 4, 5, 6, 7]->Array.map(reg =>
+    (Literal(reg + offset), [int16Increment(reg->intToReg)])
+  )
+}
+
+let noOp = (offset: int) => {
+  (Literal(offset), [
+    int16Increment(IP),
   ])
 }
 
@@ -1242,25 +1363,42 @@ let eval = (regs) => [
     ...divInstructions(3*8),
     ...modInstructions(4*8),
     ...andInstructions(5*8),
-    ...orInstructions(5*8),
-    ...xorInstructions(6*8),
-    
+    ...orInstructions(6*8),
+    ...xorInstructions(7*8),
+
     // Mem managment
-    ...movInstructions(7*8),
-    ...stoInstructions(8*8),
-    ...ldInstructions(9*8),
-    ...stInstructions(10*8),
-    ldi(11*8),
-    ...ldoInstructions(12*8),
+    ...movInstructions(8*8),
+    ...stoInstructions(9*8),
+    ...ldInstructions(10*8),
+    ...stInstructions(11*8),
+    ldi(12*8),
+    ...ldoInstructions(13*8),
 
     // Bit ops
-    ...shlInstructions(13*8),
-    ...shrInstructions(14*8),
+    ...shlInstructions(14*8),
+    ...shrInstructions(15*8),
 
     // Compare
-    ...cmpInstructions(15*8),
-    tst(16*8),
-    jmp(17*8),
+    ...cmpInstructions(16*8),
+    tst(17*8),
+    jmp(18*8),
+    jeq(19*8),
+    jne(20*8),
+    jlt(21*8),
+    jgt(22*8),
+    jle(23*8),
+    jge(24*8),
+    ...jmprInstructions(25*8),
+
+    // Branching
+    call(26*8),
+    ret(27*8),
+
+    // Stack
+    ...pushInstructions(28*8),
+    ...popInstructions(29*8),
+    ...incInstructions(30*8),
+    noOp(31*8)
   ], []),
 ]->Array.join("")
 

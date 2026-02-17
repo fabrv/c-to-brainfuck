@@ -1457,6 +1457,33 @@ let Stack = {
   pop: pop$1
 };
 
+function readMem(dest, memAddr) {
+  let match = directionsFromRegs(dest);
+  let fromDest = match[1];
+  let toDest = match[0];
+  return [
+    toDest,
+    Operations.clearCell,
+    fromDest,
+    toMem({
+      TAG: "Literal",
+      _0: memAddr
+    }),
+    Operations.loop([
+      fromMem(memAddr),
+      toDest,
+      Operations.modify(1),
+      fromDest,
+      toMem({
+        TAG: "Literal",
+        _0: memAddr
+      }),
+      Operations.modify(-1)
+    ]),
+    fromMem(memAddr)
+  ].join("");
+}
+
 function cmp(regA, value) {
   return [
     push(regsToValue(regA)),
@@ -2204,27 +2231,328 @@ function jne(offset) {
       _0: offset
     },
     [
+      push({
+        TAG: "TempReg",
+        _0: "ET"
+      }),
+      readMem({
+        TAG: "TempReg",
+        _0: "ET"
+      }, 255),
+      if_({
+        TAG: "TempReg",
+        _0: "ET"
+      }, [], [Prelude.Tuple.snd(jmp(offset)).join("")]),
+      pop({
+        TAG: "TempReg",
+        _0: "ET"
+      })
+    ]
+  ];
+}
+
+function jlt(offset) {
+  return [
+    {
+      TAG: "Literal",
+      _0: offset
+    },
+    [
+      push({
+        TAG: "TempReg",
+        _0: "ET"
+      }),
+      readMem({
+        TAG: "TempReg",
+        _0: "ET"
+      }, 254),
+      if_({
+        TAG: "TempReg",
+        _0: "ET"
+      }, [Prelude.Tuple.snd(jmp(offset)).join("")], []),
+      pop({
+        TAG: "TempReg",
+        _0: "ET"
+      })
+    ]
+  ];
+}
+
+function jgt(offset) {
+  return [
+    {
+      TAG: "Literal",
+      _0: offset
+    },
+    [
+      push({
+        TAG: "TempReg",
+        _0: "ET"
+      }),
       toMem({
         TAG: "Literal",
         _0: 255
       }),
-      Operations.loop([
-        fromMem(255),
-        toTemp("ET"),
-        Operations.modify(1),
-        fromTemp("ET"),
-        toMem({
-          TAG: "Literal",
-          _0: 255
-        }),
-        Operations.modify(-1)
-      ]),
-      fromMem(255),
+      "[<+>-]<",
+      fromMem(254),
+      readMem({
+        TAG: "TempReg",
+        _0: "ET"
+      }, 254),
       if_({
         TAG: "TempReg",
         _0: "ET"
-      }, [], [])
+      }, [], [Prelude.Tuple.snd(jmp(offset)).join("")]),
+      pop({
+        TAG: "TempReg",
+        _0: "ET"
+      })
     ]
+  ];
+}
+
+function jle(offset) {
+  return [
+    {
+      TAG: "Literal",
+      _0: offset
+    },
+    [
+      push({
+        TAG: "TempReg",
+        _0: "ET"
+      }),
+      toMem({
+        TAG: "Literal",
+        _0: 255
+      }),
+      "[<+>-]<",
+      fromMem(254),
+      readMem({
+        TAG: "TempReg",
+        _0: "ET"
+      }, 254),
+      if_({
+        TAG: "TempReg",
+        _0: "ET"
+      }, [Prelude.Tuple.snd(jmp(offset)).join("")], []),
+      pop({
+        TAG: "TempReg",
+        _0: "ET"
+      })
+    ]
+  ];
+}
+
+function jge(offset) {
+  return [
+    {
+      TAG: "Literal",
+      _0: offset
+    },
+    [
+      push({
+        TAG: "TempReg",
+        _0: "ET"
+      }),
+      readMem({
+        TAG: "TempReg",
+        _0: "ET"
+      }, 254),
+      if_({
+        TAG: "TempReg",
+        _0: "ET"
+      }, [], [Prelude.Tuple.snd(jmp(offset)).join("")]),
+      pop({
+        TAG: "TempReg",
+        _0: "ET"
+      })
+    ]
+  ];
+}
+
+function call(offset) {
+  return [
+    {
+      TAG: "Literal",
+      _0: offset
+    },
+    [
+      int16Increment("IP"),
+      int16Increment("IP"),
+      int16Increment("IP"),
+      push$1({
+        TAG: "Reg",
+        _0: "IP",
+        _1: "High"
+      }),
+      push$1({
+        TAG: "Reg",
+        _0: "IP",
+        _1: "Low"
+      }),
+      int16Decrement("IP"),
+      int16Decrement("IP"),
+      int16Decrement("IP"),
+      Prelude.Tuple.snd(jmp(offset)).join("")
+    ]
+  ];
+}
+
+function ret(offset) {
+  return [
+    {
+      TAG: "Literal",
+      _0: offset
+    },
+    [
+      pop$1({
+        TAG: "Reg",
+        _0: "IP",
+        _1: "Low"
+      }),
+      pop$1({
+        TAG: "Reg",
+        _0: "IP",
+        _1: "High"
+      })
+    ]
+  ];
+}
+
+function jmprInstructions(offset) {
+  return [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ].map(reg => {
+    let r = intToReg(reg);
+    return [
+      {
+        TAG: "Literal",
+        _0: reg + offset | 0
+      },
+      [
+        push({
+          TAG: "Reg",
+          _0: r,
+          _1: "High"
+        }),
+        push({
+          TAG: "Reg",
+          _0: r,
+          _1: "Low"
+        }),
+        moveValue({
+          TAG: "Reg",
+          _0: "IP",
+          _1: "High"
+        }, {
+          TAG: "Reg",
+          _0: r,
+          _1: "High"
+        }),
+        moveValue({
+          TAG: "Reg",
+          _0: "IP",
+          _1: "Low"
+        }, {
+          TAG: "Reg",
+          _0: r,
+          _1: "Low"
+        }),
+        pop({
+          TAG: "Reg",
+          _0: r,
+          _1: "Low"
+        }),
+        pop({
+          TAG: "Reg",
+          _0: r,
+          _1: "High"
+        })
+      ]
+    ];
+  });
+}
+
+function pushInstructions(offset) {
+  return [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ].map(reg => [
+    {
+      TAG: "Literal",
+      _0: reg + offset | 0
+    },
+    [push$1({
+        TAG: "Reg",
+        _0: intToReg(reg),
+        _1: "Low"
+      })]
+  ]);
+}
+
+function popInstructions(offset) {
+  return [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ].map(reg => [
+    {
+      TAG: "Literal",
+      _0: reg + offset | 0
+    },
+    [pop$1({
+        TAG: "Reg",
+        _0: intToReg(reg),
+        _1: "Low"
+      })]
+  ]);
+}
+
+function incInstructions(offset) {
+  return [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ].map(reg => [
+    {
+      TAG: "Literal",
+      _0: reg + offset | 0
+    },
+    [int16Increment(intToReg(reg))]
+  ]);
+}
+
+function noOp(offset) {
+  return [
+    {
+      TAG: "Literal",
+      _0: offset
+    },
+    [int16Increment("IP")]
   ];
 }
 
@@ -2236,21 +2564,36 @@ function $$eval(regs) {
       divInstructions(24),
       modInstructions(32),
       andInstructions(40),
-      orInstructions(40),
-      xorInstructions(48),
-      movInstructions(56),
-      stoInstructions(64),
-      ldInstructions(72),
-      stInstructions(80),
-      [ldi(88)],
-      ldoInstructions(96),
-      shlInstructions(104),
-      shrInstructions(112),
-      cmpInstructions(120),
+      orInstructions(48),
+      xorInstructions(56),
+      movInstructions(64),
+      stoInstructions(72),
+      ldInstructions(80),
+      stInstructions(88),
+      [ldi(96)],
+      ldoInstructions(104),
+      shlInstructions(112),
+      shrInstructions(120),
+      cmpInstructions(128),
       [
-        tst(128),
-        jmp(136)
-      ]
+        tst(136),
+        jmp(144),
+        jeq(152),
+        jne(160),
+        jlt(168),
+        jgt(176),
+        jle(184),
+        jge(192)
+      ],
+      jmprInstructions(200),
+      [
+        call(208),
+        ret(216)
+      ],
+      pushInstructions(224),
+      popInstructions(232),
+      incInstructions(240),
+      [noOp(248)]
     ]), [])].join("");
 }
 
@@ -2391,6 +2734,7 @@ export {
   ld,
   st,
   Stack,
+  readMem,
   cmp,
   addInstructions,
   subInstructions,
@@ -2413,6 +2757,17 @@ export {
   jmp,
   jeq,
   jne,
+  jlt,
+  jgt,
+  jle,
+  jge,
+  call,
+  ret,
+  jmprInstructions,
+  pushInstructions,
+  popInstructions,
+  incInstructions,
+  noOp,
   $$eval,
   runLoop,
   code,

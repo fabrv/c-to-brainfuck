@@ -33,8 +33,8 @@
 
 0x1A  CALL  rx        ; Push PC, jump to immediate (next 2 bytes)
 0x1B  RET   rx        ; Pop PC (rx ignored)
-0x1C  PUSH  rx        ; Push rx onto stack
 
+0x1C  PUSH  rx        ; Push rx onto stack
 0x1D  POP   rx        ; Pop stack into rx
 0x1E  INC   rx        ; rx = rx + 1
 0x1F  NOP   rx        ; Do nothing (rx ignored)
