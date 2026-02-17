@@ -163,90 +163,104 @@ function calcModifies(value) {
   return inc - dec | 0;
 }
 
-function buildTree(_tokens) {
-  while (true) {
-    let tokens = _tokens;
-    if (tokens === 0) {
-      return [
-        /* [] */0,
-        /* [] */0
-      ];
-    }
-    let head = tokens.hd;
-    if (typeof head !== "object") {
-      if (head === "NoOp") {
-        _tokens = tokens.tl;
-        continue;
-      }
-      let tail = tokens.tl;
-      if (head === "Left" || head === "Right") {
-        let match = Prelude.ListExt.span(tail, isMove);
-        let match$1 = buildTree(match[1]);
-        let token = {
-          TAG: "MoveNode",
-          _0: calcMoves({
-            hd: head,
-            tl: match[0]
-          })
+function buildTree(tokens) {
+  let current = tokens;
+  let nodes = /* [] */0;
+  let stack = /* [] */0;
+  let running = true;
+  while (running) {
+    let match = current;
+    if (match !== 0) {
+      let head = match.hd;
+      if (typeof head !== "object") {
+        if (head === "NoOp") {
+          current = match.tl;
+        } else {
+          let tail = match.tl;
+          if (head === "Left" || head === "Right") {
+            let match$1 = Prelude.ListExt.span(tail, isMove);
+            let token = {
+              TAG: "MoveNode",
+              _0: calcMoves({
+                hd: head,
+                tl: match$1[0]
+              })
+            };
+            nodes = {
+              hd: token,
+              tl: nodes
+            };
+            current = match$1[1];
+          } else if (head === "Inc" || head === "Dec") {
+            let match$2 = Prelude.ListExt.span(tail, isModify);
+            let token$1 = {
+              TAG: "ModifyNode",
+              _0: calcModifies({
+                hd: head,
+                tl: match$2[0]
+              })
+            };
+            nodes = {
+              hd: token$1,
+              tl: nodes
+            };
+            current = match$2[1];
+          } else {
+            nodes = {
+              hd: {
+                TAG: "OpNode",
+                _0: head
+              },
+              tl: nodes
+            };
+            current = tail;
+          }
+        }
+      } else if (head.TAG === "LBracket") {
+        stack = {
+          hd: nodes,
+          tl: stack
         };
-        return [
-          {
-            hd: token,
-            tl: match$1[0]
-          },
-          match$1[1]
-        ];
-      }
-      if (head === "Inc" || head === "Dec") {
-        let match$2 = Prelude.ListExt.span(tail, isModify);
-        let match$3 = buildTree(match$2[1]);
-        let token$1 = {
-          TAG: "ModifyNode",
-          _0: calcModifies({
-            hd: head,
-            tl: match$2[0]
-          })
-        };
-        return [
-          {
-            hd: token$1,
-            tl: match$3[0]
-          },
-          match$3[1]
-        ];
-      }
-      let match$4 = buildTree(tail);
-      return [
-        {
-          hd: {
-            TAG: "OpNode",
-            _0: head
-          },
-          tl: match$4[0]
-        },
-        match$4[1]
-      ];
-    } else {
-      if (head.TAG !== "LBracket") {
-        return [
-          /* [] */0,
-          tokens.tl
-        ];
-      }
-      let match$5 = buildTree(tokens.tl);
-      let match$6 = buildTree(match$5[1]);
-      return [
-        {
-          hd: {
+        nodes = /* [] */0;
+        current = match.tl;
+      } else {
+        current = match.tl;
+        let match$3 = stack;
+        if (match$3 !== 0) {
+          let loopNode = {
             TAG: "LoopNode",
-            _0: match$5[0]
-          },
-          tl: match$6[0]
-        },
-        match$6[1]
-      ];
+            _0: Stdlib_List.reverse(nodes)
+          };
+          nodes = {
+            hd: loopNode,
+            tl: match$3.hd
+          };
+          stack = match$3.tl;
+        } else {
+          running = false;
+        }
+      }
+    } else {
+      let match$4 = stack;
+      if (match$4 !== 0) {
+        let loopNode$1 = {
+          TAG: "LoopNode",
+          _0: Stdlib_List.reverse(nodes)
+        };
+        nodes = {
+          hd: loopNode$1,
+          tl: match$4.hd
+        };
+        stack = match$4.tl;
+      } else {
+        running = false;
+      }
     }
   };
+  return [
+    Stdlib_List.reverse(nodes),
+    /* [] */0
+  ];
 }
 
 function parse(tokens) {
@@ -299,251 +313,42 @@ function indexToPosition(source, index) {
   }
 }
 
-function generateCode(_tree) {
-  while (true) {
-    let tree = _tree;
-    let generateLoop = tree => {
-      if (tree !== 0) {
-        let directionA = tree.hd;
-        switch (directionA.TAG) {
-          case "MoveNode" :
-            let match = tree.tl;
-            if (match !== 0) {
-              let amount = match.hd;
-              if (amount.TAG === "ModifyNode") {
-                let amount$1 = amount._0;
-                let directionA$1 = directionA._0;
-                let match$1 = match.tl;
-                if (match$1 !== 0) {
-                  let directionB = match$1.hd;
-                  if (directionB.TAG === "MoveNode") {
-                    let match$2 = match$1.tl;
-                    if (match$2 !== 0) {
-                      let match$3 = match$2.hd;
-                      if (match$3.TAG === "ModifyNode") {
-                        if (match$3._0 !== -1) {
-                          if (amount$1 === 1) {
-                            let match$4 = match.tl;
-                            let match$5 = match$4.tl;
-                            if (match$5.hd._0 === 1) {
-                              let match$6 = match$5.tl;
-                              if (match$6 !== 0) {
-                                let directionC = match$6.hd;
-                                if (directionC.TAG === "MoveNode") {
-                                  let match$7 = match$6.tl;
-                                  if (match$7 !== 0) {
-                                    let match$8 = match$7.hd;
-                                    if (match$8.TAG === "ModifyNode" && match$8._0 === -1 && match$7.tl === 0) {
-                                      let directionB$1 = match$4.hd._0;
-                                      if ((directionA$1 + directionB$1 | 0) === (-directionC._0 | 0)) {
-                                        return "mem[mp + " + directionA$1.toString() + "] = mem[mp] ?? 0;\nmem[mp + " + (directionA$1 + directionB$1 | 0).toString() + "] = mem[mp] ?? 0;\nmem[mp] = 0;\n";
-                                      }
-                                      
-                                    }
-                                    
-                                  }
-                                  
-                                }
-                                
-                              }
-                              
-                            }
-                            
-                          }
-                          
-                        } else if (match$2.tl === 0 && Math.abs(directionA$1) === Math.abs(directionB._0)) {
-                          return "mem[mp + " + directionA$1.toString() + "] = mod((mem[mp + " + directionA$1.toString() + "] ?? 0) + ((mem[mp] ?? 0) * " + amount$1.toString() + "), 256);\nmem[mp]=0;\n";
-                        }
-                        
-                      }
-                      
-                    }
-                    
-                  }
-                  
-                }
-                
-              }
-              
-            }
-            break;
-          case "ModifyNode" :
-            if (directionA._0 === -1 && tree.tl === 0) {
-              return "mem[mp] = 0;\n";
-            }
-            break;
-          case "OpNode" :
-          case "LoopNode" :
-            break;
-        }
-      }
-      return "while (mem[mp] > 0) {\n" + generateCode(tree) + "}\n";
-    };
-    if (tree === 0) {
-      return "";
-    }
-    let val = tree.hd;
-    switch (val.TAG) {
-      case "OpNode" :
-        switch (val._0) {
-          case "Output" :
-            return "process.stdout.write(String.fromCharCode(mem[mp] ?? 0));\n" + generateCode(tree.tl);
-          case "Input" :
-            return "mem[mp] = read();\n" + generateCode(tree.tl);
-          case "Debug" :
-            return "l.debug(mem, mp);\n" + generateCode(tree.tl);
-        }
-      case "MoveNode" :
-        let val$1 = val._0;
-        if (val$1 === -2) {
+function generateCode(tree) {
+  let generateLoop = tree => {
+    if (tree !== 0) {
+      let directionA = tree.hd;
+      switch (directionA.TAG) {
+        case "MoveNode" :
           let match = tree.tl;
           if (match !== 0) {
-            let match$1 = match.hd;
-            if (match$1.TAG === "LoopNode") {
-              let match$2 = match$1._0;
-              if (match$2 !== 0) {
-                let match$3 = match$2.hd;
-                if (match$3.TAG === "MoveNode" && match$3._0 === -3 && match$2.tl === 0) {
-                  return "//8bit crawler return\nmp = " + (23).toString() + ";\n" + generateCode(match.tl);
-                }
-                
-              }
-              
-            }
-            
-          }
-          
-        }
-        let tail = tree.tl;
-        if (val$1 > 0) {
-          return "mp = mp + " + val$1.toString() + ";\n" + generateCode(tail);
-        }
-        if (val$1 < 0) {
-          return "mp = Math.max(0, mp + " + val$1.toString() + ");\n" + generateCode(tail);
-        }
-        _tree = tail;
-        continue;
-        break;
-      case "ModifyNode" :
-        let tail$1 = tree.tl;
-        let val$2 = val._0;
-        if (val$2 !== 0) {
-          return "mem[mp] = mod((mem[mp] ?? 0) + " + val$2.toString() + ", 256);\n" + generateCode(tail$1);
-        }
-        _tree = tail$1;
-        continue;
-      case "LoopNode" :
-        let children = val._0;
-        if (children !== 0) {
-          let match$4 = children.hd;
-          if (match$4.TAG === "MoveNode" && match$4._0 === 3) {
-            let match$5 = children.tl;
-            if (match$5 !== 0) {
-              let match$6 = match$5.hd;
-              if (match$6.TAG === "ModifyNode" && match$6._0 === 1) {
-                let match$7 = match$5.tl;
-                if (match$7 !== 0) {
-                  let match$8 = match$7.hd;
-                  if (match$8.TAG === "MoveNode" && match$8._0 === -3) {
-                    let match$9 = match$7.tl;
-                    if (match$9 !== 0) {
-                      let match$10 = match$9.hd;
-                      if (match$10.TAG === "ModifyNode" && match$10._0 === -1 && match$9.tl === 0) {
-                        let match$11 = tree.tl;
-                        if (match$11 !== 0) {
-                          let match$12 = match$11.hd;
-                          if (match$12.TAG === "MoveNode" && match$12._0 === 3) {
-                            let match$13 = match$11.tl;
-                            if (match$13 !== 0) {
-                              let match$14 = match$13.hd;
-                              if (match$14.TAG === "LoopNode") {
-                                let match$15 = match$14._0;
-                                if (match$15 !== 0) {
-                                  let match$16 = match$15.hd;
-                                  if (match$16.TAG === "MoveNode" && match$16._0 === 3) {
-                                    let match$17 = match$15.tl;
-                                    if (match$17 !== 0 && match$17.hd.TAG === "LoopNode") {
-                                      let match$18 = match$17.tl;
-                                      if (match$18 !== 0) {
-                                        let match$19 = match$18.hd;
-                                        if (match$19.TAG === "MoveNode" && match$19._0 === -3) {
-                                          let match$20 = match$18.tl;
-                                          if (match$20 !== 0) {
-                                            let match$21 = match$20.hd;
-                                            if (match$21.TAG === "LoopNode") {
-                                              let match$22 = match$21._0;
-                                              if (match$22 !== 0) {
-                                                let match$23 = match$22.hd;
-                                                if (match$23.TAG === "MoveNode" && match$23._0 === 3) {
-                                                  let match$24 = match$22.tl;
-                                                  if (match$24 !== 0) {
-                                                    let match$25 = match$24.hd;
-                                                    if (match$25.TAG === "ModifyNode" && match$25._0 === 1) {
-                                                      let match$26 = match$24.tl;
-                                                      if (match$26 !== 0) {
-                                                        let match$27 = match$26.hd;
-                                                        if (match$27.TAG === "MoveNode" && match$27._0 === -3) {
-                                                          let match$28 = match$26.tl;
-                                                          if (match$28 !== 0) {
-                                                            let match$29 = match$28.hd;
-                                                            if (match$29.TAG === "ModifyNode" && match$29._0 === -1 && match$28.tl === 0) {
-                                                              let match$30 = match$20.tl;
-                                                              if (match$30 !== 0) {
-                                                                let match$31 = match$30.hd;
-                                                                if (match$31.TAG === "ModifyNode" && match$31._0 === 1) {
-                                                                  let match$32 = match$30.tl;
-                                                                  if (match$32 !== 0) {
-                                                                    let match$33 = match$32.hd;
-                                                                    if (match$33.TAG === "MoveNode" && match$33._0 === 3) {
-                                                                      let match$34 = match$32.tl;
-                                                                      if (match$34 !== 0) {
-                                                                        let match$35 = match$34.hd;
-                                                                        if (match$35.TAG === "ModifyNode" && match$35._0 === -1 && match$34.tl === 0) {
-                                                                          let match$36 = match$13.tl;
-                                                                          if (match$36 !== 0) {
-                                                                            let match$37 = match$36.hd;
-                                                                            if (match$37.TAG === "ModifyNode" && match$37._0 === 1) {
-                                                                              return "//8bit crawler\nmp += ((mem[mp] * 3) + 3);\n" + generateCode(match$36.tl);
-                                                                            }
-                                                                            
-                                                                          }
-                                                                          
-                                                                        }
-                                                                        
-                                                                      }
-                                                                      
-                                                                    }
-                                                                    
-                                                                  }
-                                                                  
-                                                                }
-                                                                
-                                                              }
-                                                              
-                                                            }
-                                                            
-                                                          }
-                                                          
-                                                        }
-                                                        
-                                                      }
-                                                      
-                                                    }
-                                                    
-                                                  }
-                                                  
-                                                }
-                                                
-                                              }
-                                              
-                                            }
-                                            
-                                          }
-                                          
-                                        }
-                                        
-                                      }
-                                      
+            let amount = match.hd;
+            if (amount.TAG === "ModifyNode") {
+              let amount$1 = amount._0;
+              let directionA$1 = directionA._0;
+              let match$1 = match.tl;
+              if (match$1 !== 0) {
+                let directionB = match$1.hd;
+                if (directionB.TAG === "MoveNode") {
+                  let match$2 = match$1.tl;
+                  if (match$2 !== 0) {
+                    let match$3 = match$2.hd;
+                    if (match$3.TAG === "ModifyNode") {
+                      if (match$3._0 !== -1) {
+                        if (amount$1 === 1) {
+                          let match$4 = match.tl;
+                          let match$5 = match$4.tl;
+                          if (match$5.hd._0 === 1) {
+                            let match$6 = match$5.tl;
+                            if (match$6 !== 0) {
+                              let directionC = match$6.hd;
+                              if (directionC.TAG === "MoveNode") {
+                                let match$7 = match$6.tl;
+                                if (match$7 !== 0) {
+                                  let match$8 = match$7.hd;
+                                  if (match$8.TAG === "ModifyNode" && match$8._0 === -1 && match$7.tl === 0) {
+                                    let directionB$1 = match$4.hd._0;
+                                    if ((directionA$1 + directionB$1 | 0) === (-directionC._0 | 0)) {
+                                      return "mem[mp + " + directionA$1.toString() + "] = mem[mp] ?? 0;\nmem[mp + " + (directionA$1 + directionB$1 | 0).toString() + "] = mem[mp] ?? 0;\nmem[mp] = 0;\n";
                                     }
                                     
                                   }
@@ -558,6 +363,8 @@ function generateCode(_tree) {
                           
                         }
                         
+                      } else if (match$2.tl === 0 && Math.abs(directionA$1) === Math.abs(directionB._0)) {
+                        return "mem[mp + " + directionA$1.toString() + "] = mod((mem[mp + " + directionA$1.toString() + "] ?? 0) + ((mem[mp] ?? 0) * " + amount$1.toString() + "), 256);\nmem[mp]=0;\n";
                       }
                       
                     }
@@ -571,11 +378,285 @@ function generateCode(_tree) {
             }
             
           }
-          
-        }
-        return generateLoop(children) + generateCode(tree.tl);
+          break;
+        case "ModifyNode" :
+          if (directionA._0 === -1 && tree.tl === 0) {
+            return "mem[mp] = 0;\n";
+          }
+          break;
+        case "OpNode" :
+        case "LoopNode" :
+          break;
+      }
+    }
+    return "while (mem[mp] > 0) {\n" + generateCode(tree) + "}\n";
+  };
+  let result = "";
+  let current = tree;
+  let running = true;
+  while (running) {
+    let match = current;
+    if (match !== 0) {
+      let val = match.hd;
+      switch (val.TAG) {
+        case "OpNode" :
+          switch (val._0) {
+            case "Output" :
+              result = result + "process.stdout.write(String.fromCharCode(mem[mp] ?? 0));\n";
+              current = match.tl;
+              break;
+            case "Input" :
+              result = result + "mem[mp] = read();\n";
+              current = match.tl;
+              break;
+            case "Debug" :
+              result = result + "l.debug(mem, mp);\n";
+              current = match.tl;
+              break;
+          }
+          break;
+        case "MoveNode" :
+          let val$1 = val._0;
+          let exit = 0;
+          if (val$1 !== -2) {
+            exit = 1;
+          } else {
+            let match$1 = match.tl;
+            if (match$1 !== 0) {
+              let match$2 = match$1.hd;
+              if (match$2.TAG === "LoopNode") {
+                let match$3 = match$2._0;
+                if (match$3 !== 0) {
+                  let match$4 = match$3.hd;
+                  if (match$4.TAG === "MoveNode" && match$4._0 === -3 && match$3.tl === 0) {
+                    result = result + ("//8bit crawler return\nmp = " + (23).toString() + ";\n");
+                    current = match$1.tl;
+                  } else {
+                    exit = 1;
+                  }
+                } else {
+                  exit = 1;
+                }
+              } else {
+                exit = 1;
+              }
+            } else {
+              exit = 1;
+            }
+          }
+          if (exit === 1) {
+            let tail = match.tl;
+            if (val$1 > 0) {
+              result = result + ("mp = mp + " + val$1.toString() + ";\n");
+              current = tail;
+            } else if (val$1 < 0) {
+              result = result + ("mp = Math.max(0, mp + " + val$1.toString() + ");\n");
+              current = tail;
+            } else {
+              current = tail;
+            }
+          }
+          break;
+        case "ModifyNode" :
+          let tail$1 = match.tl;
+          let val$2 = val._0;
+          if (val$2 === 0) {
+            current = tail$1;
+          } else {
+            result = result + ("mem[mp] = mod((mem[mp] ?? 0) + " + val$2.toString() + ", 256);\n");
+            current = tail$1;
+          }
+          break;
+        case "LoopNode" :
+          let children = val._0;
+          let exit$1 = 0;
+          if (children !== 0) {
+            let match$5 = children.hd;
+            if (match$5.TAG === "MoveNode" && match$5._0 === 3) {
+              let match$6 = children.tl;
+              if (match$6 !== 0) {
+                let match$7 = match$6.hd;
+                if (match$7.TAG === "ModifyNode" && match$7._0 === 1) {
+                  let match$8 = match$6.tl;
+                  if (match$8 !== 0) {
+                    let match$9 = match$8.hd;
+                    if (match$9.TAG === "MoveNode" && match$9._0 === -3) {
+                      let match$10 = match$8.tl;
+                      if (match$10 !== 0) {
+                        let match$11 = match$10.hd;
+                        if (match$11.TAG === "ModifyNode" && match$11._0 === -1 && match$10.tl === 0) {
+                          let match$12 = match.tl;
+                          if (match$12 !== 0) {
+                            let match$13 = match$12.hd;
+                            if (match$13.TAG === "MoveNode" && match$13._0 === 3) {
+                              let match$14 = match$12.tl;
+                              if (match$14 !== 0) {
+                                let match$15 = match$14.hd;
+                                if (match$15.TAG === "LoopNode") {
+                                  let match$16 = match$15._0;
+                                  if (match$16 !== 0) {
+                                    let match$17 = match$16.hd;
+                                    if (match$17.TAG === "MoveNode" && match$17._0 === 3) {
+                                      let match$18 = match$16.tl;
+                                      if (match$18 !== 0 && match$18.hd.TAG === "LoopNode") {
+                                        let match$19 = match$18.tl;
+                                        if (match$19 !== 0) {
+                                          let match$20 = match$19.hd;
+                                          if (match$20.TAG === "MoveNode" && match$20._0 === -3) {
+                                            let match$21 = match$19.tl;
+                                            if (match$21 !== 0) {
+                                              let match$22 = match$21.hd;
+                                              if (match$22.TAG === "LoopNode") {
+                                                let match$23 = match$22._0;
+                                                if (match$23 !== 0) {
+                                                  let match$24 = match$23.hd;
+                                                  if (match$24.TAG === "MoveNode" && match$24._0 === 3) {
+                                                    let match$25 = match$23.tl;
+                                                    if (match$25 !== 0) {
+                                                      let match$26 = match$25.hd;
+                                                      if (match$26.TAG === "ModifyNode" && match$26._0 === 1) {
+                                                        let match$27 = match$25.tl;
+                                                        if (match$27 !== 0) {
+                                                          let match$28 = match$27.hd;
+                                                          if (match$28.TAG === "MoveNode" && match$28._0 === -3) {
+                                                            let match$29 = match$27.tl;
+                                                            if (match$29 !== 0) {
+                                                              let match$30 = match$29.hd;
+                                                              if (match$30.TAG === "ModifyNode" && match$30._0 === -1 && match$29.tl === 0) {
+                                                                let match$31 = match$21.tl;
+                                                                if (match$31 !== 0) {
+                                                                  let match$32 = match$31.hd;
+                                                                  if (match$32.TAG === "ModifyNode" && match$32._0 === 1) {
+                                                                    let match$33 = match$31.tl;
+                                                                    if (match$33 !== 0) {
+                                                                      let match$34 = match$33.hd;
+                                                                      if (match$34.TAG === "MoveNode" && match$34._0 === 3) {
+                                                                        let match$35 = match$33.tl;
+                                                                        if (match$35 !== 0) {
+                                                                          let match$36 = match$35.hd;
+                                                                          if (match$36.TAG === "ModifyNode" && match$36._0 === -1 && match$35.tl === 0) {
+                                                                            let match$37 = match$14.tl;
+                                                                            if (match$37 !== 0) {
+                                                                              let match$38 = match$37.hd;
+                                                                              if (match$38.TAG === "ModifyNode" && match$38._0 === 1) {
+                                                                                result = result + "//8bit crawler\nmp += ((mem[mp] * 3) + 3);\n";
+                                                                                current = match$37.tl;
+                                                                              } else {
+                                                                                exit$1 = 1;
+                                                                              }
+                                                                            } else {
+                                                                              exit$1 = 1;
+                                                                            }
+                                                                          } else {
+                                                                            exit$1 = 1;
+                                                                          }
+                                                                        } else {
+                                                                          exit$1 = 1;
+                                                                        }
+                                                                      } else {
+                                                                        exit$1 = 1;
+                                                                      }
+                                                                    } else {
+                                                                      exit$1 = 1;
+                                                                    }
+                                                                  } else {
+                                                                    exit$1 = 1;
+                                                                  }
+                                                                } else {
+                                                                  exit$1 = 1;
+                                                                }
+                                                              } else {
+                                                                exit$1 = 1;
+                                                              }
+                                                            } else {
+                                                              exit$1 = 1;
+                                                            }
+                                                          } else {
+                                                            exit$1 = 1;
+                                                          }
+                                                        } else {
+                                                          exit$1 = 1;
+                                                        }
+                                                      } else {
+                                                        exit$1 = 1;
+                                                      }
+                                                    } else {
+                                                      exit$1 = 1;
+                                                    }
+                                                  } else {
+                                                    exit$1 = 1;
+                                                  }
+                                                } else {
+                                                  exit$1 = 1;
+                                                }
+                                              } else {
+                                                exit$1 = 1;
+                                              }
+                                            } else {
+                                              exit$1 = 1;
+                                            }
+                                          } else {
+                                            exit$1 = 1;
+                                          }
+                                        } else {
+                                          exit$1 = 1;
+                                        }
+                                      } else {
+                                        exit$1 = 1;
+                                      }
+                                    } else {
+                                      exit$1 = 1;
+                                    }
+                                  } else {
+                                    exit$1 = 1;
+                                  }
+                                } else {
+                                  exit$1 = 1;
+                                }
+                              } else {
+                                exit$1 = 1;
+                              }
+                            } else {
+                              exit$1 = 1;
+                            }
+                          } else {
+                            exit$1 = 1;
+                          }
+                        } else {
+                          exit$1 = 1;
+                        }
+                      } else {
+                        exit$1 = 1;
+                      }
+                    } else {
+                      exit$1 = 1;
+                    }
+                  } else {
+                    exit$1 = 1;
+                  }
+                } else {
+                  exit$1 = 1;
+                }
+              } else {
+                exit$1 = 1;
+              }
+            } else {
+              exit$1 = 1;
+            }
+          } else {
+            exit$1 = 1;
+          }
+          if (exit$1 === 1) {
+            result = result + generateLoop(children);
+            current = match.tl;
+          }
+          break;
+      }
+    } else {
+      running = false;
     }
   };
+  return result;
 }
 
 function handleError(error, sourceCode) {

@@ -86,27 +86,54 @@ let calcModifies = value => {
   inc - dec
 }
 
-let rec buildTree = (tokens: list<token>) => switch tokens {
-| list{} => (list{}, list{})
-| list{RBracket(_), ...tail} => (list{}, tail)
-| list{LBracket(_), ...tail} =>
-  let (children, remaining) = buildTree(tail)
-  let (siblings, final) = buildTree(remaining)
-  (list{LoopNode(children), ...siblings}, final)
-| list{NoOp, ...tail} => buildTree(tail)
-| list{head, ...tail} if (head == Left || head == Right) =>
-  let (moves, remaining) = tail->ListExt.span(isMove)
-  let (siblings, final) = buildTree(remaining)
-  let token = MoveNode(list{head, ...moves}->calcMoves)
-  (list{token, ...siblings}, final)
-| list{head, ...tail} if (head == Inc || head == Dec) =>
-  let (moves, remaining) = tail->ListExt.span(isModify)
-  let (siblings, final) = buildTree(remaining)
-  let token = ModifyNode(list{head, ...moves}->calcModifies)
-  (list{token, ...siblings}, final)
-| list{operation, ...tail} =>
-  let (siblings, remaining) = buildTree(tail)
-  (list{OpNode(operation->tokenToOperation), ...siblings}, remaining)
+let buildTree = (tokens: list<token>) => {
+  let current = ref(tokens)
+  let nodes = ref(list{})
+  let stack = ref(list{})
+  let running = ref(true)
+
+  while running.contents {
+    switch current.contents {
+    | list{} =>
+      switch stack.contents {
+      | list{} => running := false
+      | list{parent, ...rest} =>
+        let loopNode = LoopNode(nodes.contents->List.reverse)
+        nodes := list{loopNode, ...parent}
+        stack := rest
+      }
+    | list{RBracket(_), ...tail} =>
+      current := tail
+      switch stack.contents {
+      | list{} => running := false
+      | list{parent, ...rest} =>
+        let loopNode = LoopNode(nodes.contents->List.reverse)
+        nodes := list{loopNode, ...parent}
+        stack := rest
+      }
+    | list{LBracket(_), ...tail} =>
+      stack := list{nodes.contents, ...stack.contents}
+      nodes := list{}
+      current := tail
+    | list{NoOp, ...tail} =>
+      current := tail
+    | list{head, ...tail} if (head == Left || head == Right) =>
+      let (moves, remaining) = tail->ListExt.span(isMove)
+      let token = MoveNode(list{head, ...moves}->calcMoves)
+      nodes := list{token, ...nodes.contents}
+      current := remaining
+    | list{head, ...tail} if (head == Inc || head == Dec) =>
+      let (moves, remaining) = tail->ListExt.span(isModify)
+      let token = ModifyNode(list{head, ...moves}->calcModifies)
+      nodes := list{token, ...nodes.contents}
+      current := remaining
+    | list{operation, ...tail} =>
+      nodes := list{OpNode(operation->tokenToOperation), ...nodes.contents}
+      current := tail
+    }
+  }
+
+  (nodes.contents->List.reverse, list{})
 }
 
 let parse = (tokens: list<token>) => {
@@ -187,55 +214,78 @@ mem[mp] = 0;\n`
     }
   }
 
-  switch tree {
-  | list{} => ""
-  | list{
-    LoopNode(list{
-      MoveNode(3),
-      ModifyNode(1),
-      MoveNode(-3),
-      ModifyNode(-1),
-    }),
-    MoveNode(3),
-    LoopNode(list{
-      MoveNode(3),
-      LoopNode(_),
-      MoveNode(-3),
+  let result = ref("")
+  let current = ref(tree)
+  let running = ref(true)
+
+  while running.contents {
+    switch current.contents {
+    | list{} => running := false
+    | list{
       LoopNode(list{
         MoveNode(3),
         ModifyNode(1),
         MoveNode(-3),
-        ModifyNode(-1)
+        ModifyNode(-1),
+      }),
+      MoveNode(3),
+      LoopNode(list{
+        MoveNode(3),
+        LoopNode(_),
+        MoveNode(-3),
+        LoopNode(list{
+          MoveNode(3),
+          ModifyNode(1),
+          MoveNode(-3),
+          ModifyNode(-1)
+        }),
+        ModifyNode(1),
+        MoveNode(3),
+        ModifyNode(-1),
       }),
       ModifyNode(1),
-      MoveNode(3),
-      ModifyNode(-1),
-    }),
-    ModifyNode(1),
-    ...tail
-  } =>
-    `//8bit crawler\nmp += ((mem[mp] * 3) + 3);\n` + generateCode(tail)
-  | list{
-    MoveNode(-2),
-    LoopNode(list{
-      MoveNode(-3)
-    }),
-    ...tail
-  } =>
-    `//8bit crawler return\nmp = ${23->Int.toString};\n` + generateCode(tail)
-  | list{MoveNode(val), ...tail} if (val > 0) =>
-    `mp = mp + ${val->Int.toString};\n` + generateCode(tail)
-  | list{MoveNode(val), ...tail} if (val < 0) =>
-    `mp = Math.max(0, mp + ${val->Int.toString});\n` + generateCode(tail)
-  | list{MoveNode(_), ...tail} => generateCode(tail)
-  | list{ModifyNode(val), ...tail} if (val == 0) => generateCode(tail)
-  | list{ModifyNode(val), ...tail} =>
-    `mem[mp] = mod((mem[mp] ?? 0) + ${val->Int.toString}, 256);\n` + generateCode(tail)
-  | list{OpNode(Output), ...tail} => "process.stdout.write(String.fromCharCode(mem[mp] ?? 0));\n" + generateCode(tail)
-  | list{OpNode(Input), ...tail} => "mem[mp] = read();\n" + generateCode(tail)
-  | list{OpNode(Debug), ...tail} => "l.debug(mem, mp);\n" + generateCode(tail)
-  | list{LoopNode(children), ...tail} => generateLoop(children) + generateCode(tail)
+      ...tail
+    } =>
+      result := result.contents ++ `//8bit crawler\nmp += ((mem[mp] * 3) + 3);\n`
+      current := tail
+    | list{
+      MoveNode(-2),
+      LoopNode(list{
+        MoveNode(-3)
+      }),
+      ...tail
+    } =>
+      result := result.contents ++ `//8bit crawler return\nmp = ${23->Int.toString};\n`
+      current := tail
+    | list{MoveNode(val), ...tail} if (val > 0) =>
+      result := result.contents ++ `mp = mp + ${val->Int.toString};\n`
+      current := tail
+    | list{MoveNode(val), ...tail} if (val < 0) =>
+      result := result.contents ++ `mp = Math.max(0, mp + ${val->Int.toString});\n`
+      current := tail
+    | list{MoveNode(_), ...tail} =>
+      current := tail
+    | list{ModifyNode(val), ...tail} if (val == 0) =>
+      current := tail
+    | list{ModifyNode(val), ...tail} =>
+      result := result.contents ++ `mem[mp] = mod((mem[mp] ?? 0) + ${val->Int.toString}, 256);\n`
+      current := tail
+    | list{OpNode(Output), ...tail} =>
+      result := result.contents ++ "process.stdout.write(String.fromCharCode(mem[mp] ?? 0));\n"
+      current := tail
+    | list{OpNode(Input), ...tail} =>
+      result := result.contents ++ "mem[mp] = read();\n"
+      current := tail
+    | list{OpNode(Debug), ...tail} =>
+      result := result.contents ++ "l.debug(mem, mp);\n"
+      current := tail
+    | list{LoopNode(children), ...tail} =>
+      result := result.contents ++ generateLoop(children)
+      current := tail
+    }
   }
+
+  result.contents
 }
 
 let handleError = (error, sourceCode) => {

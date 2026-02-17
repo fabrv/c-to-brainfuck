@@ -1169,8 +1169,10 @@ let stInstructions = (offset: int) => {
 let ldi = (offset: int) => {
   (Literal(offset), [
     int16Increment(IP),
+    ld(Reg(A, High), Reg(IP, Low)),
+    int16Increment(IP),
     ld(Reg(A, Low), Reg(IP, Low)),
-  ]) 
+  ])
 }
 
 let ldoInstructions = (offset: int) => {
@@ -1331,7 +1333,7 @@ let jmprInstructions = (offset: int) => {
 
 let pushInstructions = (offset: int) => {
   [0, 1, 2, 3, 4, 5, 6, 7]->Array.map(reg =>
-    (Literal(reg + offset), [Stack.push(Reg(reg->intToReg, Low))])
+    (Literal(reg + offset), [debug, Stack.push(Reg(reg->intToReg, Low)), debug])
   )
 }
 
@@ -1403,36 +1405,19 @@ let eval = (regs) => [
 ]->Array.join("")
 
 let runLoop = () => {[
-  toInt16Mem(Reg(IP, Low)),
-  loop([
-    fromInt16Mem(),
-    toTemp(CT),
-    modify(1),
-    fromTemp(CT),
-    toInt16Mem(Reg(IP, Low)),
-    modify(-1)
-  ]),
-  fromInt16Mem(),
+  ld(TempReg(CT), Reg(IP, Low)),
   toTemp(CT),
   modify(-255),
   loop([
     modify(255),
     fromTemp(CT),
+    debug,
     eval(TempReg(CT)),
     int16Increment(IP),
     toTemp(CT),
     clearCell,
     fromTemp(CT),
-    toInt16Mem(Reg(IP, Low)),
-    loop([
-      fromInt16Mem(),
-      toTemp(CT),
-      modify(1),
-      fromTemp(CT),
-      toInt16Mem(Reg(IP, Low)),
-      modify(-1),
-    ]),
-    fromInt16Mem(),
+    ld(TempReg(CT), Reg(IP, Low)),
     toTemp(CT),
     modify(-255),
   ]),
@@ -1440,14 +1425,19 @@ let runLoop = () => {[
 ]->Array.join("")}
 
 let code = [
-  load(A, 127),
-  load(B, 3),
-  load(C, 88),
-  Stack.push(Reg(C, Low)),
-  load(C, 23),
-  Stack.push(Reg(C, Low)),
-  load(C, 255),
-  Stack.push(Reg(C, Low)),
+  //  LDI   0x0A
+  load(A, 96),
+  Stack.push(Reg(A, Low)),
+  load(A, 0),
+  Stack.push(Reg(A, Low)),
+  load(A, 10),
+  Stack.push(Reg(A, Low)),
+  //  STO   R3
+  load(A, 75),
+  Stack.push(Reg(A, Low)),
+  // EOF
+  load(A, 255),
+  Stack.push(Reg(A, Low)),
   runLoop()
 ]->Array.join("\n")
 

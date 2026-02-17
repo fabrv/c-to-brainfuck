@@ -2010,6 +2010,16 @@ function ldi(offset) {
       ld({
         TAG: "Reg",
         _0: "A",
+        _1: "High"
+      }, {
+        TAG: "Reg",
+        _0: "IP",
+        _1: "Low"
+      }),
+      int16Increment("IP"),
+      ld({
+        TAG: "Reg",
+        _0: "A",
         _1: "Low"
       }, {
         TAG: "Reg",
@@ -2496,11 +2506,15 @@ function pushInstructions(offset) {
       TAG: "Literal",
       _0: reg + offset | 0
     },
-    [push$1({
+    [
+      Operations.debug,
+      push$1({
         TAG: "Reg",
         _0: intToReg(reg),
         _1: "Low"
-      })]
+      }),
+      Operations.debug
+    ]
   ]);
 }
 
@@ -2599,29 +2613,20 @@ function $$eval(regs) {
 
 function runLoop() {
   return [
-    toInt16Mem({
+    ld({
+      TAG: "TempReg",
+      _0: "CT"
+    }, {
       TAG: "Reg",
       _0: "IP",
       _1: "Low"
     }),
-    Operations.loop([
-      fromInt16Mem(undefined),
-      toTemp("CT"),
-      Operations.modify(1),
-      fromTemp("CT"),
-      toInt16Mem({
-        TAG: "Reg",
-        _0: "IP",
-        _1: "Low"
-      }),
-      Operations.modify(-1)
-    ]),
-    fromInt16Mem(undefined),
     toTemp("CT"),
     Operations.modify(-255),
     Operations.loop([
       Operations.modify(255),
       fromTemp("CT"),
+      Operations.debug,
       $$eval({
         TAG: "TempReg",
         _0: "CT"
@@ -2630,24 +2635,14 @@ function runLoop() {
       toTemp("CT"),
       Operations.clearCell,
       fromTemp("CT"),
-      toInt16Mem({
+      ld({
+        TAG: "TempReg",
+        _0: "CT"
+      }, {
         TAG: "Reg",
         _0: "IP",
         _1: "Low"
       }),
-      Operations.loop([
-        fromInt16Mem(undefined),
-        toTemp("CT"),
-        Operations.modify(1),
-        fromTemp("CT"),
-        toInt16Mem({
-          TAG: "Reg",
-          _0: "IP",
-          _1: "Low"
-        }),
-        Operations.modify(-1)
-      ]),
-      fromInt16Mem(undefined),
       toTemp("CT"),
       Operations.modify(-255)
     ]),
@@ -2656,24 +2651,34 @@ function runLoop() {
 }
 
 let code = [
-  load("A", 127, undefined),
-  load("B", 3, undefined),
-  load("C", 88, undefined),
+  load("A", 96, undefined),
   push$1({
     TAG: "Reg",
-    _0: "C",
+    _0: "A",
     _1: "Low"
   }),
-  load("C", 23, undefined),
+  load("A", 0, undefined),
   push$1({
     TAG: "Reg",
-    _0: "C",
+    _0: "A",
     _1: "Low"
   }),
-  load("C", 255, undefined),
+  load("A", 10, undefined),
   push$1({
     TAG: "Reg",
-    _0: "C",
+    _0: "A",
+    _1: "Low"
+  }),
+  load("A", 75, undefined),
+  push$1({
+    TAG: "Reg",
+    _0: "A",
+    _1: "Low"
+  }),
+  load("A", 255, undefined),
+  push$1({
+    TAG: "Reg",
+    _0: "A",
     _1: "Low"
   }),
   runLoop()
