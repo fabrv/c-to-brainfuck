@@ -5,3 +5,4 @@
 .merlin
 output.js
 input.txt
+test.brainfuck
