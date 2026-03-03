@@ -12,7 +12,7 @@ function listen(e) {
 function main() {
   let e = Optimizer.run([
     "++>>>>>+++>>>++>++++++<<<<<<<<<",
-    VM2.add("B"),
+    VM2.add("A"),
     "#"
   ].join(""));
   return MicroInterpreter.run((console.log(e), e));

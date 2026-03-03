@@ -223,5 +223,390 @@ describe("VM2", () => {
         expect(mem->Array.getUnsafe(1))->Expect.toBe(255)  // L
       })
     })
+
+    describe("moveTo", () => {
+      test("move value to positive offset", () => {
+        // Start with value 42 at position 0, move to position 5
+        let bfCode = String.repeat("+", 42) ++ Patterns.moveTo(5)
+        let output = bfCode->MicroInterpreter.run
+
+        expect(output->Result.isOk)->Expect.toBeTrue
+        let mem = output->Result.getOr([])
+        expect(mem->Array.getUnsafe(0))->Expect.toBe(0)   // source is cleared
+        expect(mem->Array.getUnsafe(5))->Expect.toBe(42)  // destination has the value
+      })
+
+      test("move value to negative offset", () => {
+        // Start at position 5 with value 100, move to position 2
+        let bfCode = ">>>>>" ++ String.repeat("+", 100) ++ Patterns.moveTo(-3)
+        let output = bfCode->MicroInterpreter.run
+
+        expect(output->Result.isOk)->Expect.toBeTrue
+        let mem = output->Result.getOr([])
+        expect(mem->Array.getUnsafe(5))->Expect.toBe(0)    // source is cleared
+        expect(mem->Array.getUnsafe(2))->Expect.toBe(100)  // destination has the value
+      })
+
+      test("move zero value", () => {
+        // Move 0 to position 3 (should do nothing, both stay 0)
+        let bfCode = Patterns.moveTo(3)
+        let output = bfCode->MicroInterpreter.run
+
+        expect(output->Result.isOk)->Expect.toBeTrue
+        let mem = output->Result.getOr([])
+        expect(mem->Array.getUnsafe(0))->Expect.toBe(0)
+        expect(mem->Array.getUnsafe(3))->Expect.toBe(0)
+      })
+
+      test("move adds to existing value at destination", () => {
+        // Destination has 10, source has 5, result should be 15
+        let bfCode = String.repeat("+", 5) ++ ">>>" ++ String.repeat("+", 10) ++ "<<<" ++ Patterns.moveTo(3)
+        let output = bfCode->MicroInterpreter.run
+
+        expect(output->Result.isOk)->Expect.toBeTrue
+        let mem = output->Result.getOr([])
+        expect(mem->Array.getUnsafe(0))->Expect.toBe(0)   // source is cleared
+        expect(mem->Array.getUnsafe(3))->Expect.toBe(15)  // destination has sum
+      })
+    })
+
+    describe("copy", () => {
+      test("copy value to positive offset", () => {
+        // Copy value 42 from position 0 to position 5, using position 2 as temp
+        let bfCode = String.repeat("+", 42) ++ Patterns.copy(2, 5)
+        let output = bfCode->MicroInterpreter.run
+
+        expect(output->Result.isOk)->Expect.toBeTrue
+        let mem = output->Result.getOr([])
+        expect(mem->Array.getUnsafe(0))->Expect.toBe(42)  // source preserved
+        expect(mem->Array.getUnsafe(2))->Expect.toBe(0)   // temp is cleared
+        expect(mem->Array.getUnsafe(5))->Expect.toBe(42)  // destination has the copy
+      })
+
+      test("copy value to negative offset", () => {
+        // Start at position 5 with value 100, copy to position 2, using position 6 as temp
+        let bfCode = ">>>>>" ++ String.repeat("+", 100) ++ Patterns.copy(1, -3)
+        let output = bfCode->MicroInterpreter.run
+
+        expect(output->Result.isOk)->Expect.toBeTrue
+        let mem = output->Result.getOr([])
+        expect(mem->Array.getUnsafe(5))->Expect.toBe(100)  // source preserved
+        expect(mem->Array.getUnsafe(6))->Expect.toBe(0)    // temp is cleared
+        expect(mem->Array.getUnsafe(2))->Expect.toBe(100)  // destination has the copy
+      })
+
+      test("copy zero value", () => {
+        // Copy 0 to position 3 (source and dest both stay 0)
+        let bfCode = Patterns.copy(1, 3)
+        let output = bfCode->MicroInterpreter.run
+
+        expect(output->Result.isOk)->Expect.toBeTrue
+        let mem = output->Result.getOr([])
+        expect(mem->Array.getUnsafe(0))->Expect.toBe(0)
+        expect(mem->Array.getUnsafe(1))->Expect.toBe(0)  // temp
+        expect(mem->Array.getUnsafe(3))->Expect.toBe(0)
+      })
+
+      test("copy adds to existing value at destination", () => {
+        // Destination has 10, source has 5, result should be 15, source preserved
+        let bfCode = String.repeat("+", 5) ++ ">>>" ++ String.repeat("+", 10) ++ "<<<" ++ Patterns.copy(1, 3)
+        let output = bfCode->MicroInterpreter.run
+
+        expect(output->Result.isOk)->Expect.toBeTrue
+        let mem = output->Result.getOr([])
+        expect(mem->Array.getUnsafe(0))->Expect.toBe(5)   // source preserved
+        expect(mem->Array.getUnsafe(1))->Expect.toBe(0)   // temp is cleared
+        expect(mem->Array.getUnsafe(3))->Expect.toBe(15)  // destination has sum
+      })
+
+      test("copy large value (255)", () => {
+        let bfCode = String.repeat("+", 255) ++ Patterns.copy(1, 4)
+        let output = bfCode->MicroInterpreter.run
+
+        expect(output->Result.isOk)->Expect.toBeTrue
+        let mem = output->Result.getOr([])
+        expect(mem->Array.getUnsafe(0))->Expect.toBe(255)  // source preserved
+        expect(mem->Array.getUnsafe(1))->Expect.toBe(0)    // temp is cleared
+        expect(mem->Array.getUnsafe(4))->Expect.toBe(255)  // destination has the copy
+      })
+    })
+  })
+
+  // Register offsets: A=0, B=4, C=8, D=12, E=16, IP=20, FP=24, SP=28, T0=32...
+  // Each register is 4 bytes, word is stored in first 2 bytes (H, L)
+  // Note: add/sub preserve the source register (non-destructive operations)
+  describe("add", () => {
+    test("add B to A: A=0, B=5 → A=5, B=5", () => {
+      // Set B.L = 5 (position 5)
+      let bfCode = ">>>>>" ++ String.repeat("+", 5) ++ "<<<<<" ++ add(B)
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(0))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(1))->Expect.toBe(5)  // A.L
+      expect(mem->Array.getUnsafe(4))->Expect.toBe(0)  // B.H
+      expect(mem->Array.getUnsafe(5))->Expect.toBe(5)  // B.L (preserved)
+    })
+
+    test("add B to A: A=10, B=5 → A=15, B=5", () => {
+      // Set A.L = 10 (position 1), B.L = 5 (position 5)
+      let bfCode = ">" ++ String.repeat("+", 10) ++ ">>>>" ++ String.repeat("+", 5) ++ "<<<<<" ++ add(B)
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(0))->Expect.toBe(0)   // A.H
+      expect(mem->Array.getUnsafe(1))->Expect.toBe(15)  // A.L
+      expect(mem->Array.getUnsafe(4))->Expect.toBe(0)   // B.H
+      expect(mem->Array.getUnsafe(5))->Expect.toBe(5)   // B.L (preserved)
+    })
+
+    test("add B to A with overflow: A=250, B=10 → A=260 (H=1, L=4), B=10", () => {
+      // Set A.L = 250 (position 1), B.L = 10 (position 5)
+      let bfCode = ">" ++ String.repeat("+", 250) ++ ">>>>" ++ String.repeat("+", 10) ++ "<<<<<" ++ add(B)
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(0))->Expect.toBe(1)   // A.H (overflow)
+      expect(mem->Array.getUnsafe(1))->Expect.toBe(4)   // A.L (260 - 256 = 4)
+      expect(mem->Array.getUnsafe(4))->Expect.toBe(0)   // B.H
+      expect(mem->Array.getUnsafe(5))->Expect.toBe(10)  // B.L (preserved)
+    })
+
+    test("add B to A: A=0, B=0 → A=0, B=0", () => {
+      let bfCode = add(B)
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(0))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(1))->Expect.toBe(0)  // A.L
+      expect(mem->Array.getUnsafe(4))->Expect.toBe(0)  // B.H
+      expect(mem->Array.getUnsafe(5))->Expect.toBe(0)  // B.L
+    })
+
+    test("add C to A: A=0, C=100 → A=100, C=100", () => {
+      // Set C.L = 100 (position 9)
+      let bfCode = ">>>>>>>>>" ++ String.repeat("+", 100) ++ "<<<<<<<<<" ++ add(C)
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(0))->Expect.toBe(0)    // A.H
+      expect(mem->Array.getUnsafe(1))->Expect.toBe(100)  // A.L
+      expect(mem->Array.getUnsafe(8))->Expect.toBe(0)    // C.H
+      expect(mem->Array.getUnsafe(9))->Expect.toBe(100)  // C.L (preserved)
+    })
+
+    test("add with high byte: A=0, B=(H=1,L=0) → A=(H=1,L=0), B=(H=1,L=0)", () => {
+      // Set B.H = 1 (position 4)
+      let bfCode = ">>>>" ++ "+" ++ "<<<<" ++ add(B)
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(0))->Expect.toBe(1)  // A.H
+      expect(mem->Array.getUnsafe(1))->Expect.toBe(0)  // A.L
+      expect(mem->Array.getUnsafe(4))->Expect.toBe(1)  // B.H (preserved)
+      expect(mem->Array.getUnsafe(5))->Expect.toBe(0)  // B.L
+    })
+
+    test("add A to A (self-add): A=5 → A=10", () => {
+      // Set A.L = 5 (position 1)
+      let bfCode = ">" ++ String.repeat("+", 5) ++ "<" ++ add(A)
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(0))->Expect.toBe(0)   // A.H
+      expect(mem->Array.getUnsafe(1))->Expect.toBe(10)  // A.L (5 + 5 = 10)
+    })
+
+    test("add A to A with overflow: A=200 → A=400 (H=1, L=144)", () => {
+      // Set A.L = 200 (position 1)
+      let bfCode = ">" ++ String.repeat("+", 200) ++ "<" ++ add(A)
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(0))->Expect.toBe(1)    // A.H (overflow)
+      expect(mem->Array.getUnsafe(1))->Expect.toBe(144)  // A.L (400 - 256 = 144)
+    })
+  })
+
+  describe("sub", () => {
+    test("sub B from A: A=10, B=5 → A=5, B=5", () => {
+      // Set A.L = 10 (position 1), B.L = 5 (position 5)
+      let bfCode = ">" ++ String.repeat("+", 10) ++ ">>>>" ++ String.repeat("+", 5) ++ "<<<<<" ++ sub(B)
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(0))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(1))->Expect.toBe(5)  // A.L
+      expect(mem->Array.getUnsafe(4))->Expect.toBe(0)  // B.H
+      expect(mem->Array.getUnsafe(5))->Expect.toBe(5)  // B.L (preserved)
+    })
+
+    test("sub B from A: A=5, B=5 → A=0, B=5", () => {
+      // Set A.L = 5 (position 1), B.L = 5 (position 5)
+      let bfCode = ">" ++ String.repeat("+", 5) ++ ">>>>" ++ String.repeat("+", 5) ++ "<<<<<" ++ sub(B)
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(0))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(1))->Expect.toBe(0)  // A.L
+      expect(mem->Array.getUnsafe(4))->Expect.toBe(0)  // B.H
+      expect(mem->Array.getUnsafe(5))->Expect.toBe(5)  // B.L (preserved)
+    })
+
+    test("sub B from A with underflow: A=5, B=10 → A=(H=255,L=251), B=10", () => {
+      // Set A.L = 5 (position 1), B.L = 10 (position 5)
+      let bfCode = ">" ++ String.repeat("+", 5) ++ ">>>>" ++ String.repeat("+", 10) ++ "<<<<<" ++ sub(B)
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(0))->Expect.toBe(255)  // A.H (underflow)
+      expect(mem->Array.getUnsafe(1))->Expect.toBe(251)  // A.L (5 - 10 wraps)
+      expect(mem->Array.getUnsafe(4))->Expect.toBe(0)    // B.H
+      expect(mem->Array.getUnsafe(5))->Expect.toBe(10)   // B.L (preserved)
+    })
+
+    test("sub B from A: A=0, B=0 → A=0, B=0", () => {
+      let bfCode = sub(B)
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(0))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(1))->Expect.toBe(0)  // A.L
+      expect(mem->Array.getUnsafe(4))->Expect.toBe(0)  // B.H
+      expect(mem->Array.getUnsafe(5))->Expect.toBe(0)  // B.L
+    })
+
+    test("sub C from A: A=100, C=30 → A=70, C=30", () => {
+      // Set A.L = 100 (position 1), C.L = 30 (position 9)
+      let bfCode = ">" ++ String.repeat("+", 100) ++ ">>>>>>>>" ++ String.repeat("+", 30) ++ "<<<<<<<<<" ++ sub(C)
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(0))->Expect.toBe(0)   // A.H
+      expect(mem->Array.getUnsafe(1))->Expect.toBe(70)  // A.L
+      expect(mem->Array.getUnsafe(8))->Expect.toBe(0)   // C.H
+      expect(mem->Array.getUnsafe(9))->Expect.toBe(30)  // C.L (preserved)
+    })
+
+    test("sub with high byte: A=(H=1,L=0), B=(H=0,L=1) → A=(H=0,L=255), B=(H=0,L=1)", () => {
+      // Set A.H = 1 (position 0), B.L = 1 (position 5)
+      let bfCode = "+" ++ ">>>>>" ++ "+" ++ "<<<<<" ++ sub(B)
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(0))->Expect.toBe(0)    // A.H
+      expect(mem->Array.getUnsafe(1))->Expect.toBe(255)  // A.L (256 - 1 = 255)
+      expect(mem->Array.getUnsafe(4))->Expect.toBe(0)    // B.H
+      expect(mem->Array.getUnsafe(5))->Expect.toBe(1)    // B.L (preserved)
+    })
+
+    test("sub A from A (self-sub): A=10 → A=0", () => {
+      // Set A.L = 10 (position 1)
+      let bfCode = ">" ++ String.repeat("+", 10) ++ "<" ++ sub(A)
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(0))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(1))->Expect.toBe(0)  // A.L (10 - 10 = 0)
+    })
+
+    test("sub A from A with high byte: A=(H=1,L=5) → A=0", () => {
+      // Set A.H = 1, A.L = 5
+      let bfCode = "+" ++ ">" ++ String.repeat("+", 5) ++ "<" ++ sub(A)
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(0))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(1))->Expect.toBe(0)  // A.L
+    })
+  })
+
+  describe("mul", () => {
+    test("mul B to A: A=3, B=4 → A=12, B=4", () => {
+      // Set A.L = 3 (position 1), B.L = 4 (position 5)
+      let bfCode = ">" ++ String.repeat("+", 3) ++ ">>>>" ++ String.repeat("+", 4) ++ "<<<<<" ++ mul(B)
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(0))->Expect.toBe(0)   // A.H
+      expect(mem->Array.getUnsafe(1))->Expect.toBe(12)  // A.L (3 * 4 = 12)
+      expect(mem->Array.getUnsafe(4))->Expect.toBe(0)   // B.H
+      expect(mem->Array.getUnsafe(5))->Expect.toBe(4)   // B.L (preserved)
+    })
+
+    test("mul by zero: A=5, B=0 → A=0, B=0", () => {
+      // Set A.L = 5
+      let bfCode = ">" ++ String.repeat("+", 5) ++ "<" ++ mul(B)
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(0))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(1))->Expect.toBe(0)  // A.L (5 * 0 = 0)
+    })
+
+    test("mul zero by value: A=0, B=5 → A=0, B=5", () => {
+      // Set B.L = 5
+      let bfCode = ">>>>>" ++ String.repeat("+", 5) ++ "<<<<<" ++ mul(B)
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(0))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(1))->Expect.toBe(0)  // A.L (0 * 5 = 0)
+      expect(mem->Array.getUnsafe(5))->Expect.toBe(5)  // B.L (preserved)
+    })
+
+    test("mul with overflow: A=20, B=15 → A=300 (H=1, L=44)", () => {
+      // Set A.L = 20, B.L = 15
+      let bfCode = ">" ++ String.repeat("+", 20) ++ ">>>>" ++ String.repeat("+", 15) ++ "<<<<<" ++ mul(B)
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(0))->Expect.toBe(1)   // A.H (300 = 256 + 44)
+      expect(mem->Array.getUnsafe(1))->Expect.toBe(44)  // A.L
+      expect(mem->Array.getUnsafe(5))->Expect.toBe(15)  // B.L (preserved)
+    })
+
+    test("mul A by A (self-mul/square): A=5 → A=25", () => {
+      // Set A.L = 5
+      let bfCode = ">" ++ String.repeat("+", 5) ++ "<" ++ mul(A)
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(0))->Expect.toBe(0)   // A.H
+      expect(mem->Array.getUnsafe(1))->Expect.toBe(25)  // A.L (5 * 5 = 25)
+    })
+
+    test("mul by one: A=42, B=1 → A=42, B=1", () => {
+      // Set A.L = 42, B.L = 1
+      let bfCode = ">" ++ String.repeat("+", 42) ++ ">>>>+<<<<<" ++ mul(B)
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(0))->Expect.toBe(0)   // A.H
+      expect(mem->Array.getUnsafe(1))->Expect.toBe(42)  // A.L (42 * 1 = 42)
+      expect(mem->Array.getUnsafe(5))->Expect.toBe(1)   // B.L (preserved)
+    })
   })
 })

@@ -168,7 +168,6 @@ module Patterns = {
 
 let add = (reg: reg) => {
   let toT0 = T0->getRegOffset - reg->getRegOffset
-  Console.log2(-(toT0-2), toT0)
   [
     move(reg->getRegOffset),
     Patterns.copy(2, toT0),
@@ -185,52 +184,106 @@ let add = (reg: reg) => {
       clearCell,
       move(-(T0->getRegOffset+2)),
       Patterns.wordInc(2),
-      move(reg->getRegOffset),
+      move(T0->getRegOffset),
       Patterns.wordDec(2),
       Patterns.wordIf(2, 7, [
-        move(toT0+2),
+        move(2),
         modify(1),
-        move(-(toT0+2)),
+        move(-2),
       ], []),
-      move(toT0+2)
+      move(2)
     ]),
-    "<",Patterns.moveTo(-toT0),
-    "<",Patterns.moveTo(-toT0),
-    move(-(T0->getRegOffset))
+    move(-(T0->getRegOffset+2))
   ]->Array.join("")
 }
 
 
 let sub = (reg: reg) => {
-  let toT0 = T0->getRegOffset - reg->getRegOffset
-  Console.log2(-(toT0-2), toT0)
+  switch reg {
+    | A => [
+      clearCell,
+      move(1),
+      clearCell,
+      move(-2)
+    ]->Array.join("")
+    | _ =>
+      let toT0 = T0->getRegOffset - reg->getRegOffset
+      [
+        move(reg->getRegOffset),
+        Patterns.copy(2, toT0),
+        move(1),
+        Patterns.copy(1, toT0),
+        move(-1),
+        Patterns.wordIf(2, 7, [
+          move(toT0+2),
+          modify(1),
+          move(-(toT0+2)),
+        ], []),
+        move(toT0+2),
+        loop([
+          clearCell,
+          move(-(T0->getRegOffset+2)),
+          Patterns.wordDec(2),
+          move(T0->getRegOffset),
+          Patterns.wordDec(2),
+          Patterns.wordIf(2, 7, [
+            move(2),
+            modify(1),
+            move(-2),
+          ], []),
+          move(2)
+        ]),
+        move(-(T0->getRegOffset+2))
+      ]->Array.join("")
+  }
+}
+
+let mul = (reg: reg) => {
+  let toT1 = T1->getRegOffset
+  let toT2 = T2->getRegOffset
+  let regOffset = reg->getRegOffset
   [
-    move(reg->getRegOffset),
-    Patterns.copy(2, toT0),
+    Patterns.copy(2, toT1),
     move(1),
-    Patterns.copy(1, toT0),
+    Patterns.copy(1, toT1),
     move(-1),
+
+    move(regOffset),
+    Patterns.copy(2, toT2 - regOffset),
+    move(1),
+    Patterns.copy(1, toT2 - regOffset),
+    move(-1),
+    move(-regOffset),
+
+    clearCell,
+    move(1),
+    clearCell,
+    move(-1),
+
+    move(toT2),
     Patterns.wordIf(2, 7, [
-      move(toT0+2),
+      move(2),
       modify(1),
-      move(-(toT0+2)),
+      move(-2),
     ], []),
-    move(toT0+2),
+    move(2),
+
     loop([
       clearCell,
-      move(-(T0->getRegOffset+2)),
-      Patterns.wordDec(2),
-      move(reg->getRegOffset),
+      move(-(toT2+2)),
+
+      add(T1),
+
+      move(T2->getRegOffset),
       Patterns.wordDec(2),
       Patterns.wordIf(2, 7, [
-        move(toT0+2),
+        move(2),
         modify(1),
-        move(-(toT0+2)),
+        move(-2),
       ], []),
-      move(toT0+2)
+      move(2)
     ]),
-    "<",Patterns.moveTo(-toT0),
-    "<",Patterns.moveTo(-toT0),
-    move(-(T0->getRegOffset))
+
+    move(-(T2->getRegOffset+2))
   ]->Array.join("")
 }

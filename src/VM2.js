@@ -212,7 +212,6 @@ let Patterns = {
 
 function add(reg) {
   let toT0 = getRegOffset("T0") - getRegOffset(reg) | 0;
-  console.log(-(toT0 - 2 | 0) | 0, toT0);
   return [
     Operations.move(getRegOffset(reg)),
     copy(2, toT0),
@@ -229,26 +228,29 @@ function add(reg) {
       Operations.clearCell,
       Operations.move(-(getRegOffset("T0") + 2 | 0) | 0),
       wordInc(2),
-      Operations.move(getRegOffset(reg)),
+      Operations.move(getRegOffset("T0")),
       wordDec(2),
       wordIf(2, 7, [
-        Operations.move(toT0 + 2 | 0),
+        Operations.move(2),
         Operations.modify(1),
-        Operations.move(-(toT0 + 2 | 0) | 0)
+        Operations.move(-2)
       ], []),
-      Operations.move(toT0 + 2 | 0)
+      Operations.move(2)
     ]),
-    "<",
-    moveTo(-toT0 | 0),
-    "<",
-    moveTo(-toT0 | 0),
-    Operations.move(-getRegOffset("T0") | 0)
+    Operations.move(-(getRegOffset("T0") + 2 | 0) | 0)
   ].join("");
 }
 
 function sub(reg) {
+  if (reg === "A") {
+    return [
+      Operations.clearCell,
+      Operations.move(1),
+      Operations.clearCell,
+      Operations.move(-2)
+    ].join("");
+  }
   let toT0 = getRegOffset("T0") - getRegOffset(reg) | 0;
-  console.log(-(toT0 - 2 | 0) | 0, toT0);
   return [
     Operations.move(getRegOffset(reg)),
     copy(2, toT0),
@@ -265,20 +267,59 @@ function sub(reg) {
       Operations.clearCell,
       Operations.move(-(getRegOffset("T0") + 2 | 0) | 0),
       wordDec(2),
-      Operations.move(getRegOffset(reg)),
+      Operations.move(getRegOffset("T0")),
       wordDec(2),
       wordIf(2, 7, [
-        Operations.move(toT0 + 2 | 0),
+        Operations.move(2),
         Operations.modify(1),
-        Operations.move(-(toT0 + 2 | 0) | 0)
+        Operations.move(-2)
       ], []),
-      Operations.move(toT0 + 2 | 0)
+      Operations.move(2)
     ]),
-    "<",
-    moveTo(-toT0 | 0),
-    "<",
-    moveTo(-toT0 | 0),
-    Operations.move(-getRegOffset("T0") | 0)
+    Operations.move(-(getRegOffset("T0") + 2 | 0) | 0)
+  ].join("");
+}
+
+function mul(reg) {
+  let toT1 = getRegOffset("T1");
+  let toT2 = getRegOffset("T2");
+  let regOffset = getRegOffset(reg);
+  return [
+    copy(2, toT1),
+    Operations.move(1),
+    copy(1, toT1),
+    Operations.move(-1),
+    Operations.move(regOffset),
+    copy(2, toT2 - regOffset | 0),
+    Operations.move(1),
+    copy(1, toT2 - regOffset | 0),
+    Operations.move(-1),
+    Operations.move(-regOffset | 0),
+    Operations.clearCell,
+    Operations.move(1),
+    Operations.clearCell,
+    Operations.move(-1),
+    Operations.move(toT2),
+    wordIf(2, 7, [
+      Operations.move(2),
+      Operations.modify(1),
+      Operations.move(-2)
+    ], []),
+    Operations.move(2),
+    Operations.loop([
+      Operations.clearCell,
+      Operations.move(-(toT2 + 2 | 0) | 0),
+      add("T1"),
+      Operations.move(getRegOffset("T2")),
+      wordDec(2),
+      wordIf(2, 7, [
+        Operations.move(2),
+        Operations.modify(1),
+        Operations.move(-2)
+      ], []),
+      Operations.move(2)
+    ]),
+    Operations.move(-(getRegOffset("T2") + 2 | 0) | 0)
   ].join("");
 }
 
@@ -290,5 +331,6 @@ export {
   Patterns,
   add,
   sub,
+  mul,
 }
 /* No side effect */

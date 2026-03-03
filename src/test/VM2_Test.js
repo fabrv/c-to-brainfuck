@@ -139,6 +139,298 @@ Buntest.describe("VM2", () => {
         Buntest.expect(mem[1]).toBe(255);
       });
     });
+    Buntest.describe("moveTo", () => {
+      Buntest.test("move value to positive offset", () => {
+        let bfCode = "+".repeat(42) + VM2.Patterns.moveTo(5);
+        let output = MicroInterpreter.run(bfCode);
+        Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+        let mem = Stdlib_Result.getOr(output, []);
+        Buntest.expect(mem[0]).toBe(0);
+        Buntest.expect(mem[5]).toBe(42);
+      });
+      Buntest.test("move value to negative offset", () => {
+        let bfCode = ">>>>>" + "+".repeat(100) + VM2.Patterns.moveTo(-3);
+        let output = MicroInterpreter.run(bfCode);
+        Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+        let mem = Stdlib_Result.getOr(output, []);
+        Buntest.expect(mem[5]).toBe(0);
+        Buntest.expect(mem[2]).toBe(100);
+      });
+      Buntest.test("move zero value", () => {
+        let bfCode = VM2.Patterns.moveTo(3);
+        let output = MicroInterpreter.run(bfCode);
+        Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+        let mem = Stdlib_Result.getOr(output, []);
+        Buntest.expect(mem[0]).toBe(0);
+        Buntest.expect(mem[3]).toBe(0);
+      });
+      Buntest.test("move adds to existing value at destination", () => {
+        let bfCode = "+".repeat(5) + ">>>" + "+".repeat(10) + "<<<" + VM2.Patterns.moveTo(3);
+        let output = MicroInterpreter.run(bfCode);
+        Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+        let mem = Stdlib_Result.getOr(output, []);
+        Buntest.expect(mem[0]).toBe(0);
+        Buntest.expect(mem[3]).toBe(15);
+      });
+    });
+    Buntest.describe("copy", () => {
+      Buntest.test("copy value to positive offset", () => {
+        let bfCode = "+".repeat(42) + VM2.Patterns.copy(2, 5);
+        let output = MicroInterpreter.run(bfCode);
+        Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+        let mem = Stdlib_Result.getOr(output, []);
+        Buntest.expect(mem[0]).toBe(42);
+        Buntest.expect(mem[2]).toBe(0);
+        Buntest.expect(mem[5]).toBe(42);
+      });
+      Buntest.test("copy value to negative offset", () => {
+        let bfCode = ">>>>>" + "+".repeat(100) + VM2.Patterns.copy(1, -3);
+        let output = MicroInterpreter.run(bfCode);
+        Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+        let mem = Stdlib_Result.getOr(output, []);
+        Buntest.expect(mem[5]).toBe(100);
+        Buntest.expect(mem[6]).toBe(0);
+        Buntest.expect(mem[2]).toBe(100);
+      });
+      Buntest.test("copy zero value", () => {
+        let bfCode = VM2.Patterns.copy(1, 3);
+        let output = MicroInterpreter.run(bfCode);
+        Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+        let mem = Stdlib_Result.getOr(output, []);
+        Buntest.expect(mem[0]).toBe(0);
+        Buntest.expect(mem[1]).toBe(0);
+        Buntest.expect(mem[3]).toBe(0);
+      });
+      Buntest.test("copy adds to existing value at destination", () => {
+        let bfCode = "+".repeat(5) + ">>>" + "+".repeat(10) + "<<<" + VM2.Patterns.copy(1, 3);
+        let output = MicroInterpreter.run(bfCode);
+        Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+        let mem = Stdlib_Result.getOr(output, []);
+        Buntest.expect(mem[0]).toBe(5);
+        Buntest.expect(mem[1]).toBe(0);
+        Buntest.expect(mem[3]).toBe(15);
+      });
+      Buntest.test("copy large value (255)", () => {
+        let bfCode = "+".repeat(255) + VM2.Patterns.copy(1, 4);
+        let output = MicroInterpreter.run(bfCode);
+        Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+        let mem = Stdlib_Result.getOr(output, []);
+        Buntest.expect(mem[0]).toBe(255);
+        Buntest.expect(mem[1]).toBe(0);
+        Buntest.expect(mem[4]).toBe(255);
+      });
+    });
+  });
+  Buntest.describe("add", () => {
+    Buntest.test("add B to A: A=0, B=5 → A=5, B=5", () => {
+      let bfCode = ">>>>>" + "+".repeat(5) + "<<<<<" + VM2.add("B");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[0]).toBe(0);
+      Buntest.expect(mem[1]).toBe(5);
+      Buntest.expect(mem[4]).toBe(0);
+      Buntest.expect(mem[5]).toBe(5);
+    });
+    Buntest.test("add B to A: A=10, B=5 → A=15, B=5", () => {
+      let bfCode = ">" + "+".repeat(10) + ">>>>" + "+".repeat(5) + "<<<<<" + VM2.add("B");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[0]).toBe(0);
+      Buntest.expect(mem[1]).toBe(15);
+      Buntest.expect(mem[4]).toBe(0);
+      Buntest.expect(mem[5]).toBe(5);
+    });
+    Buntest.test("add B to A with overflow: A=250, B=10 → A=260 (H=1, L=4), B=10", () => {
+      let bfCode = ">" + "+".repeat(250) + ">>>>" + "+".repeat(10) + "<<<<<" + VM2.add("B");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[0]).toBe(1);
+      Buntest.expect(mem[1]).toBe(4);
+      Buntest.expect(mem[4]).toBe(0);
+      Buntest.expect(mem[5]).toBe(10);
+    });
+    Buntest.test("add B to A: A=0, B=0 → A=0, B=0", () => {
+      let bfCode = VM2.add("B");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[0]).toBe(0);
+      Buntest.expect(mem[1]).toBe(0);
+      Buntest.expect(mem[4]).toBe(0);
+      Buntest.expect(mem[5]).toBe(0);
+    });
+    Buntest.test("add C to A: A=0, C=100 → A=100, C=100", () => {
+      let bfCode = ">>>>>>>>>" + "+".repeat(100) + "<<<<<<<<<" + VM2.add("C");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[0]).toBe(0);
+      Buntest.expect(mem[1]).toBe(100);
+      Buntest.expect(mem[8]).toBe(0);
+      Buntest.expect(mem[9]).toBe(100);
+    });
+    Buntest.test("add with high byte: A=0, B=(H=1,L=0) → A=(H=1,L=0), B=(H=1,L=0)", () => {
+      let bfCode = ">>>>+<<<<" + VM2.add("B");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[0]).toBe(1);
+      Buntest.expect(mem[1]).toBe(0);
+      Buntest.expect(mem[4]).toBe(1);
+      Buntest.expect(mem[5]).toBe(0);
+    });
+    Buntest.test("add A to A (self-add): A=5 → A=10", () => {
+      let bfCode = ">" + "+".repeat(5) + "<" + VM2.add("A");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[0]).toBe(0);
+      Buntest.expect(mem[1]).toBe(10);
+    });
+    Buntest.test("add A to A with overflow: A=200 → A=400 (H=1, L=144)", () => {
+      let bfCode = ">" + "+".repeat(200) + "<" + VM2.add("A");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[0]).toBe(1);
+      Buntest.expect(mem[1]).toBe(144);
+    });
+  });
+  Buntest.describe("sub", () => {
+    Buntest.test("sub B from A: A=10, B=5 → A=5, B=5", () => {
+      let bfCode = ">" + "+".repeat(10) + ">>>>" + "+".repeat(5) + "<<<<<" + VM2.sub("B");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[0]).toBe(0);
+      Buntest.expect(mem[1]).toBe(5);
+      Buntest.expect(mem[4]).toBe(0);
+      Buntest.expect(mem[5]).toBe(5);
+    });
+    Buntest.test("sub B from A: A=5, B=5 → A=0, B=5", () => {
+      let bfCode = ">" + "+".repeat(5) + ">>>>" + "+".repeat(5) + "<<<<<" + VM2.sub("B");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[0]).toBe(0);
+      Buntest.expect(mem[1]).toBe(0);
+      Buntest.expect(mem[4]).toBe(0);
+      Buntest.expect(mem[5]).toBe(5);
+    });
+    Buntest.test("sub B from A with underflow: A=5, B=10 → A=(H=255,L=251), B=10", () => {
+      let bfCode = ">" + "+".repeat(5) + ">>>>" + "+".repeat(10) + "<<<<<" + VM2.sub("B");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[0]).toBe(255);
+      Buntest.expect(mem[1]).toBe(251);
+      Buntest.expect(mem[4]).toBe(0);
+      Buntest.expect(mem[5]).toBe(10);
+    });
+    Buntest.test("sub B from A: A=0, B=0 → A=0, B=0", () => {
+      let bfCode = VM2.sub("B");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[0]).toBe(0);
+      Buntest.expect(mem[1]).toBe(0);
+      Buntest.expect(mem[4]).toBe(0);
+      Buntest.expect(mem[5]).toBe(0);
+    });
+    Buntest.test("sub C from A: A=100, C=30 → A=70, C=30", () => {
+      let bfCode = ">" + "+".repeat(100) + ">>>>>>>>" + "+".repeat(30) + "<<<<<<<<<" + VM2.sub("C");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[0]).toBe(0);
+      Buntest.expect(mem[1]).toBe(70);
+      Buntest.expect(mem[8]).toBe(0);
+      Buntest.expect(mem[9]).toBe(30);
+    });
+    Buntest.test("sub with high byte: A=(H=1,L=0), B=(H=0,L=1) → A=(H=0,L=255), B=(H=0,L=1)", () => {
+      let bfCode = "+>>>>>+<<<<<" + VM2.sub("B");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[0]).toBe(0);
+      Buntest.expect(mem[1]).toBe(255);
+      Buntest.expect(mem[4]).toBe(0);
+      Buntest.expect(mem[5]).toBe(1);
+    });
+    Buntest.test("sub A from A (self-sub): A=10 → A=0", () => {
+      let bfCode = ">" + "+".repeat(10) + "<" + VM2.sub("A");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[0]).toBe(0);
+      Buntest.expect(mem[1]).toBe(0);
+    });
+    Buntest.test("sub A from A with high byte: A=(H=1,L=5) → A=0", () => {
+      let bfCode = "+>" + "+".repeat(5) + "<" + VM2.sub("A");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[0]).toBe(0);
+      Buntest.expect(mem[1]).toBe(0);
+    });
+  });
+  Buntest.describe("mul", () => {
+    Buntest.test("mul B to A: A=3, B=4 → A=12, B=4", () => {
+      let bfCode = ">" + "+".repeat(3) + ">>>>" + "+".repeat(4) + "<<<<<" + VM2.mul("B");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[0]).toBe(0);
+      Buntest.expect(mem[1]).toBe(12);
+      Buntest.expect(mem[4]).toBe(0);
+      Buntest.expect(mem[5]).toBe(4);
+    });
+    Buntest.test("mul by zero: A=5, B=0 → A=0, B=0", () => {
+      let bfCode = ">" + "+".repeat(5) + "<" + VM2.mul("B");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[0]).toBe(0);
+      Buntest.expect(mem[1]).toBe(0);
+    });
+    Buntest.test("mul zero by value: A=0, B=5 → A=0, B=5", () => {
+      let bfCode = ">>>>>" + "+".repeat(5) + "<<<<<" + VM2.mul("B");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[0]).toBe(0);
+      Buntest.expect(mem[1]).toBe(0);
+      Buntest.expect(mem[5]).toBe(5);
+    });
+    Buntest.test("mul with overflow: A=20, B=15 → A=300 (H=1, L=44)", () => {
+      let bfCode = ">" + "+".repeat(20) + ">>>>" + "+".repeat(15) + "<<<<<" + VM2.mul("B");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[0]).toBe(1);
+      Buntest.expect(mem[1]).toBe(44);
+      Buntest.expect(mem[5]).toBe(15);
+    });
+    Buntest.test("mul A by A (self-mul/square): A=5 → A=25", () => {
+      let bfCode = ">" + "+".repeat(5) + "<" + VM2.mul("A");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[0]).toBe(0);
+      Buntest.expect(mem[1]).toBe(25);
+    });
+    Buntest.test("mul by one: A=42, B=1 → A=42, B=1", () => {
+      let bfCode = ">" + "+".repeat(42) + ">>>>+<<<<<" + VM2.mul("B");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[0]).toBe(0);
+      Buntest.expect(mem[1]).toBe(42);
+      Buntest.expect(mem[5]).toBe(1);
+    });
   });
 });
 
