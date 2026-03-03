@@ -331,7 +331,7 @@ let getSourceAndInput = async (args: array<string>) => {
 //   a
 // }
 
-switch (await getSourceAndInput(argv)) {
+let run = async () => switch (await getSourceAndInput(argv)) {
 | Ok((source, input)) => 
   let startTime = nanoseconds()
   

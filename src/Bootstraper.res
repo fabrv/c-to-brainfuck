@@ -1382,19 +1382,19 @@ let eval = (regs) => [
 
     // Compare
     ...cmpInstructions(16*8),
-    tst(17*8),
-    jmp(18*8),
-    jeq(19*8),
-    jne(20*8),
-    jlt(21*8),
-    jgt(22*8),
-    jle(23*8),
-    jge(24*8),
-    ...jmprInstructions(25*8),
+    // tst(17*8),
+    // jmp(18*8),
+    // jeq(19*8),
+    // jne(20*8),
+    // jlt(21*8),
+    // jgt(22*8),
+    // jle(23*8),
+    // jge(24*8),
+    // ...jmprInstructions(25*8),
 
-    // Branching
-    call(26*8),
-    ret(27*8),
+    // // Branching
+    // call(26*8),
+    // ret(27*8),
 
     // Stack
     ...pushInstructions(28*8),
@@ -1411,7 +1411,6 @@ let runLoop = () => {[
   loop([
     modify(255),
     fromTemp(CT),
-    debug,
     eval(TempReg(CT)),
     int16Increment(IP),
     toTemp(CT),
@@ -1424,20 +1423,16 @@ let runLoop = () => {[
   fromTemp(CT)
 ]->Array.join("")}
 
+let pushByte = value => [
+  load(A, value),
+  Stack.push(Reg(A, Low)),
+]->Array.join("")
+
 let code = [
-  //  LDI   0x0A
-  load(A, 96),
-  Stack.push(Reg(A, Low)),
-  load(A, 0),
-  Stack.push(Reg(A, Low)),
-  load(A, 10),
-  Stack.push(Reg(A, Low)),
-  //  STO   R3
-  load(A, 75),
-  Stack.push(Reg(A, Low)),
-  // EOF
-  load(A, 255),
-  Stack.push(Reg(A, Low)),
+  pushByte(25),
+  pushByte(255),
+  load(B, 2),
+  load(A, 6),
   runLoop()
 ]->Array.join("\n")
 
