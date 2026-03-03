@@ -569,6 +569,180 @@ Buntest.describe("VM2", () => {
       Buntest.expect(mem[5]).toBe(5);
     });
   });
+  Buntest.describe("and", () => {
+    Buntest.test("and both non-zero: A=5, B=3 → A=1", () => {
+      let bfCode = ">" + "+".repeat(5) + ">>>>" + "+".repeat(3) + "<<<<<" + VM2.and_("B");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[0]).toBe(0);
+      Buntest.expect(mem[1]).toBe(1);
+    });
+    Buntest.test("and A zero: A=0, B=5 → A=0", () => {
+      let bfCode = ">>>>>" + "+".repeat(5) + "<<<<<" + VM2.and_("B");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[0]).toBe(0);
+      Buntest.expect(mem[1]).toBe(0);
+    });
+    Buntest.test("and B zero: A=5, B=0 → A=0", () => {
+      let bfCode = ">" + "+".repeat(5) + "<" + VM2.and_("B");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[0]).toBe(0);
+      Buntest.expect(mem[1]).toBe(0);
+    });
+    Buntest.test("and both zero: A=0, B=0 → A=0", () => {
+      let bfCode = VM2.and_("B");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[0]).toBe(0);
+      Buntest.expect(mem[1]).toBe(0);
+    });
+    Buntest.test("and A with itself (non-zero): A=7 → A=1", () => {
+      let bfCode = ">" + "+".repeat(7) + "<" + VM2.and_("A");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[0]).toBe(0);
+      Buntest.expect(mem[1]).toBe(1);
+    });
+    Buntest.test("and A with itself (zero): A=0 → A=0", () => {
+      let bfCode = VM2.and_("A");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[0]).toBe(0);
+      Buntest.expect(mem[1]).toBe(0);
+    });
+    Buntest.test("and with high byte set: A=(1,0), B=1 → A=1", () => {
+      let bfCode = "+>>>>>+<<<<<" + VM2.and_("B");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[0]).toBe(0);
+      Buntest.expect(mem[1]).toBe(1);
+    });
+  });
+  Buntest.describe("or_", () => {
+    Buntest.test("or both non-zero: A=5, B=3 → A=1", () => {
+      let bfCode = ">" + "+".repeat(5) + ">>>>" + "+".repeat(3) + "<<<<<" + VM2.or_("B");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[0]).toBe(0);
+      Buntest.expect(mem[1]).toBe(1);
+    });
+    Buntest.test("or A zero: A=0, B=5 → A=1", () => {
+      let bfCode = ">>>>>" + "+".repeat(5) + "<<<<<" + VM2.or_("B");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[0]).toBe(0);
+      Buntest.expect(mem[1]).toBe(1);
+    });
+    Buntest.test("or B zero: A=5, B=0 → A=1", () => {
+      let bfCode = ">" + "+".repeat(5) + "<" + VM2.or_("B");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[0]).toBe(0);
+      Buntest.expect(mem[1]).toBe(1);
+    });
+    Buntest.test("or both zero: A=0, B=0 → A=0", () => {
+      let bfCode = VM2.or_("B");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[0]).toBe(0);
+      Buntest.expect(mem[1]).toBe(0);
+    });
+    Buntest.test("or A with itself (non-zero): A=7 → A=1", () => {
+      let bfCode = ">" + "+".repeat(7) + "<" + VM2.or_("A");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[0]).toBe(0);
+      Buntest.expect(mem[1]).toBe(1);
+    });
+    Buntest.test("or A with itself (zero): A=0 → A=0", () => {
+      let bfCode = VM2.or_("A");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[0]).toBe(0);
+      Buntest.expect(mem[1]).toBe(0);
+    });
+    Buntest.test("or with high byte set: A=(1,0), B=0 → A=1", () => {
+      let bfCode = "+" + VM2.or_("B");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[0]).toBe(0);
+      Buntest.expect(mem[1]).toBe(1);
+    });
+  });
+  Buntest.describe("xor_", () => {
+    Buntest.test("xor both non-zero: A=5, B=3 → A=0", () => {
+      let bfCode = ">" + "+".repeat(5) + ">>>>" + "+".repeat(3) + "<<<<<" + VM2.xor_("B");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[0]).toBe(0);
+      Buntest.expect(mem[1]).toBe(0);
+    });
+    Buntest.test("xor A zero: A=0, B=5 → A=1", () => {
+      let bfCode = ">>>>>" + "+".repeat(5) + "<<<<<" + VM2.xor_("B");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[0]).toBe(0);
+      Buntest.expect(mem[1]).toBe(1);
+    });
+    Buntest.test("xor B zero: A=5, B=0 → A=1", () => {
+      let bfCode = ">" + "+".repeat(5) + "<" + VM2.xor_("B");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[0]).toBe(0);
+      Buntest.expect(mem[1]).toBe(1);
+    });
+    Buntest.test("xor both zero: A=0, B=0 → A=0", () => {
+      let bfCode = VM2.xor_("B");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[0]).toBe(0);
+      Buntest.expect(mem[1]).toBe(0);
+    });
+    Buntest.test("xor A with itself (non-zero): A=7 → A=0", () => {
+      let bfCode = ">" + "+".repeat(7) + "<" + VM2.xor_("A");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[0]).toBe(0);
+      Buntest.expect(mem[1]).toBe(0);
+    });
+    Buntest.test("xor A with itself (zero): A=0 → A=0", () => {
+      let bfCode = VM2.xor_("A");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[0]).toBe(0);
+      Buntest.expect(mem[1]).toBe(0);
+    });
+    Buntest.test("xor with high byte set: A=(1,0), B=0 → A=1", () => {
+      let bfCode = "+" + VM2.xor_("B");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[0]).toBe(0);
+      Buntest.expect(mem[1]).toBe(1);
+    });
+  });
 });
 
 /*  Not a pure module */

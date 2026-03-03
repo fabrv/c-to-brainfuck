@@ -563,6 +563,123 @@ function mod(reg) {
   ].join("");
 }
 
+function and_(reg) {
+  let regOffset = getRegOffset(reg);
+  let flagPos = getRegOffset("T0") + 2 | 0;
+  return [
+    Operations.move(flagPos),
+    Operations.clearCell,
+    Operations.move(-flagPos | 0),
+    wordIf(2, 7, [
+      Operations.move(regOffset),
+      wordIf(2, 7, [
+        Operations.move(flagPos - regOffset | 0),
+        Operations.modify(1),
+        Operations.move(-(flagPos - regOffset | 0) | 0)
+      ], []),
+      Operations.move(-regOffset | 0)
+    ], []),
+    Operations.clearCell,
+    Operations.move(1),
+    Operations.clearCell,
+    Operations.move(-1),
+    Operations.move(flagPos),
+    moveTo((-flagPos | 0) + 1 | 0),
+    Operations.move((-flagPos | 0) + 1 | 0),
+    Operations.move(-1)
+  ].join("");
+}
+
+function or_(reg) {
+  let regOffset = getRegOffset(reg);
+  let flagPos = getRegOffset("T0") + 2 | 0;
+  return [
+    Operations.move(flagPos),
+    Operations.clearCell,
+    Operations.move(-flagPos | 0),
+    wordIf(2, 7, [
+      Operations.move(flagPos),
+      Operations.modify(1),
+      Operations.move(-flagPos | 0)
+    ], []),
+    Operations.move(regOffset),
+    wordIf(2, 7, [
+      Operations.move(flagPos - regOffset | 0),
+      Operations.modify(1),
+      Operations.move(-(flagPos - regOffset | 0) | 0)
+    ], []),
+    Operations.move(-regOffset | 0),
+    Operations.clearCell,
+    Operations.move(1),
+    Operations.clearCell,
+    Operations.move(-1),
+    Operations.move(flagPos),
+    if_(2, [
+      Operations.clearCell,
+      Operations.move((-flagPos | 0) + 1 | 0),
+      Operations.modify(1),
+      Operations.move(flagPos - 1 | 0)
+    ], []),
+    Operations.move(-flagPos | 0)
+  ].join("");
+}
+
+function xor_(reg) {
+  let regOffset = getRegOffset(reg);
+  let flagPos = getRegOffset("T0") + 2 | 0;
+  return [
+    Operations.move(flagPos),
+    Operations.clearCell,
+    Operations.move(-flagPos | 0),
+    wordIf(2, 7, [
+      Operations.move(flagPos),
+      Operations.modify(1),
+      Operations.move(-flagPos | 0)
+    ], []),
+    Operations.move(regOffset),
+    wordIf(2, 7, [
+      Operations.move(flagPos - regOffset | 0),
+      Operations.modify(1),
+      Operations.move(-(flagPos - regOffset | 0) | 0)
+    ], []),
+    Operations.move(-regOffset | 0),
+    Operations.clearCell,
+    Operations.move(1),
+    Operations.clearCell,
+    Operations.move(-1),
+    Operations.move(flagPos),
+    if_(2, [
+      Operations.modify(-1),
+      if_(2, [], [
+        Operations.move((-flagPos | 0) + 1 | 0),
+        Operations.modify(1),
+        Operations.move(flagPos - 1 | 0)
+      ])
+    ], []),
+    Operations.clearCell,
+    Operations.move(-flagPos | 0)
+  ].join("");
+}
+
+function runLoop() {
+  return ["+  RUN LOOP VARIABLE\n    >+< INSTRUCTION POINTER\n    [\n      // IF IP == 1\n      >[>+>+<<-]>>[<<+>>-]\n      <-" + if_(1, [], [
+      ">>",
+      wordDec(2),
+      "<<",
+      "<+>"
+    ]) + "\n      [-]\n      // IF IP == 2\n      >[>+>+<<-]>>[<<+>>-]\n      <--" + if_(1, [], [
+      ">>",
+      Operations.move(getRegOffset("B")),
+      "+++",
+      Operations.move(-getRegOffset("B") | 0),
+      "<<",
+      "<+>"
+    ]) + "\n      // IF IP == 3\n      >[>+>+<<-]>>[<<+>>-]\n      <--" + if_(1, [], [
+      "<<<<-",
+      ">"
+    ]) + "\n      <\n    ]"];
+}
+
 let wordSize = 4;
 
 export {
@@ -574,5 +691,9 @@ export {
   mul,
   div,
   mod,
+  and_,
+  or_,
+  xor_,
+  runLoop,
 }
 /* No side effect */

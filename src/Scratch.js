@@ -2,6 +2,7 @@
 
 import * as VM2 from "./VM2.js";
 import * as Optimizer from "./Optimizer.js";
+import * as Operations from "./Operations.js";
 import * as MicroInterpreter from "./MicroInterpreter.js";
 
 function listen(e) {
@@ -10,11 +11,22 @@ function listen(e) {
 }
 
 function main() {
-  let e = Optimizer.run([
-    "++>>>>>+++>>>++>++++++<<<<<<<<<",
-    VM2.add("A"),
-    "#"
-  ].join(""));
+  let e = Optimizer.run(["+  RUN LOOP VARIABLE\n    >+< INSTRUCTION POINTER\n    [\n      // IF IP == 1\n      >[>+>+<<-]>>[<<+>>-]\n      <-" + VM2.Patterns.if_(1, [], [
+      ">>",
+      VM2.Patterns.wordDec(2),
+      "<<",
+      "<+>"
+    ]) + "\n      [-]\n      // IF IP == 2\n      <[>+>+<<-]>>[<<+>>-]\n      <--" + VM2.Patterns.if_(1, [], [
+      ">>",
+      Operations.move(VM2.getRegOffset("B")),
+      "+++",
+      Operations.move(-VM2.getRegOffset("B") | 0),
+      "<<",
+      "<+>"
+    ]) + "\n      // IF IP == 3\n      <[>+>+<<-]>>[<<+>>-]\n      <---" + VM2.Patterns.if_(1, [], [
+      "<<-",
+      ">>"
+    ]) + "\n      <<\n    ]#"].join(""));
   return MicroInterpreter.run((console.log(e), e));
 }
 

@@ -791,4 +791,223 @@ describe("VM2", () => {
       expect(mem->Array.getUnsafe(5))->Expect.toBe(5)  // B.L (preserved)
     })
   })
+
+  describe("and", () => {
+    test("and both non-zero: A=5, B=3 → A=1", () => {
+      let bfCode = ">" ++ String.repeat("+", 5) ++ ">>>>" ++ String.repeat("+", 3) ++ "<<<<<" ++ and_(B)
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(0))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(1))->Expect.toBe(1)  // A.L (5 && 3 = 1)
+    })
+
+    test("and A zero: A=0, B=5 → A=0", () => {
+      let bfCode = ">>>>>" ++ String.repeat("+", 5) ++ "<<<<<" ++ and_(B)
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(0))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(1))->Expect.toBe(0)  // A.L (0 && 5 = 0)
+    })
+
+    test("and B zero: A=5, B=0 → A=0", () => {
+      let bfCode = ">" ++ String.repeat("+", 5) ++ "<" ++ and_(B)
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(0))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(1))->Expect.toBe(0)  // A.L (5 && 0 = 0)
+    })
+
+    test("and both zero: A=0, B=0 → A=0", () => {
+      let bfCode = and_(B)
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(0))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(1))->Expect.toBe(0)  // A.L (0 && 0 = 0)
+    })
+
+    test("and A with itself (non-zero): A=7 → A=1", () => {
+      let bfCode = ">" ++ String.repeat("+", 7) ++ "<" ++ and_(A)
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(0))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(1))->Expect.toBe(1)  // A.L (7 && 7 = 1)
+    })
+
+    test("and A with itself (zero): A=0 → A=0", () => {
+      let bfCode = and_(A)
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(0))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(1))->Expect.toBe(0)  // A.L (0 && 0 = 0)
+    })
+
+    test("and with high byte set: A=(1,0), B=1 → A=1", () => {
+      // A.H = 1 (256), B.L = 1
+      let bfCode = "+" ++ ">>>>>" ++ "+" ++ "<<<<<" ++ and_(B)
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(0))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(1))->Expect.toBe(1)  // A.L (256 && 1 = 1)
+    })
+  })
+
+  describe("or_", () => {
+    test("or both non-zero: A=5, B=3 → A=1", () => {
+      let bfCode = ">" ++ String.repeat("+", 5) ++ ">>>>" ++ String.repeat("+", 3) ++ "<<<<<" ++ or_(B)
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(0))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(1))->Expect.toBe(1)  // A.L (5 || 3 = 1)
+    })
+
+    test("or A zero: A=0, B=5 → A=1", () => {
+      let bfCode = ">>>>>" ++ String.repeat("+", 5) ++ "<<<<<" ++ or_(B)
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(0))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(1))->Expect.toBe(1)  // A.L (0 || 5 = 1)
+    })
+
+    test("or B zero: A=5, B=0 → A=1", () => {
+      let bfCode = ">" ++ String.repeat("+", 5) ++ "<" ++ or_(B)
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(0))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(1))->Expect.toBe(1)  // A.L (5 || 0 = 1)
+    })
+
+    test("or both zero: A=0, B=0 → A=0", () => {
+      let bfCode = or_(B)
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(0))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(1))->Expect.toBe(0)  // A.L (0 || 0 = 0)
+    })
+
+    test("or A with itself (non-zero): A=7 → A=1", () => {
+      let bfCode = ">" ++ String.repeat("+", 7) ++ "<" ++ or_(A)
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(0))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(1))->Expect.toBe(1)  // A.L (7 || 7 = 1)
+    })
+
+    test("or A with itself (zero): A=0 → A=0", () => {
+      let bfCode = or_(A)
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(0))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(1))->Expect.toBe(0)  // A.L (0 || 0 = 0)
+    })
+
+    test("or with high byte set: A=(1,0), B=0 → A=1", () => {
+      // A.H = 1 (256), B = 0
+      let bfCode = "+" ++ or_(B)
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(0))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(1))->Expect.toBe(1)  // A.L (256 || 0 = 1)
+    })
+  })
+
+  describe("xor_", () => {
+    test("xor both non-zero: A=5, B=3 → A=0", () => {
+      let bfCode = ">" ++ String.repeat("+", 5) ++ ">>>>" ++ String.repeat("+", 3) ++ "<<<<<" ++ xor_(B)
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(0))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(1))->Expect.toBe(0)  // A.L (5 ^ 3 = 0, both truthy)
+    })
+
+    test("xor A zero: A=0, B=5 → A=1", () => {
+      let bfCode = ">>>>>" ++ String.repeat("+", 5) ++ "<<<<<" ++ xor_(B)
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(0))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(1))->Expect.toBe(1)  // A.L (0 ^ 5 = 1)
+    })
+
+    test("xor B zero: A=5, B=0 → A=1", () => {
+      let bfCode = ">" ++ String.repeat("+", 5) ++ "<" ++ xor_(B)
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(0))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(1))->Expect.toBe(1)  // A.L (5 ^ 0 = 1)
+    })
+
+    test("xor both zero: A=0, B=0 → A=0", () => {
+      let bfCode = xor_(B)
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(0))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(1))->Expect.toBe(0)  // A.L (0 ^ 0 = 0)
+    })
+
+    test("xor A with itself (non-zero): A=7 → A=0", () => {
+      let bfCode = ">" ++ String.repeat("+", 7) ++ "<" ++ xor_(A)
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(0))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(1))->Expect.toBe(0)  // A.L (7 ^ 7 = 0, both truthy)
+    })
+
+    test("xor A with itself (zero): A=0 → A=0", () => {
+      let bfCode = xor_(A)
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(0))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(1))->Expect.toBe(0)  // A.L (0 ^ 0 = 0)
+    })
+
+    test("xor with high byte set: A=(1,0), B=0 → A=1", () => {
+      // A.H = 1 (256), B = 0
+      let bfCode = "+" ++ xor_(B)
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(0))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(1))->Expect.toBe(1)  // A.L (256 ^ 0 = 1)
+    })
+  })
 })
