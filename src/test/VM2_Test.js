@@ -432,6 +432,70 @@ Buntest.describe("VM2", () => {
       Buntest.expect(mem[5]).toBe(1);
     });
   });
+  Buntest.describe("div", () => {
+    Buntest.test("div B from A: A=12, B=4 → A=3, B=4", () => {
+      let bfCode = ">" + "+".repeat(12) + ">>>>" + "+".repeat(4) + "<<<<<" + VM2.div("B");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[0]).toBe(0);
+      Buntest.expect(mem[1]).toBe(3);
+      Buntest.expect(mem[4]).toBe(0);
+      Buntest.expect(mem[5]).toBe(4);
+    });
+    Buntest.test("div with remainder: A=10, B=3 → A=3, B=3", () => {
+      let bfCode = ">" + "+".repeat(10) + ">>>>" + "+".repeat(3) + "<<<<<" + VM2.div("B");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[0]).toBe(0);
+      Buntest.expect(mem[1]).toBe(3);
+      Buntest.expect(mem[5]).toBe(3);
+    });
+    Buntest.test("div by zero: A=5, B=0 → A=0, B=0", () => {
+      let bfCode = ">" + "+".repeat(5) + "<" + VM2.div("B");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[0]).toBe(0);
+      Buntest.expect(mem[1]).toBe(0);
+    });
+    Buntest.test("div zero by value: A=0, B=5 → A=0, B=5", () => {
+      let bfCode = ">>>>>" + "+".repeat(5) + "<<<<<" + VM2.div("B");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[0]).toBe(0);
+      Buntest.expect(mem[1]).toBe(0);
+      Buntest.expect(mem[5]).toBe(5);
+    });
+    Buntest.test("div A by A (self-div): A=5 → A=1", () => {
+      let bfCode = ">" + "+".repeat(5) + "<" + VM2.div("A");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[0]).toBe(0);
+      Buntest.expect(mem[1]).toBe(1);
+    });
+    Buntest.test("div by one: A=42, B=1 → A=42, B=1", () => {
+      let bfCode = ">" + "+".repeat(42) + ">>>>+<<<<<" + VM2.div("B");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[0]).toBe(0);
+      Buntest.expect(mem[1]).toBe(42);
+      Buntest.expect(mem[5]).toBe(1);
+    });
+    Buntest.test("div smaller by larger: A=3, B=5 → A=0, B=5", () => {
+      let bfCode = ">" + "+".repeat(3) + ">>>>" + "+".repeat(5) + "<<<<<" + VM2.div("B");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[0]).toBe(0);
+      Buntest.expect(mem[1]).toBe(0);
+      Buntest.expect(mem[5]).toBe(5);
+    });
+  });
 });
 
 /*  Not a pure module */

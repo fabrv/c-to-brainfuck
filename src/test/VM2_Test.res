@@ -609,4 +609,89 @@ describe("VM2", () => {
       expect(mem->Array.getUnsafe(5))->Expect.toBe(1)   // B.L (preserved)
     })
   })
+
+  describe("div", () => {
+    test("div B from A: A=12, B=4 → A=3, B=4", () => {
+      // Set A.L = 12 (position 1), B.L = 4 (position 5)
+      let bfCode = ">" ++ String.repeat("+", 12) ++ ">>>>" ++ String.repeat("+", 4) ++ "<<<<<" ++ div(B)
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(0))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(1))->Expect.toBe(3)  // A.L (12 / 4 = 3)
+      expect(mem->Array.getUnsafe(4))->Expect.toBe(0)  // B.H
+      expect(mem->Array.getUnsafe(5))->Expect.toBe(4)  // B.L (preserved)
+    })
+
+    test("div with remainder: A=10, B=3 → A=3, B=3", () => {
+      // 10 / 3 = 3 remainder 1
+      let bfCode = ">" ++ String.repeat("+", 10) ++ ">>>>" ++ String.repeat("+", 3) ++ "<<<<<" ++ div(B)
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(0))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(1))->Expect.toBe(3)  // A.L (10 / 3 = 3)
+      expect(mem->Array.getUnsafe(5))->Expect.toBe(3)  // B.L (preserved)
+    })
+
+    test("div by zero: A=5, B=0 → A=0, B=0", () => {
+      // Set A.L = 5
+      let bfCode = ">" ++ String.repeat("+", 5) ++ "<" ++ div(B)
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(0))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(1))->Expect.toBe(0)  // A.L (div by zero = 0)
+    })
+
+    test("div zero by value: A=0, B=5 → A=0, B=5", () => {
+      // Set B.L = 5
+      let bfCode = ">>>>>" ++ String.repeat("+", 5) ++ "<<<<<" ++ div(B)
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(0))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(1))->Expect.toBe(0)  // A.L (0 / 5 = 0)
+      expect(mem->Array.getUnsafe(5))->Expect.toBe(5)  // B.L (preserved)
+    })
+
+    test("div A by A (self-div): A=5 → A=1", () => {
+      // Set A.L = 5
+      let bfCode = ">" ++ String.repeat("+", 5) ++ "<" ++ div(A)
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(0))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(1))->Expect.toBe(1)  // A.L (5 / 5 = 1)
+    })
+
+    test("div by one: A=42, B=1 → A=42, B=1", () => {
+      // Set A.L = 42, B.L = 1
+      let bfCode = ">" ++ String.repeat("+", 42) ++ ">>>>+<<<<<" ++ div(B)
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(0))->Expect.toBe(0)   // A.H
+      expect(mem->Array.getUnsafe(1))->Expect.toBe(42)  // A.L (42 / 1 = 42)
+      expect(mem->Array.getUnsafe(5))->Expect.toBe(1)   // B.L (preserved)
+    })
+
+    test("div smaller by larger: A=3, B=5 → A=0, B=5", () => {
+      // 3 / 5 = 0
+      let bfCode = ">" ++ String.repeat("+", 3) ++ ">>>>" ++ String.repeat("+", 5) ++ "<<<<<" ++ div(B)
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(0))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(1))->Expect.toBe(0)  // A.L (3 / 5 = 0)
+      expect(mem->Array.getUnsafe(5))->Expect.toBe(5)  // B.L (preserved)
+    })
+  })
 })
