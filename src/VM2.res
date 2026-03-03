@@ -307,8 +307,7 @@ let div = (reg: reg) => {
 
     let setFlag = [move(2), modify(1), move(-2)]
 
-    // Subtraction loop: decrements both src and counter, continues while counter > 0
-    // Position: at the counter (T5 or T4)
+    // Subtraction loop
     let makeSubLoop = (srcOffset: int, counterOffset: int) => loop([
       clearCell,
       move(-(counterOffset + 2)),
@@ -433,6 +432,146 @@ let div = (reg: reg) => {
       loop([mainLoopBody]),
 
       move(-(toT1 + 2)),
+    ]->Array.join("")
+  }
+}
+
+let mod = (reg: reg) => {
+  switch reg {
+  | A => [
+      clearCell,
+      move(1),
+      clearCell,
+      move(-1),
+    ]->Array.join("")
+  | _ =>
+    let toT1 = T1->getRegOffset
+    let toT2 = T2->getRegOffset
+    let toT3 = T3->getRegOffset
+    let toT4 = T4->getRegOffset
+    let toT5 = T5->getRegOffset
+    let regOffset = reg->getRegOffset
+
+    let setFlag = [move(2), modify(1), move(-2)]
+
+    let makeSubLoop = (srcOffset: int, counterOffset: int) => loop([
+      clearCell,
+      move(-(counterOffset + 2)),
+      move(srcOffset),
+      Patterns.wordDec(2),
+      move(counterOffset - srcOffset),
+      Patterns.wordDec(2),
+      Patterns.wordIf(2, 7, setFlag, []),
+      move(2),
+    ])
+
+    let checkT1GeqT2 = {
+      let subT5FromT3 = makeSubLoop(toT3, toT5)
+      [
+        move(toT3),
+        clearCell,
+        move(1),
+        clearCell,
+        move(-1),
+        move(toT5 - toT3),
+        clearCell,
+        move(1),
+        clearCell,
+        move(-1),
+        move(-toT5),
+        // Copy T1 to T3
+        move(toT1),
+        Patterns.copy(2, toT3 - toT1),
+        move(1),
+        Patterns.copy(1, toT3 - toT1),
+        move(-1),
+        move(-toT1),
+        // Copy T2 to T5
+        move(toT2),
+        Patterns.copy(2, toT5 - toT2),
+        move(1),
+        Patterns.copy(1, toT5 - toT2),
+        move(-1),
+        move(-toT2),
+        // Subtract T5 from T3 (T3 = T1 - T2)
+        move(toT5),
+        Patterns.wordIf(2, 7, setFlag, []),
+        move(2),
+        subT5FromT3,
+        move(-(toT5 + 2)),
+        // Check T3 for underflow: if T3.H == 0, no underflow, T1 >= T2
+        move(toT3),
+        Patterns.if_(2, [], [
+          move(toT1 - toT3 + 2),
+          modify(1),
+          move(-(toT1 - toT3 + 2)),
+        ]),
+        move(-toT3),
+      ]->Array.join("")
+    }
+
+    let subtractT2FromT1 = {
+      let innerLoop = makeSubLoop(toT1, toT4)
+      [
+        move(toT2),
+        Patterns.copy(2, toT4 - toT2),
+        move(1),
+        Patterns.copy(1, toT4 - toT2),
+        move(-1),
+        move(-toT2),
+        move(toT4),
+        Patterns.wordIf(2, 7, setFlag, []),
+        move(2),
+        innerLoop,
+        move(-(toT4 + 2)),
+      ]->Array.join("")
+    }
+
+    // Main mod loop
+    let mainLoopBody = [
+      clearCell,
+      move(-(toT1 + 2)),
+      subtractT2FromT1,
+      checkT1GeqT2,
+      move(toT1 + 2),
+    ]->Array.join("")
+
+    [
+      Patterns.copy(2, toT1),
+      move(1),
+      Patterns.copy(1, toT1),
+      move(-1),
+
+      move(regOffset),
+      Patterns.copy(2, toT2 - regOffset),
+      move(1),
+      Patterns.copy(1, toT2 - regOffset),
+      move(-1),
+      move(-regOffset),
+
+      move(toT2),
+      Patterns.wordIf(2, 7, [
+        move(-toT2),
+        checkT1GeqT2,
+        move(toT2),
+      ], []),
+      move(toT1 - toT2 + 2),
+
+      loop([mainLoopBody]),
+
+      move(-(toT1 + 2)),
+      // Clear A first
+      clearCell,
+      move(1),
+      clearCell,
+      move(-1),
+      // Copy T1 to A
+      move(toT1),
+      Patterns.copy(2, -toT1),
+      move(1),
+      Patterns.copy(1, -toT1),
+      move(-1),
+      move(-toT1),
     ]->Array.join("")
   }
 }

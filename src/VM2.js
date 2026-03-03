@@ -441,6 +441,128 @@ function div(reg) {
   ].join("");
 }
 
+function mod(reg) {
+  if (reg === "A") {
+    return [
+      Operations.clearCell,
+      Operations.move(1),
+      Operations.clearCell,
+      Operations.move(-1)
+    ].join("");
+  }
+  let toT1 = getRegOffset("T1");
+  let toT2 = getRegOffset("T2");
+  let toT3 = getRegOffset("T3");
+  let toT4 = getRegOffset("T4");
+  let toT5 = getRegOffset("T5");
+  let regOffset = getRegOffset(reg);
+  let setFlag = [
+    Operations.move(2),
+    Operations.modify(1),
+    Operations.move(-2)
+  ];
+  let makeSubLoop = (srcOffset, counterOffset) => Operations.loop([
+    Operations.clearCell,
+    Operations.move(-(counterOffset + 2 | 0) | 0),
+    Operations.move(srcOffset),
+    wordDec(2),
+    Operations.move(counterOffset - srcOffset | 0),
+    wordDec(2),
+    wordIf(2, 7, setFlag, []),
+    Operations.move(2)
+  ]);
+  let subT5FromT3 = makeSubLoop(toT3, toT5);
+  let checkT1GeqT2 = [
+    Operations.move(toT3),
+    Operations.clearCell,
+    Operations.move(1),
+    Operations.clearCell,
+    Operations.move(-1),
+    Operations.move(toT5 - toT3 | 0),
+    Operations.clearCell,
+    Operations.move(1),
+    Operations.clearCell,
+    Operations.move(-1),
+    Operations.move(-toT5 | 0),
+    Operations.move(toT1),
+    copy(2, toT3 - toT1 | 0),
+    Operations.move(1),
+    copy(1, toT3 - toT1 | 0),
+    Operations.move(-1),
+    Operations.move(-toT1 | 0),
+    Operations.move(toT2),
+    copy(2, toT5 - toT2 | 0),
+    Operations.move(1),
+    copy(1, toT5 - toT2 | 0),
+    Operations.move(-1),
+    Operations.move(-toT2 | 0),
+    Operations.move(toT5),
+    wordIf(2, 7, setFlag, []),
+    Operations.move(2),
+    subT5FromT3,
+    Operations.move(-(toT5 + 2 | 0) | 0),
+    Operations.move(toT3),
+    if_(2, [], [
+      Operations.move((toT1 - toT3 | 0) + 2 | 0),
+      Operations.modify(1),
+      Operations.move(-((toT1 - toT3 | 0) + 2 | 0) | 0)
+    ]),
+    Operations.move(-toT3 | 0)
+  ].join("");
+  let innerLoop = makeSubLoop(toT1, toT4);
+  let subtractT2FromT1 = [
+    Operations.move(toT2),
+    copy(2, toT4 - toT2 | 0),
+    Operations.move(1),
+    copy(1, toT4 - toT2 | 0),
+    Operations.move(-1),
+    Operations.move(-toT2 | 0),
+    Operations.move(toT4),
+    wordIf(2, 7, setFlag, []),
+    Operations.move(2),
+    innerLoop,
+    Operations.move(-(toT4 + 2 | 0) | 0)
+  ].join("");
+  let mainLoopBody = [
+    Operations.clearCell,
+    Operations.move(-(toT1 + 2 | 0) | 0),
+    subtractT2FromT1,
+    checkT1GeqT2,
+    Operations.move(toT1 + 2 | 0)
+  ].join("");
+  return [
+    copy(2, toT1),
+    Operations.move(1),
+    copy(1, toT1),
+    Operations.move(-1),
+    Operations.move(regOffset),
+    copy(2, toT2 - regOffset | 0),
+    Operations.move(1),
+    copy(1, toT2 - regOffset | 0),
+    Operations.move(-1),
+    Operations.move(-regOffset | 0),
+    Operations.move(toT2),
+    wordIf(2, 7, [
+      Operations.move(-toT2 | 0),
+      checkT1GeqT2,
+      Operations.move(toT2)
+    ], []),
+    Operations.move((toT1 - toT2 | 0) + 2 | 0),
+    Operations.loop([mainLoopBody]),
+    Operations.move(-(toT1 + 2 | 0) | 0),
+    Operations.clearCell,
+    Operations.move(1),
+    Operations.clearCell,
+    Operations.move(-1),
+    Operations.move(toT1),
+    copy(2, -toT1 | 0),
+    Operations.move(1),
+    copy(1, -toT1 | 0),
+    Operations.move(-1),
+    Operations.move(-toT1 | 0)
+  ].join("");
+}
+
 let wordSize = 4;
 
 export {
@@ -451,5 +573,6 @@ export {
   sub,
   mul,
   div,
+  mod,
 }
 /* No side effect */
