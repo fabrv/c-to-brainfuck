@@ -1249,4 +1249,982 @@ describe("VM2", () => {
       expect(mem->Array.getUnsafe(SP->getRegOffset + 1))->Expect.toBe(0)  // SP.L
     })
   })
+
+  // mov(reg) copies reg value into A (A = reg)
+  describe("mov", () => {
+    test("mov B to A: B=42 → A=42, B=42", () => {
+      let bfCode = [
+        move(B->getRegOffset + 1),
+        String.repeat("+", 42),
+        move(-(B->getRegOffset + 1)),
+        mov(B),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(42)  // A.L
+      expect(mem->Array.getUnsafe(B->getRegOffset))->Expect.toBe(0)  // B.H
+      expect(mem->Array.getUnsafe(B->getRegOffset + 1))->Expect.toBe(42)  // B.L (preserved)
+    })
+
+    test("mov C to A: C=100 → A=100, C=100", () => {
+      let bfCode = [
+        move(C->getRegOffset + 1),
+        String.repeat("+", 100),
+        move(-(C->getRegOffset + 1)),
+        mov(C),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(100)  // A.L
+      expect(mem->Array.getUnsafe(C->getRegOffset))->Expect.toBe(0)  // C.H
+      expect(mem->Array.getUnsafe(C->getRegOffset + 1))->Expect.toBe(100)  // C.L (preserved)
+    })
+
+    test("mov A to A (no-op): A=50 → A=50", () => {
+      let bfCode = [
+        move(A->getRegOffset + 1),
+        String.repeat("+", 50),
+        move(-(A->getRegOffset + 1)),
+        mov(A),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(50)  // A.L
+    })
+
+    test("mov clears A before copy: A=99, B=5 → A=5", () => {
+      let bfCode = [
+        move(A->getRegOffset + 1),
+        String.repeat("+", 99),
+        move(-(A->getRegOffset + 1)),
+        move(B->getRegOffset + 1),
+        String.repeat("+", 5),
+        move(-(B->getRegOffset + 1)),
+        mov(B),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(5)  // A.L
+    })
+
+    test("mov with high byte: B=(1,5) → A=(1,5)", () => {
+      let bfCode = [
+        move(B->getRegOffset),
+        "+",
+        move(1),
+        String.repeat("+", 5),
+        move(-(B->getRegOffset + 1)),
+        mov(B),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(1)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(5)  // A.L
+      expect(mem->Array.getUnsafe(B->getRegOffset))->Expect.toBe(1)  // B.H (preserved)
+      expect(mem->Array.getUnsafe(B->getRegOffset + 1))->Expect.toBe(5)  // B.L (preserved)
+    })
+
+    test("mov zero value: B=0 → A=0", () => {
+      let bfCode = [
+        move(A->getRegOffset + 1),
+        String.repeat("+", 25),
+        move(-(A->getRegOffset + 1)),
+        mov(B),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(0)  // A.L
+    })
+
+    test("mov max value: B=255 → A=255", () => {
+      let bfCode = [
+        move(B->getRegOffset + 1),
+        String.repeat("+", 255),
+        move(-(B->getRegOffset + 1)),
+        mov(B),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(255)  // A.L
+      expect(mem->Array.getUnsafe(B->getRegOffset + 1))->Expect.toBe(255)  // B.L (preserved)
+    })
+
+    test("mov D to A: D=200 → A=200", () => {
+      let bfCode = [
+        move(D->getRegOffset + 1),
+        String.repeat("+", 200),
+        move(-(D->getRegOffset + 1)),
+        mov(D),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(200)  // A.L
+      expect(mem->Array.getUnsafe(D->getRegOffset + 1))->Expect.toBe(200)  // D.L (preserved)
+    })
+  })
+
+  // sto(reg) copies A value into reg (reg = A)
+  describe("sto", () => {
+    test("sto A to B: A=42 → B=42, A=42", () => {
+      let bfCode = [
+        move(A->getRegOffset + 1),
+        String.repeat("+", 42),
+        move(-(A->getRegOffset + 1)),
+        sto(B),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(B->getRegOffset))->Expect.toBe(0)  // B.H
+      expect(mem->Array.getUnsafe(B->getRegOffset + 1))->Expect.toBe(42)  // B.L
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(0)  // A.H (preserved)
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(42)  // A.L (preserved)
+    })
+
+    test("sto A to C: A=100 → C=100, A=100", () => {
+      let bfCode = [
+        move(A->getRegOffset + 1),
+        String.repeat("+", 100),
+        move(-(A->getRegOffset + 1)),
+        sto(C),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(C->getRegOffset))->Expect.toBe(0)  // C.H
+      expect(mem->Array.getUnsafe(C->getRegOffset + 1))->Expect.toBe(100)  // C.L
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(0)  // A.H (preserved)
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(100)  // A.L (preserved)
+    })
+
+    test("sto A to A (no-op): A=50 → A=50", () => {
+      let bfCode = [
+        move(A->getRegOffset + 1),
+        String.repeat("+", 50),
+        move(-(A->getRegOffset + 1)),
+        sto(A),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(50)  // A.L
+    })
+
+    test("sto clears reg before copy: A=5, B=99 → B=5", () => {
+      let bfCode = [
+        move(A->getRegOffset + 1),
+        String.repeat("+", 5),
+        move(-(A->getRegOffset + 1)),
+        move(B->getRegOffset + 1),
+        String.repeat("+", 99),
+        move(-(B->getRegOffset + 1)),
+        sto(B),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(B->getRegOffset))->Expect.toBe(0)  // B.H
+      expect(mem->Array.getUnsafe(B->getRegOffset + 1))->Expect.toBe(5)  // B.L
+    })
+
+    test("sto with high byte: A=(1,5) → B=(1,5)", () => {
+      let bfCode = [
+        move(A->getRegOffset),
+        "+",
+        move(1),
+        String.repeat("+", 5),
+        move(-(A->getRegOffset + 1)),
+        sto(B),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(B->getRegOffset))->Expect.toBe(1)  // B.H
+      expect(mem->Array.getUnsafe(B->getRegOffset + 1))->Expect.toBe(5)  // B.L
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(1)  // A.H (preserved)
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(5)  // A.L (preserved)
+    })
+
+    test("sto zero value: A=0 → B=0", () => {
+      let bfCode = [
+        move(B->getRegOffset + 1),
+        String.repeat("+", 25),
+        move(-(B->getRegOffset + 1)),
+        sto(B),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(B->getRegOffset))->Expect.toBe(0)  // B.H
+      expect(mem->Array.getUnsafe(B->getRegOffset + 1))->Expect.toBe(0)  // B.L
+    })
+
+    test("sto max value: A=255 → B=255", () => {
+      let bfCode = [
+        move(A->getRegOffset + 1),
+        String.repeat("+", 255),
+        move(-(A->getRegOffset + 1)),
+        sto(B),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(B->getRegOffset))->Expect.toBe(0)  // B.H
+      expect(mem->Array.getUnsafe(B->getRegOffset + 1))->Expect.toBe(255)  // B.L
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(255)  // A.L (preserved)
+    })
+
+    test("sto A to D: A=200 → D=200", () => {
+      let bfCode = [
+        move(A->getRegOffset + 1),
+        String.repeat("+", 200),
+        move(-(A->getRegOffset + 1)),
+        sto(D),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(D->getRegOffset))->Expect.toBe(0)  // D.H
+      expect(mem->Array.getUnsafe(D->getRegOffset + 1))->Expect.toBe(200)  // D.L
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(200)  // A.L (preserved)
+    })
+  })
+
+  // ld(reg) loads value from memory at address reg into A (A = mem[reg])
+  describe("ld", () => {
+    test("ld from mem[0]: push 42, B=0, ld B → A=42", () => {
+      let bfCode = [
+        // Push 42 onto stack (mem[0])
+        move(C->getRegOffset + 1),
+        String.repeat("+", 42),
+        move(-(C->getRegOffset + 1)),
+        push(C),
+        // Set B = 0 (address to load from)
+        // B is already 0
+        // Load from mem[B] into A
+        ld(B),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(42)  // A.L
+    })
+
+    test("ld from mem[1]: push twice, B=1, ld B → A=second value", () => {
+      let bfCode = [
+        // Push 10 onto stack (mem[0])
+        move(C->getRegOffset + 1),
+        String.repeat("+", 10),
+        move(-(C->getRegOffset + 1)),
+        push(C),
+        // Push 99 onto stack (mem[1])
+        move(C->getRegOffset + 1),
+        String.repeat("+", 89),  // C now = 99
+        move(-(C->getRegOffset + 1)),
+        push(C),
+        // Set B = 1
+        move(B->getRegOffset + 1),
+        "+",
+        move(-(B->getRegOffset + 1)),
+        // Load from mem[1] into A
+        ld(B),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(99)  // A.L
+    })
+
+    test("ld clears A before loading: A=77, push 5, B=0, ld B → A=5", () => {
+      let bfCode = [
+        // Set A = 77
+        move(A->getRegOffset + 1),
+        String.repeat("+", 77),
+        move(-(A->getRegOffset + 1)),
+        // Push 5 onto stack (mem[0])
+        move(C->getRegOffset + 1),
+        String.repeat("+", 5),
+        move(-(C->getRegOffset + 1)),
+        push(C),
+        // Load from mem[0] into A (should overwrite 77)
+        ld(B),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(5)  // A.L
+    })
+
+    test("ld with high byte in memory: push (1,5), B=0, ld B → A=(1,5)", () => {
+      let bfCode = [
+        // Set C = (1, 5)
+        move(C->getRegOffset),
+        "+",
+        move(1),
+        String.repeat("+", 5),
+        move(-(C->getRegOffset + 1)),
+        push(C),
+        // Load from mem[0] into A
+        ld(B),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(1)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(5)  // A.L
+    })
+
+    test("ld zero from memory: push 0, B=0, ld B → A=0", () => {
+      let bfCode = [
+        // Push 0 onto stack (C is already 0)
+        push(C),
+        // Load from mem[0] into A
+        ld(B),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(0)  // A.L
+    })
+
+    test("ld max value: push 255, B=0, ld B → A=255", () => {
+      let bfCode = [
+        // Push 255 onto stack
+        move(C->getRegOffset + 1),
+        String.repeat("+", 255),
+        move(-(C->getRegOffset + 1)),
+        push(C),
+        // Load from mem[0] into A
+        ld(B),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(255)  // A.L
+    })
+
+    test("ld using C as address: push three values, C=2, ld C → A=third value", () => {
+      let bfCode = [
+        // Push 10 (mem[0])
+        move(D->getRegOffset + 1),
+        String.repeat("+", 10),
+        move(-(D->getRegOffset + 1)),
+        push(D),
+        // Push 20 (mem[1])
+        move(D->getRegOffset + 1),
+        String.repeat("+", 10),
+        move(-(D->getRegOffset + 1)),
+        push(D),
+        // Push 30 (mem[2])
+        move(D->getRegOffset + 1),
+        String.repeat("+", 10),
+        move(-(D->getRegOffset + 1)),
+        push(D),
+        // Set C = 2
+        move(C->getRegOffset + 1),
+        String.repeat("+", 2),
+        move(-(C->getRegOffset + 1)),
+        // Load from mem[2] into A
+        ld(C),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(30)  // A.L
+    })
+
+    test("ld preserves address register: push 42, B=0, ld B → B still 0", () => {
+      let bfCode = [
+        move(C->getRegOffset + 1),
+        String.repeat("+", 42),
+        move(-(C->getRegOffset + 1)),
+        push(C),
+        ld(B),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(B->getRegOffset))->Expect.toBe(0)  // B.H
+      expect(mem->Array.getUnsafe(B->getRegOffset + 1))->Expect.toBe(0)  // B.L (preserved)
+    })
+  })
+
+  // st(reg) stores A value into memory at address reg (mem[reg] = A)
+  describe("st", () => {
+    test("st to mem[0]: A=42, B=0, st B, ld B → A=42", () => {
+      let bfCode = [
+        // Set A = 42
+        move(A->getRegOffset + 1),
+        String.repeat("+", 42),
+        move(-(A->getRegOffset + 1)),
+        // Store A to mem[B] (B=0)
+        st(B),
+        // Clear A
+        "[-]>[-]<",
+        // Load back from mem[0]
+        ld(B),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(42)  // A.L
+    })
+
+    test("st to mem[1]: A=99, B=1, st B, ld B → A=99", () => {
+      let bfCode = [
+        // Set A = 99
+        move(A->getRegOffset + 1),
+        String.repeat("+", 99),
+        move(-(A->getRegOffset + 1)),
+        // Set B = 1
+        move(B->getRegOffset + 1),
+        "+",
+        move(-(B->getRegOffset + 1)),
+        // Store A to mem[1]
+        st(B),
+        // Clear A
+        "[-]>[-]<",
+        // Load back from mem[1]
+        ld(B),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(99)  // A.L
+    })
+
+    test("st overwrites memory: push 10, A=50, B=0, st B, ld B → A=50", () => {
+      let bfCode = [
+        // Push 10 to mem[0]
+        move(C->getRegOffset + 1),
+        String.repeat("+", 10),
+        move(-(C->getRegOffset + 1)),
+        push(C),
+        // Set A = 50
+        move(A->getRegOffset + 1),
+        String.repeat("+", 50),
+        move(-(A->getRegOffset + 1)),
+        // Set B = 0
+        move(B->getRegOffset),
+        "[-]>[-]<",
+        move(-(B->getRegOffset)),
+        // Store A to mem[0] (overwrite)
+        st(B),
+        // Clear A
+        "[-]>[-]<",
+        // Load back
+        ld(B),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(50)  // A.L
+    })
+
+    test("st with high byte: A=(1,5), B=0, st B, ld B → A=(1,5)", () => {
+      let bfCode = [
+        // Set A = (1, 5)
+        move(A->getRegOffset),
+        "+",
+        move(1),
+        String.repeat("+", 5),
+        move(-(A->getRegOffset + 1)),
+        // Store A to mem[0]
+        st(B),
+        // Clear A
+        "[-]>[-]<",
+        // Load back
+        ld(B),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(1)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(5)  // A.L
+    })
+
+    test("st zero value: A=0, B=0, st B, ld B → A=0", () => {
+      let bfCode = [
+        // A is already 0, store to mem[0]
+        st(B),
+        // Load back
+        ld(B),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(0)  // A.L
+    })
+
+    test("st max value: A=255, B=0, st B, ld B → A=255", () => {
+      let bfCode = [
+        // Set A = 255
+        move(A->getRegOffset + 1),
+        String.repeat("+", 255),
+        move(-(A->getRegOffset + 1)),
+        // Store to mem[0]
+        st(B),
+        // Clear A
+        "[-]>[-]<",
+        // Load back
+        ld(B),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(255)  // A.L
+    })
+
+    test("st using C as address: A=77, C=2, st C, ld C → A=77", () => {
+      let bfCode = [
+        // Set A = 77
+        move(A->getRegOffset + 1),
+        String.repeat("+", 77),
+        move(-(A->getRegOffset + 1)),
+        // Set C = 2
+        move(C->getRegOffset + 1),
+        String.repeat("+", 2),
+        move(-(C->getRegOffset + 1)),
+        // Store A to mem[2]
+        st(C),
+        // Clear A
+        "[-]>[-]<",
+        // Load back from mem[2]
+        ld(C),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(77)  // A.L
+    })
+
+    test("st preserves A: A=42, B=0, st B → A still 42", () => {
+      let bfCode = [
+        // Set A = 42
+        move(A->getRegOffset + 1),
+        String.repeat("+", 42),
+        move(-(A->getRegOffset + 1)),
+        // Store to mem[0]
+        st(B),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(42)  // A.L (preserved)
+    })
+  })
+
+  // ldi(immediate) loads an immediate value into A (A = immediate)
+  describe("ldi", () => {
+    test("ldi small value: ldi(42) → A=42", () => {
+      let bfCode = [ldi(42)]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(42)  // A.L
+    })
+
+    test("ldi zero: ldi(0) → A=0", () => {
+      let bfCode = [
+        // First set A to something
+        move(A->getRegOffset + 1),
+        String.repeat("+", 99),
+        move(-(A->getRegOffset + 1)),
+        // Then load 0
+        ldi(0),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(0)  // A.L
+    })
+
+    test("ldi max byte: ldi(255) → A=255", () => {
+      let bfCode = [ldi(255)]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(255)  // A.L
+    })
+
+    test("ldi with overflow into high byte: ldi(256) → A=(1,0)", () => {
+      let bfCode = [ldi(256)]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(1)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(0)  // A.L
+    })
+
+    test("ldi larger value: ldi(300) → A=(1,44)", () => {
+      // 300 = 256 + 44
+      let bfCode = [ldi(300)]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(1)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(44)  // A.L
+    })
+
+    test("ldi 16-bit value: ldi(1000) → A=(3,232)", () => {
+      // 1000 = 3*256 + 232
+      let bfCode = [ldi(1000)]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(3)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(232)  // A.L
+    })
+
+    test("ldi max 16-bit: ldi(65535) → A=(255,255)", () => {
+      let bfCode = [ldi(65535)]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(255)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(255)  // A.L
+    })
+
+    test("ldi clears previous value: A=99, ldi(5) → A=5", () => {
+      let bfCode = [
+        move(A->getRegOffset + 1),
+        String.repeat("+", 99),
+        move(-(A->getRegOffset + 1)),
+        ldi(5),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(5)  // A.L
+    })
+
+    test("ldi negative underflows: ldi(-1) → A=(255,255)", () => {
+      // -1 mod 65536 = 65535 = (255, 255)
+      let bfCode = [ldi(-1)]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(255)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(255)  // A.L
+    })
+
+    test("ldi negative larger: ldi(-10) → A=(255,246)", () => {
+      // -10 mod 65536 = 65526 = 255*256 + 246
+      let bfCode = [ldi(-10)]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(255)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(246)  // A.L
+    })
+  })
+
+  // ldo(reg, offset) loads from mem[reg + offset] into A, restores reg
+  describe("ldo", () => {
+    test("ldo with zero offset: B=0, offset=0, mem[0]=42 → A=42", () => {
+      let bfCode = [
+        // Push 42 to mem[0]
+        move(C->getRegOffset + 1),
+        String.repeat("+", 42),
+        move(-(C->getRegOffset + 1)),
+        push(C),
+        // Load from mem[B + 0] = mem[0]
+        ldo(B, 0),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(42)  // A.L
+    })
+
+    test("ldo with positive offset: B=0, offset=2, mem[2]=77 → A=77", () => {
+      let bfCode = [
+        // Push values to mem[0], mem[1], mem[2]
+        move(C->getRegOffset + 1),
+        String.repeat("+", 10),
+        move(-(C->getRegOffset + 1)),
+        push(C),  // mem[0] = 10
+        move(C->getRegOffset + 1),
+        String.repeat("+", 10),
+        move(-(C->getRegOffset + 1)),
+        push(C),  // mem[1] = 20
+        move(C->getRegOffset + 1),
+        String.repeat("+", 57),
+        move(-(C->getRegOffset + 1)),
+        push(C),  // mem[2] = 77
+        // Load from mem[B + 2] = mem[2]
+        ldo(B, 2),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(77)  // A.L
+    })
+
+    test("ldo with base register: B=1, offset=1, mem[2]=99 → A=99", () => {
+      let bfCode = [
+        // Push values to mem[0], mem[1], mem[2]
+        move(C->getRegOffset + 1),
+        String.repeat("+", 10),
+        move(-(C->getRegOffset + 1)),
+        push(C),  // mem[0] = 10
+        push(C),  // mem[1] = 10
+        move(C->getRegOffset + 1),
+        String.repeat("+", 89),
+        move(-(C->getRegOffset + 1)),
+        push(C),  // mem[2] = 99
+        // Set B = 1
+        move(B->getRegOffset + 1),
+        "+",
+        move(-(B->getRegOffset + 1)),
+        // Load from mem[B + 1] = mem[2]
+        ldo(B, 1),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(99)  // A.L
+    })
+
+    test("ldo restores register: B=5, offset=2 → B still 5", () => {
+      let bfCode = [
+        // Push value to mem[7]
+        move(C->getRegOffset + 1),
+        String.repeat("+", 42),
+        move(-(C->getRegOffset + 1)),
+        // Set SP = 7 to push at mem[7]
+        move(SP->getRegOffset + 1),
+        String.repeat("+", 7),
+        move(-(SP->getRegOffset + 1)),
+        push(C),
+        // Set B = 5
+        move(B->getRegOffset + 1),
+        String.repeat("+", 5),
+        move(-(B->getRegOffset + 1)),
+        // Load from mem[B + 2] = mem[7]
+        ldo(B, 2),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(42)  // A.L
+      // B should be restored to 5
+      expect(mem->Array.getUnsafe(B->getRegOffset))->Expect.toBe(0)  // B.H
+      expect(mem->Array.getUnsafe(B->getRegOffset + 1))->Expect.toBe(5)  // B.L
+    })
+
+    test("ldo with high byte value: mem[0]=(1,5), ldo(B,0) → A=(1,5)", () => {
+      let bfCode = [
+        // Set C = (1, 5)
+        move(C->getRegOffset),
+        "+",
+        move(1),
+        String.repeat("+", 5),
+        move(-(C->getRegOffset + 1)),
+        push(C),
+        // Load from mem[0]
+        ldo(B, 0),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(1)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(5)  // A.L
+    })
+
+    test("ldo using C as base: C=0, offset=1, mem[1]=50 → A=50", () => {
+      let bfCode = [
+        // Push values
+        move(D->getRegOffset + 1),
+        String.repeat("+", 10),
+        move(-(D->getRegOffset + 1)),
+        push(D),  // mem[0] = 10
+        move(D->getRegOffset + 1),
+        String.repeat("+", 40),
+        move(-(D->getRegOffset + 1)),
+        push(D),  // mem[1] = 50
+        // Load from mem[C + 1] = mem[1]
+        ldo(C, 1),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(50)  // A.L
+    })
+
+    test("ldo clears A before load: A=99, ldo(B,0) → A=mem[0]", () => {
+      let bfCode = [
+        // Push 25 to mem[0]
+        move(C->getRegOffset + 1),
+        String.repeat("+", 25),
+        move(-(C->getRegOffset + 1)),
+        push(C),
+        // Set A = 99
+        move(A->getRegOffset + 1),
+        String.repeat("+", 99),
+        move(-(A->getRegOffset + 1)),
+        // Load should overwrite A
+        ldo(B, 0),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(25)  // A.L
+    })
+
+    test("ldo(A, 0): A=0, mem[0]=42 → A=42", () => {
+      let bfCode = [
+        // Push 42 to mem[0]
+        move(C->getRegOffset + 1),
+        String.repeat("+", 42),
+        move(-(C->getRegOffset + 1)),
+        push(C),
+        // A = 0, load from mem[A + 0] = mem[0]
+        ldo(A, 0),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(42)  // A.L
+    })
+
+    test("ldo(A, 1): A=0, mem[1]=77 → A=77", () => {
+      let bfCode = [
+        // Push values to mem[0] and mem[1]
+        move(C->getRegOffset + 1),
+        String.repeat("+", 10),
+        move(-(C->getRegOffset + 1)),
+        push(C),  // mem[0] = 10
+        move(C->getRegOffset + 1),
+        String.repeat("+", 67),
+        move(-(C->getRegOffset + 1)),
+        push(C),  // mem[1] = 77
+        // A = 0, load from mem[A + 1] = mem[1]
+        ldo(A, 1),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(77)  // A.L
+    })
+
+    test("ldo(A, 2): A=1, mem[3]=99 → A=99", () => {
+      let bfCode = [
+        // Push values to mem[0], mem[1], mem[2], mem[3]
+        move(C->getRegOffset + 1),
+        String.repeat("+", 10),
+        move(-(C->getRegOffset + 1)),
+        push(C),  // mem[0] = 10
+        push(C),  // mem[1] = 10
+        push(C),  // mem[2] = 10
+        move(C->getRegOffset + 1),
+        String.repeat("+", 89),
+        move(-(C->getRegOffset + 1)),
+        push(C),  // mem[3] = 99
+        // Set A = 1
+        move(A->getRegOffset + 1),
+        "+",
+        move(-(A->getRegOffset + 1)),
+        // Load from mem[A + 2] = mem[3]
+        ldo(A, 2),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(99)  // A.L
+    })
+  })
 })

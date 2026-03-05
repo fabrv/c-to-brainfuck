@@ -845,9 +845,9 @@ function ld(reg) {
     "[-]>[-]<",
     toMem(actualReg),
     Operations.loop([
-      Operations.move(6),
+      Operations.move(8),
       "+",
-      Operations.move(-6),
+      Operations.move(-8),
       fromMem(actualReg),
       "+",
       toMem(actualReg),
@@ -855,20 +855,20 @@ function ld(reg) {
     ]),
     Operations.move(1),
     Operations.loop([
-      Operations.move(6),
+      Operations.move(8),
       "+",
-      Operations.move(-7),
+      Operations.move(-9),
       fromMem(actualReg),
       ">+<",
       toMem(actualReg),
       ">-"
     ]),
     Operations.move(-1),
-    Operations.move(6),
-    moveTo(-6),
+    Operations.move(8),
+    moveTo(-8),
     Operations.move(1),
-    moveTo(-6),
-    Operations.move(-7),
+    moveTo(-8),
+    Operations.move(-9),
     fromMem(actualReg),
     reg === "A" ? [
         Operations.move(getRegOffset("T6")),
@@ -928,11 +928,13 @@ function ldo(reg, offset) {
     Operations.modify(low),
     Operations.move(-(getRegOffset(reg) + 1 | 0) | 0),
     ld(reg),
-    Operations.move(getRegOffset(reg)),
-    Operations.modify(-high | 0),
-    ">",
-    Operations.modify(-low | 0),
-    Operations.move(-(getRegOffset(reg) + 1 | 0) | 0)
+    reg === "A" ? "" : [
+        Operations.move(getRegOffset(reg)),
+        Operations.modify(-high | 0),
+        ">",
+        Operations.modify(-low | 0),
+        Operations.move(-(getRegOffset(reg) + 1 | 0) | 0)
+      ].join("")
   ].join("");
 }
 

@@ -827,22 +827,22 @@ let ld = (reg: reg) => {
     "[-]>[-]<",
     Patterns.toMem(actualReg),
     loop([
-      move(6),"+",move(-6),
+      move(8),"+",move(-8),
       Patterns.fromMem(actualReg),"+",
       Patterns.toMem(actualReg),"-",
     ]),
     move(1),
     loop([
-      move(6),"+",move(-7),
+      move(8),"+",move(-9),
       Patterns.fromMem(actualReg),">+<",
       Patterns.toMem(actualReg),">-",
     ]),
     move(-1),
-    move(6),
-    Patterns.moveTo(-6),
+    move(8),
+    Patterns.moveTo(-8),
     move(1),
-    Patterns.moveTo(-6),
-    move(-7),
+    Patterns.moveTo(-8),
+    move(-9),
     Patterns.fromMem(actualReg),
     reg == A ? [
       move(T6->getRegOffset),
@@ -923,10 +923,12 @@ let ldo = (reg: reg, offset: int) => {
     ">", modify(low),
     move(-(reg->getRegOffset + 1)),
     ld(reg),
-    move(reg->getRegOffset),
-    modify(-high),
-    ">", modify(-low),
-    move(-(reg->getRegOffset + 1)),
+    reg == A ? "" : [
+      move(reg->getRegOffset),
+      modify(-high),
+      ">", modify(-low),
+      move(-(reg->getRegOffset + 1)),
+    ]->Array.join("")
   ]->Array.join("")
 }
 

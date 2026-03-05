@@ -8,17 +8,15 @@ let listen = e => {
 
 let main = () => {
   [
-    ldi(4),
-    sto(B),
-    ldi(3),
-    sto(C),
-    ldi(2),
-    sto(D),
-    push(B),
+    // Set C = (1, 5)
+    move(C->getRegOffset),
+    "+",
+    move(1),
+    String.repeat("+", 5),
+    move(-(C->getRegOffset + 1)),
     push(C),
-    push(D),
-    ldi(0),
-    ldo(A, 0),
+    // Load from mem[0] into A
+    ld(B),
     "#"
   ]
   ->Array.join("")

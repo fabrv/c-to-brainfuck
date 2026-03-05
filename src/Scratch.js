@@ -2,6 +2,7 @@
 
 import * as VM2 from "./VM2.js";
 import * as Optimizer from "./Optimizer.js";
+import * as Operations from "./Operations.js";
 import * as MicroInterpreter from "./MicroInterpreter.js";
 
 function listen(e) {
@@ -11,17 +12,13 @@ function listen(e) {
 
 function main() {
   let e = Optimizer.run([
-    VM2.ldi(4),
-    VM2.sto("B"),
-    VM2.ldi(3),
-    VM2.sto("C"),
-    VM2.ldi(2),
-    VM2.sto("D"),
-    VM2.push("B"),
+    Operations.move(VM2.getRegOffset("C")),
+    "+",
+    Operations.move(1),
+    "+".repeat(5),
+    Operations.move(-(VM2.getRegOffset("C") + 1 | 0) | 0),
     VM2.push("C"),
-    VM2.push("D"),
-    VM2.ldi(0),
-    VM2.ldo("A", 0),
+    VM2.ld("B"),
     "#"
   ].join(""));
   return MicroInterpreter.run((console.log(e), e));
