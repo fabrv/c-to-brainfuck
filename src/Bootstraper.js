@@ -3,11 +3,11 @@
 import * as Prelude from "./Prelude.js";
 import * as Snippets from "./Snippets.js";
 import * as Optimizer from "./Optimizer.js";
-import * as Belt_Array from "rescript/lib/es6/Belt_Array.js";
+import * as Belt_Array from "@rescript/runtime/lib/es6/Belt_Array.js";
 import * as Operations from "./Operations.js";
-import * as Stdlib_Int from "rescript/lib/es6/Stdlib_Int.js";
-import * as Stdlib_Array from "rescript/lib/es6/Stdlib_Array.js";
-import * as Stdlib_Option from "rescript/lib/es6/Stdlib_Option.js";
+import * as Stdlib_Int from "@rescript/runtime/lib/es6/Stdlib_Int.js";
+import * as Stdlib_Array from "@rescript/runtime/lib/es6/Stdlib_Array.js";
+import * as Stdlib_Option from "@rescript/runtime/lib/es6/Stdlib_Option.js";
 
 function regToInt(reg) {
   switch (reg) {

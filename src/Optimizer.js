@@ -2,8 +2,8 @@
 
 import * as Prelude from "./Prelude.js";
 import * as Operations from "./Operations.js";
-import * as Stdlib_List from "rescript/lib/es6/Stdlib_List.js";
-import * as Primitive_object from "rescript/lib/es6/Primitive_object.js";
+import * as Stdlib_List from "@rescript/runtime/lib/es6/Stdlib_List.js";
+import * as Primitive_object from "@rescript/runtime/lib/es6/Primitive_object.js";
 
 function charToToken(char) {
   switch (char) {

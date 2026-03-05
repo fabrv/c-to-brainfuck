@@ -164,6 +164,63 @@ module Patterns = {
       move(-tempOffset)
     ]->Array.join("")
   }
+
+  let crawler = [
+    wordIf(2, 6, [move(10), "+", move(-10)], []),
+    move(10),
+    loop([
+      clearCell,
+      move(-10),
+      moveTo(8),
+      "+",
+      move(1),
+      moveTo(8),
+      move(7),
+      wordDec(6),
+      wordIf(2, 6, [move(10), "+", move(-10)], []),
+      move(10),
+    ]),
+    move(-6),
+  ]->Array.join("")
+
+  let crawlerReturn = [
+    move(-12),
+    loop([
+      clearCell,
+      move(-8)
+    ]),
+    move(8)
+  ]->Array.join("")
+
+  let memOperation = (rx: reg, code: array<string>) => {
+    [
+      move(rx->getRegOffset),
+      copy(2, (T7->getRegOffset - rx->getRegOffset) + 12),
+      move(1),
+      copy(2, (T7->getRegOffset - rx->getRegOffset) + 12),
+      move((T7->getRegOffset - rx->getRegOffset) + 11),
+      crawler,
+      code->Array.join(""),
+      crawlerReturn,
+      move(-((T7->getRegOffset - rx->getRegOffset) + 12)),
+      move(-(rx->getRegOffset))
+    ]->Array.join("")
+  }
+
+  let toMem = reg => [
+    move(reg->getRegOffset),
+    copy(2, (T7->getRegOffset - reg->getRegOffset) + 12),
+    move(1),
+    copy(1, (T7->getRegOffset - reg->getRegOffset) + 12),
+    move((T7->getRegOffset - reg->getRegOffset) + 11),
+    crawler,
+  ]->Array.join("")
+
+  let fromMem = reg => [
+    crawlerReturn,
+    move(-((T7->getRegOffset - reg->getRegOffset) + 12)),
+    move(-(reg->getRegOffset))
+  ]->Array.join("")
 }
 
 let add = (reg: reg) => {
@@ -174,7 +231,7 @@ let add = (reg: reg) => {
     move(1),
     Patterns.copy(1, toT0),
     move(-1),
-    Patterns.wordIf(2, 7, [
+    Patterns.wordIf(2, 6, [
       move(toT0+2),
       modify(1),
       move(-(toT0+2)),
@@ -186,7 +243,7 @@ let add = (reg: reg) => {
       Patterns.wordInc(2),
       move(T0->getRegOffset),
       Patterns.wordDec(2),
-      Patterns.wordIf(2, 7, [
+      Patterns.wordIf(2, 6, [
         move(2),
         modify(1),
         move(-2),
@@ -214,7 +271,7 @@ let sub = (reg: reg) => {
         move(1),
         Patterns.copy(1, toT0),
         move(-1),
-        Patterns.wordIf(2, 7, [
+        Patterns.wordIf(2, 6, [
           move(toT0+2),
           modify(1),
           move(-(toT0+2)),
@@ -226,7 +283,7 @@ let sub = (reg: reg) => {
           Patterns.wordDec(2),
           move(T0->getRegOffset),
           Patterns.wordDec(2),
-          Patterns.wordIf(2, 7, [
+          Patterns.wordIf(2, 6, [
             move(2),
             modify(1),
             move(-2),
@@ -261,7 +318,7 @@ let mul = (reg: reg) => {
     move(-1),
 
     move(toT2),
-    Patterns.wordIf(2, 7, [
+    Patterns.wordIf(2, 6, [
       move(2),
       modify(1),
       move(-2),
@@ -276,7 +333,7 @@ let mul = (reg: reg) => {
 
       move(T2->getRegOffset),
       Patterns.wordDec(2),
-      Patterns.wordIf(2, 7, [
+      Patterns.wordIf(2, 6, [
         move(2),
         modify(1),
         move(-2),
@@ -315,7 +372,7 @@ let div = (reg: reg) => {
       Patterns.wordDec(2),
       move(counterOffset - srcOffset),
       Patterns.wordDec(2),
-      Patterns.wordIf(2, 7, setFlag, []),
+      Patterns.wordIf(2, 6, setFlag, []),
       move(2),
     ])
 
@@ -353,7 +410,7 @@ let div = (reg: reg) => {
         move(-toT2),
         // Subtract T5 from T3 (T3 = T1 - T2)
         move(toT5),
-        Patterns.wordIf(2, 7, setFlag, []),
+        Patterns.wordIf(2, 6, setFlag, []),
         move(2),
         subT5FromT3,
         move(-(toT5 + 2)),
@@ -381,7 +438,7 @@ let div = (reg: reg) => {
         move(-toT2),
         // Set inner flag if T4 > 0
         move(toT4),
-        Patterns.wordIf(2, 7, setFlag, []),
+        Patterns.wordIf(2, 6, setFlag, []),
         move(2),
         // Inner loop: T1 -= T4
         innerLoop,
@@ -421,7 +478,7 @@ let div = (reg: reg) => {
       move(-1),
 
       move(toT2),
-      Patterns.wordIf(2, 7, [
+      Patterns.wordIf(2, 6, [
         // T2 > 0, check if T1 >= T2
         move(-toT2),
         checkT1GeqT2,
@@ -436,7 +493,7 @@ let div = (reg: reg) => {
   }
 }
 
-let mod = (reg: reg) => {
+let mod_ = (reg: reg) => {
   switch reg {
   | A => [
       clearCell,
@@ -461,7 +518,7 @@ let mod = (reg: reg) => {
       Patterns.wordDec(2),
       move(counterOffset - srcOffset),
       Patterns.wordDec(2),
-      Patterns.wordIf(2, 7, setFlag, []),
+      Patterns.wordIf(2, 6, setFlag, []),
       move(2),
     ])
 
@@ -493,7 +550,7 @@ let mod = (reg: reg) => {
         move(-1),
         move(-toT2),
         move(toT5),
-        Patterns.wordIf(2, 7, setFlag, []),
+        Patterns.wordIf(2, 6, setFlag, []),
         move(2),
         subT5FromT3,
         move(-(toT5 + 2)),
@@ -517,7 +574,7 @@ let mod = (reg: reg) => {
         move(-1),
         move(-toT2),
         move(toT4),
-        Patterns.wordIf(2, 7, setFlag, []),
+        Patterns.wordIf(2, 6, setFlag, []),
         move(2),
         innerLoop,
         move(-(toT4 + 2)),
@@ -547,7 +604,7 @@ let mod = (reg: reg) => {
       move(-regOffset),
 
       move(toT2),
-      Patterns.wordIf(2, 7, [
+      Patterns.wordIf(2, 6, [
         move(-toT2),
         checkT1GeqT2,
         move(toT2),
@@ -578,9 +635,9 @@ let and_ = (reg: reg) => {
     move(flagPos),
     clearCell,
     move(-flagPos),
-    Patterns.wordIf(2, 7, [
+    Patterns.wordIf(2, 6, [
       move(regOffset),
-      Patterns.wordIf(2, 7, [
+      Patterns.wordIf(2, 6, [
         move(flagPos - regOffset),
         modify(1),
         move(-(flagPos - regOffset)),
@@ -605,13 +662,13 @@ let or_ = (reg: reg) => {
     move(flagPos),
     clearCell,
     move(-flagPos),
-    Patterns.wordIf(2, 7, [
+    Patterns.wordIf(2, 6, [
       move(flagPos),
       modify(1),
       move(-flagPos),
     ], []),
     move(regOffset),
-    Patterns.wordIf(2, 7, [
+    Patterns.wordIf(2, 6, [
       move(flagPos - regOffset),
       modify(1),
       move(-(flagPos - regOffset)),
@@ -639,13 +696,13 @@ let xor_ = (reg: reg) => {
     move(flagPos),
     clearCell,
     move(-flagPos),
-    Patterns.wordIf(2, 7, [
+    Patterns.wordIf(2, 6, [
       move(flagPos),
       modify(1),
       move(-flagPos),
     ], []),
     move(regOffset),
-    Patterns.wordIf(2, 7, [
+    Patterns.wordIf(2, 6, [
       move(flagPos - regOffset),
       modify(1),
       move(-(flagPos - regOffset)),
@@ -669,9 +726,212 @@ let xor_ = (reg: reg) => {
   ]->Array.join("")
 }
 
-let runLoop = () => {
+let push = (reg: reg) => {
   [
-    `+  RUN LOOP VARIABLE
+    move(reg->getRegOffset),
+    Patterns.copy(2, 10),
+    move(1),
+    Patterns.copy(6, 10),
+    move(-1),
+    loop([
+      move(-(reg->getRegOffset)),
+      Patterns.memOperation(SP, ["+"]),
+      move(reg->getRegOffset),"-",
+    ]),
+    move(1),
+    loop([
+      move(-(reg->getRegOffset + 1)),
+      Patterns.memOperation(SP, [">+<"]),
+      move(reg->getRegOffset + 1),"-",
+    ]),
+    move(-(reg->getRegOffset + 1)),
+    move(SP->getRegOffset),
+    Patterns.wordInc(2),
+    move(-(SP->getRegOffset)),
+    move(reg->getRegOffset + 10),
+    Patterns.moveTo(-10),
+    move(1),
+    Patterns.moveTo(-10),
+    move(-(reg->getRegOffset + 11)),
+  ]->Array.join("")
+}
+
+let pop = (reg: reg) => {
+  let toSP = Patterns.toMem(SP)++move(-8)
+  let fromSP = move(8)++Patterns.fromMem(SP)
+
+  [
+    move(reg->getRegOffset),
+    clearCell,
+    move(1),
+    clearCell,
+    move(-(reg->getRegOffset+1)),
+    toSP,
+    loop([
+      fromSP,
+      move(reg->getRegOffset),"+",
+      move(-(reg->getRegOffset)),
+      toSP,"-",
+    ]),
+    move(1),
+    loop([
+      move(-1),
+      fromSP,
+      move(reg->getRegOffset+1),"+",
+      move(-(reg->getRegOffset+1)),
+      toSP,
+      move(1),"-"
+    ]),
+    move(-1),
+    fromSP,
+    move(SP->getRegOffset),
+    Patterns.wordDec(2),
+    move(-(SP->getRegOffset))
+  ]->Array.join("")
+}
+
+let mov = (reg: reg) => {
+  switch reg {
+  | A => ""
+  | _ => [
+    "[-]>[-]<",
+    move(reg->getRegOffset),
+    Patterns.copy(2, -(reg->getRegOffset)),
+    ">",
+    Patterns.copy(1, -(reg->getRegOffset)),
+    move(-(reg->getRegOffset + 1))
+  ]->Array.join("")
+  }
+}
+
+let sto = (reg: reg) => {
+  switch reg {
+  | A => ""
+  | _ => [
+    move(reg->getRegOffset),
+    "[-]>[-]<",
+    move(-(reg->getRegOffset)),
+    Patterns.copy(2, reg->getRegOffset),
+    move(1),
+    Patterns.copy(1, reg->getRegOffset),
+    move(-1)
+  ]->Array.join("")
+  }
+}
+
+let ld = (reg: reg) => {
+  let actualReg = reg == A ? T6 : reg
+
+  [
+    reg == A ? sto(T6) : "",
+    "[-]>[-]<",
+    Patterns.toMem(actualReg),
+    loop([
+      move(6),"+",move(-6),
+      Patterns.fromMem(actualReg),"+",
+      Patterns.toMem(actualReg),"-",
+    ]),
+    move(1),
+    loop([
+      move(6),"+",move(-7),
+      Patterns.fromMem(actualReg),">+<",
+      Patterns.toMem(actualReg),">-",
+    ]),
+    move(-1),
+    move(6),
+    Patterns.moveTo(-6),
+    move(1),
+    Patterns.moveTo(-6),
+    move(-7),
+    Patterns.fromMem(actualReg),
+    reg == A ? [
+      move(T6->getRegOffset),
+      "[-]>[-]<",
+      move(-(T6->getRegOffset))
+    ]->Array.join("") : ""
+  ]->Array.join("")
+}
+
+let st = (reg: reg) => {
+  [
+    sto(T6),
+    Patterns.toMem(reg),
+    "[-]>[-]<",
+    Patterns.fromMem(reg),
+    move(T6->getRegOffset),
+    loop([
+      move(-(T6->getRegOffset)),
+      Patterns.memOperation(reg, ["+"]),
+      move(T6->getRegOffset),"-"
+    ]),
+    ">",
+    loop([
+      move(-(T6->getRegOffset + 1)),
+      Patterns.memOperation(reg, [">+<"]),
+      move(T6->getRegOffset + 1),"-"
+    ]),
+    move(-(T6->getRegOffset + 1)),
+  ]->Array.join("")
+}
+
+let ldi = (immediate: int) => {
+  let mod = (n: int, m: int) => ((n % m) + m) % m
+  let hex = mod(immediate, 65536)
+  ->Int.toString(~radix=16)
+  ->String.padStart(4, "0")
+  ->String.slice(~start=-4)
+
+  
+  let high = hex
+  ->String.substring(~start=0, ~end=2)
+  ->Int.fromString(~radix=16)
+  ->Option.getOr(0)
+
+  let low = hex
+  ->String.substring(~start=2)
+  ->Int.fromString(~radix=16)
+  ->Option.getOr(0)
+
+  [
+    "[-]>[-]<",
+    modify(high),
+    ">", modify(low),"<"
+  ]->Array.join("")
+}
+
+let ldo = (reg: reg, offset: int) => {
+  let mod = (n: int, m: int) => ((n % m) + m) % m
+  let hex = mod(offset, 65536)
+  ->Int.toString(~radix=16)
+  ->String.padStart(4, "0")
+  ->String.slice(~start=-4)
+
+  
+  let high = hex
+  ->String.substring(~start=0, ~end=2)
+  ->Int.fromString(~radix=16)
+  ->Option.getOr(0)
+
+  let low = hex
+  ->String.substring(~start=2)
+  ->Int.fromString(~radix=16)
+  ->Option.getOr(0)
+
+  [
+    move(reg->getRegOffset),
+    modify(high),
+    ">", modify(low),
+    move(-(reg->getRegOffset + 1)),
+    ld(reg),
+    move(reg->getRegOffset),
+    modify(-high),
+    ">", modify(-low),
+    move(-(reg->getRegOffset + 1)),
+  ]->Array.join("")
+}
+
+let runLoopTest = 
+  [`+  RUN LOOP VARIABLE
     >+< INSTRUCTION POINTER
     [
       // IF IP == 1
@@ -680,12 +940,12 @@ let runLoop = () => {
         ">>",
         Patterns.wordDec(2),
         "<<",
-        "<+>",
+        "<++#>",
       ])}
       [-]
       // IF IP == 2
-      >[>+>+<<-]>>[<<+>>-]
-      <--${Patterns.if_(1, [], [
+      <[>+>+<<-]>>[<<+>>-]
+      <--#${Patterns.if_(1, [], [
         ">>",
         move(B->getRegOffset),
         "+++",
@@ -693,13 +953,12 @@ let runLoop = () => {
         "<<",
         "<+>"
       ])}
+      [-]
       // IF IP == 3
-      >[>+>+<<-]>>[<<+>>-]
-      <--${Patterns.if_(1, [], [
-        "<<<<-", // SET RUN VAR TO 0
-        ">"
+      <[>+>+<<-]>>[<<+>>-]
+      <---${Patterns.if_(1, [], [
+        "<<-", // SET RUN VAR TO 0 (EOP)
+        ">>"
       ])}
-      <
-    ]`,
-  ]
-}
+      <<
+    ]#`]

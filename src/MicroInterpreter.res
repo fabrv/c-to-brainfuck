@@ -5,7 +5,7 @@ type state = {
   dp: int,
 }
 
-let makeState = () => {memory: Array.make(~length=64, 0), dp: 0}
+let makeState = () => {memory: Array.make(~length=256, 0), dp: 0}
 
 let get = (s: state) => s.memory->Array.get(s.dp)->Option.getOr(0)
 
@@ -41,6 +41,7 @@ let memdump: (array<int>, int) => unit = %raw(`
       }
     }
     console.log(output);
+    prompt('')
   }
 `)
 

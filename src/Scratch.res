@@ -7,36 +7,20 @@ let listen = e => {
 }
 
 let main = () => {
-  [`+  RUN LOOP VARIABLE
-    >+< INSTRUCTION POINTER
-    [
-      // IF IP == 1
-      >[>+>+<<-]>>[<<+>>-]
-      <-${Patterns.if_(1, [], [
-        ">>",
-        Patterns.wordDec(2),
-        "<<",
-        "<+>",
-      ])}
-      [-]
-      // IF IP == 2
-      <[>+>+<<-]>>[<<+>>-]
-      <--${Patterns.if_(1, [], [
-        ">>",
-        move(B->getRegOffset),
-        "+++",
-        move(-(B->getRegOffset)),
-        "<<",
-        "<+>"
-      ])}
-      // IF IP == 3
-      <[>+>+<<-]>>[<<+>>-]
-      <---${Patterns.if_(1, [], [
-        "<<-", // SET RUN VAR TO 0 (EOP)
-        ">>"
-      ])}
-      <<
-    ]#`]
+  [
+    ldi(4),
+    sto(B),
+    ldi(3),
+    sto(C),
+    ldi(2),
+    sto(D),
+    push(B),
+    push(C),
+    push(D),
+    ldi(0),
+    ldo(A, 0),
+    "#"
+  ]
   ->Array.join("")
   ->Optimizer.run
   ->listen

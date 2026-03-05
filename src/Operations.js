@@ -38,7 +38,7 @@ function modify(amount) {
 }
 
 function loop(innerCode) {
-  return "[" + innerCode.join("") + "]";
+  return `[` + innerCode.join("") + `]`;
 }
 
 let print = ".";
