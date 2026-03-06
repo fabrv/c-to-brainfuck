@@ -254,7 +254,6 @@ let add = (reg: reg) => {
   ]->Array.join("")
 }
 
-
 let sub = (reg: reg) => {
   switch reg {
     | A => [
@@ -345,6 +344,17 @@ let mul = (reg: reg) => {
   ]->Array.join("")
 }
 
+let copyRegs = (regA: reg, regB: reg) => {
+  let distance = regB->getRegOffset - regA->getRegOffset
+  [
+    move(regA->getRegOffset),
+    Patterns.copy(2, distance),
+    ">",
+    Patterns.copy(1, distance),
+    move(-(regA->getRegOffset + 1)),
+  ]->Array.join("")
+}
+
 let div = (reg: reg) => {
   switch reg {
   | A => [
@@ -354,141 +364,35 @@ let div = (reg: reg) => {
       modify(1),
       move(-1),
     ]->Array.join("")
-  | _ =>
-    let toT1 = T1->getRegOffset
-    let toT2 = T2->getRegOffset
-    let toT3 = T3->getRegOffset
-    let toT4 = T4->getRegOffset
-    let toT5 = T5->getRegOffset
-    let regOffset = reg->getRegOffset
-
-    let setFlag = [move(2), modify(1), move(-2)]
-
-    // Subtraction loop
-    let makeSubLoop = (srcOffset: int, counterOffset: int) => loop([
-      clearCell,
-      move(-(counterOffset + 2)),
-      move(srcOffset),
-      Patterns.wordDec(2),
-      move(counterOffset - srcOffset),
-      Patterns.wordDec(2),
-      Patterns.wordIf(2, 6, setFlag, []),
-      move(2),
-    ])
-
-    // Check if T1 >= T2 by trial subtraction
-    // Sets flag at toT1+2 if T1 >= T2
-    // Starts and ends at position 0 (A)
-    let checkT1GeqT2 = {
-      let subT5FromT3 = makeSubLoop(toT3, toT5)
-      [
-        // Clear T3 and T5 before copying (important: copy ADDS to destination)
-        move(toT3),
+  | _ => [
+      copyRegs(A, T0),
+      "[-]>[-]<",
+      copyRegs(reg, T1),
+      move(T0->getRegOffset),
+      Patterns.wordIf(2, 6, [move(8), "+", move(-8)], []),
+      move(8),
+      loop([
         clearCell,
-        move(1),
-        clearCell,
-        move(-1),
-        move(toT5 - toT3),
-        clearCell,
-        move(1),
-        clearCell,
-        move(-1),
-        move(-toT5),
-        // Copy T1 to T3
-        move(toT1),
-        Patterns.copy(2, toT3 - toT1),
-        move(1),
-        Patterns.copy(1, toT3 - toT1),
-        move(-1),
-        move(-toT1),
-        // Copy T2 to T5
-        move(toT2),
-        Patterns.copy(2, toT5 - toT2),
-        move(1),
-        Patterns.copy(1, toT5 - toT2),
-        move(-1),
-        move(-toT2),
-        // Subtract T5 from T3 (T3 = T1 - T2)
-        move(toT5),
-        Patterns.wordIf(2, 6, setFlag, []),
-        move(2),
-        subT5FromT3,
-        move(-(toT5 + 2)),
-        // Check T3 for underflow: if T3.H == 0, no underflow, T1 >= T2
-        move(toT3),
-        Patterns.if_(2, [], [
-          // T3.H == 0, set continue flag at toT1+2
-          move(toT1 - toT3 + 2),
-          modify(1),
-          move(-(toT1 - toT3 + 2)),
+        move(-8),
+        Patterns.wordDec(2),
+        move(4),
+        Patterns.wordDec(2),
+        Patterns.wordIf(2, 6, [], [move(8), "+", move(-8)]),
+        move(8),
+        loop([
+          clearCell,
+          move(-(T3->getRegOffset)),
+          copyRegs(reg, T1),
+          Patterns.wordInc(2),
+          move(T3->getRegOffset),
         ]),
-        move(-toT3),
-      ]->Array.join("")
-    }
-
-    let subtractT2FromT1 = {
-      let innerLoop = makeSubLoop(toT1, toT4)
-      [
-        // Copy T2 to T4 (subtraction counter)
-        move(toT2),
-        Patterns.copy(2, toT4 - toT2),
-        move(1),
-        Patterns.copy(1, toT4 - toT2),
-        move(-1),
-        move(-toT2),
-        // Set inner flag if T4 > 0
-        move(toT4),
-        Patterns.wordIf(2, 6, setFlag, []),
-        move(2),
-        // Inner loop: T1 -= T4
-        innerLoop,
-        move(-(toT4 + 2)),
-      ]->Array.join("")
-    }
-
-    // Main division loop
-    let mainLoopBody = [
-      // Flag is set, meaning T1 >= T2
+        move(-12),
+        Patterns.wordIf(2, 6, [move(8), "+", move(-8)], []),
+        move(8),
+      ]),
+      move(-3),
       clearCell,
-      move(-(toT1 + 2)),
-      // Subtract: T1 -= T2
-      subtractT2FromT1,
-      // Increment quotient (A)
-      Patterns.wordInc(2),
-      checkT1GeqT2,
-      move(toT1 + 2),
-    ]->Array.join("")
-
-    [
-      Patterns.copy(2, toT1),
-      move(1),
-      Patterns.copy(1, toT1),
-      move(-1),
-
-      move(regOffset),
-      Patterns.copy(2, toT2 - regOffset),
-      move(1),
-      Patterns.copy(1, toT2 - regOffset),
-      move(-1),
-      move(-regOffset),
-
-      clearCell,
-      move(1),
-      clearCell,
-      move(-1),
-
-      move(toT2),
-      Patterns.wordIf(2, 6, [
-        // T2 > 0, check if T1 >= T2
-        move(-toT2),
-        checkT1GeqT2,
-        move(toT2),
-      ], []),
-      move(toT1 - toT2 + 2),
-
-      loop([mainLoopBody]),
-
-      move(-(toT1 + 2)),
+      move(-(T1->getRegOffset + 1)),
     ]->Array.join("")
   }
 }
@@ -790,20 +694,6 @@ let pop = (reg: reg) => {
   ]->Array.join("")
 }
 
-let mov = (reg: reg) => {
-  switch reg {
-  | A => ""
-  | _ => [
-    "[-]>[-]<",
-    move(reg->getRegOffset),
-    Patterns.copy(2, -(reg->getRegOffset)),
-    ">",
-    Patterns.copy(1, -(reg->getRegOffset)),
-    move(-(reg->getRegOffset + 1))
-  ]->Array.join("")
-  }
-}
-
 let sto = (reg: reg) => {
   switch reg {
   | A => ""
@@ -815,6 +705,20 @@ let sto = (reg: reg) => {
     move(1),
     Patterns.copy(1, reg->getRegOffset),
     move(-1)
+  ]->Array.join("")
+  }
+}
+
+let mov = (reg: reg) => {
+  switch reg {
+  | A => ""
+  | _ => [
+    "[-]>[-]<",
+    move(reg->getRegOffset),
+    Patterns.copy(2, -(reg->getRegOffset)),
+    ">",
+    Patterns.copy(1, -(reg->getRegOffset)),
+    move(-(reg->getRegOffset + 1))
   ]->Array.join("")
   }
 }
@@ -930,6 +834,51 @@ let ldo = (reg: reg, offset: int) => {
       move(-(reg->getRegOffset + 1)),
     ]->Array.join("")
   ]->Array.join("")
+}
+
+let shiftLeft = (reg: reg) => {
+  let toT1 = T1->getRegOffset + 1 - (reg->getRegOffset + 1)
+  [
+    move(reg->getRegOffset + 1),
+    Patterns.copy(2, toT1),
+    move(-(reg->getRegOffset + 1)),
+    move(T1->getRegOffset + 1),
+    loop([
+      move(-(T1->getRegOffset + 1)),
+      add(A),  // A = A + A (double)
+      move(T1->getRegOffset + 1),
+      "-"
+    ]),
+    clearCell,
+    move(-(T1->getRegOffset + 1)),
+  ]->Array.join("")
+}
+
+let shiftRight = (reg: reg) => {
+  switch reg {
+  | A => "[-]>[-]<"
+  | _ =>  [
+    move(T5->getRegOffset),">++<",
+    move(-(T5->getRegOffset)),
+    copyRegs(reg, T6),
+    move(T6->getRegOffset),
+    Patterns.wordIf(2, 6, [move(10), "+", move(-10)], []),
+    move(10),
+    loop([
+      clearCell,
+      move(-(T6->getRegOffset+10)),
+      div(T5),
+      move(T6->getRegOffset),
+      Patterns.wordDec(2),
+      Patterns.wordIf(2, 6, [move(10), "+", move(-10)], []),
+      move(10),
+    ]),
+    move(-(T6->getRegOffset + 10)),
+    move(T5->getRegOffset),
+    "[-]>[-]<",
+    move(-(T5->getRegOffset))
+  ]->Array.join("")
+  }
 }
 
 let runLoopTest = 

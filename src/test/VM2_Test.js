@@ -1651,6 +1651,256 @@ Buntest.describe("VM2", () => {
       Buntest.expect(mem[VM2.getRegOffset("A") + 1 | 0]).toBe(99);
     });
   });
+  Buntest.describe("shiftLeft", () => {
+    Buntest.test("shiftLeft by 0: A=5, B=0 → A=5", () => {
+      let bfCode = [
+        Operations.move(VM2.getRegOffset("A") + 1 | 0),
+        "+".repeat(5),
+        Operations.move(-(VM2.getRegOffset("A") + 1 | 0) | 0),
+        VM2.shiftLeft("B")
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("A") + 1 | 0]).toBe(5);
+    });
+    Buntest.test("shiftLeft by 1: A=5, B=1 → A=10", () => {
+      let bfCode = [
+        Operations.move(VM2.getRegOffset("A") + 1 | 0),
+        "+".repeat(5),
+        Operations.move(-(VM2.getRegOffset("A") + 1 | 0) | 0),
+        Operations.move(VM2.getRegOffset("B") + 1 | 0),
+        "+",
+        Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
+        VM2.shiftLeft("B")
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("A") + 1 | 0]).toBe(10);
+    });
+    Buntest.test("shiftLeft by 2: A=3, B=2 → A=12", () => {
+      let bfCode = [
+        Operations.move(VM2.getRegOffset("A") + 1 | 0),
+        "+".repeat(3),
+        Operations.move(-(VM2.getRegOffset("A") + 1 | 0) | 0),
+        Operations.move(VM2.getRegOffset("B") + 1 | 0),
+        "+".repeat(2),
+        Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
+        VM2.shiftLeft("B")
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("A") + 1 | 0]).toBe(12);
+    });
+    Buntest.test("shiftLeft by 4: A=1, B=4 → A=16", () => {
+      let bfCode = [
+        Operations.move(VM2.getRegOffset("A") + 1 | 0),
+        "+",
+        Operations.move(-(VM2.getRegOffset("A") + 1 | 0) | 0),
+        Operations.move(VM2.getRegOffset("B") + 1 | 0),
+        "+".repeat(4),
+        Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
+        VM2.shiftLeft("B")
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("A") + 1 | 0]).toBe(16);
+    });
+    Buntest.test("shiftLeft by 8: A=1, B=8 → A=256 (H=1, L=0)", () => {
+      let bfCode = [
+        Operations.move(VM2.getRegOffset("A") + 1 | 0),
+        "+",
+        Operations.move(-(VM2.getRegOffset("A") + 1 | 0) | 0),
+        Operations.move(VM2.getRegOffset("B") + 1 | 0),
+        "+".repeat(8),
+        Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
+        VM2.shiftLeft("B")
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(1);
+      Buntest.expect(mem[VM2.getRegOffset("A") + 1 | 0]).toBe(0);
+    });
+    Buntest.test("shiftLeft zero: A=0, B=5 → A=0", () => {
+      let bfCode = [
+        Operations.move(VM2.getRegOffset("B") + 1 | 0),
+        "+".repeat(5),
+        Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
+        VM2.shiftLeft("B")
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("A") + 1 | 0]).toBe(0);
+    });
+    Buntest.test("shiftLeft preserves shift register: A=1, B=3 → B still 3", () => {
+      let bfCode = [
+        Operations.move(VM2.getRegOffset("A") + 1 | 0),
+        "+",
+        Operations.move(-(VM2.getRegOffset("A") + 1 | 0) | 0),
+        Operations.move(VM2.getRegOffset("B") + 1 | 0),
+        "+".repeat(3),
+        Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
+        VM2.shiftLeft("B")
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("A") + 1 | 0]).toBe(8);
+      Buntest.expect(mem[VM2.getRegOffset("B")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("B") + 1 | 0]).toBe(3);
+    });
+    Buntest.test("shiftLeft using C: A=2, C=3 → A=16", () => {
+      let bfCode = [
+        Operations.move(VM2.getRegOffset("A") + 1 | 0),
+        "+".repeat(2),
+        Operations.move(-(VM2.getRegOffset("A") + 1 | 0) | 0),
+        Operations.move(VM2.getRegOffset("C") + 1 | 0),
+        "+".repeat(3),
+        Operations.move(-(VM2.getRegOffset("C") + 1 | 0) | 0),
+        VM2.shiftLeft("C")
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("A") + 1 | 0]).toBe(16);
+    });
+  });
+  Buntest.describe("shiftRight", () => {
+    Buntest.test("shiftRight by 0: A=20, B=0 → A=20", () => {
+      let bfCode = [
+        Operations.move(VM2.getRegOffset("A") + 1 | 0),
+        "+".repeat(20),
+        Operations.move(-(VM2.getRegOffset("A") + 1 | 0) | 0),
+        VM2.shiftRight("B")
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("A") + 1 | 0]).toBe(20);
+    });
+    Buntest.test("shiftRight by 1: A=20, B=1 → A=10", () => {
+      let bfCode = [
+        Operations.move(VM2.getRegOffset("A") + 1 | 0),
+        "+".repeat(20),
+        Operations.move(-(VM2.getRegOffset("A") + 1 | 0) | 0),
+        Operations.move(VM2.getRegOffset("B") + 1 | 0),
+        "+",
+        Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
+        VM2.shiftRight("B")
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("A") + 1 | 0]).toBe(10);
+    });
+    Buntest.test("shiftRight by 2: A=24, B=2 → A=6", () => {
+      let bfCode = [
+        Operations.move(VM2.getRegOffset("A") + 1 | 0),
+        "+".repeat(24),
+        Operations.move(-(VM2.getRegOffset("A") + 1 | 0) | 0),
+        Operations.move(VM2.getRegOffset("B") + 1 | 0),
+        "+".repeat(2),
+        Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
+        VM2.shiftRight("B")
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("A") + 1 | 0]).toBe(6);
+    });
+    Buntest.test("shiftRight by 4: A=128, B=4 → A=8", () => {
+      let bfCode = [
+        Operations.move(VM2.getRegOffset("A") + 1 | 0),
+        "+".repeat(128),
+        Operations.move(-(VM2.getRegOffset("A") + 1 | 0) | 0),
+        Operations.move(VM2.getRegOffset("B") + 1 | 0),
+        "+".repeat(4),
+        Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
+        VM2.shiftRight("B")
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("A") + 1 | 0]).toBe(8);
+    });
+    Buntest.test("shiftRight with truncation: A=15, B=1 → A=7", () => {
+      let bfCode = [
+        Operations.move(VM2.getRegOffset("A") + 1 | 0),
+        "+".repeat(15),
+        Operations.move(-(VM2.getRegOffset("A") + 1 | 0) | 0),
+        Operations.move(VM2.getRegOffset("B") + 1 | 0),
+        "+",
+        Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
+        VM2.shiftRight("B")
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("A") + 1 | 0]).toBe(7);
+    });
+    Buntest.test("shiftRight from high byte: A=256, B=8 → A=1", () => {
+      let bfCode = [
+        Operations.move(VM2.getRegOffset("A")),
+        "+",
+        Operations.move(-VM2.getRegOffset("A") | 0),
+        Operations.move(VM2.getRegOffset("B") + 1 | 0),
+        "+".repeat(8),
+        Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
+        VM2.shiftRight("B")
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("A") + 1 | 0]).toBe(1);
+    });
+    Buntest.test("shiftRight zero: A=0, B=5 → A=0", () => {
+      let bfCode = [
+        Operations.move(VM2.getRegOffset("B") + 1 | 0),
+        "+".repeat(5),
+        Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
+        VM2.shiftRight("B")
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("A") + 1 | 0]).toBe(0);
+    });
+    Buntest.test("shiftRight preserves shift register: A=16, B=2 → B still 2", () => {
+      let bfCode = [
+        Operations.move(VM2.getRegOffset("A") + 1 | 0),
+        "+".repeat(16),
+        Operations.move(-(VM2.getRegOffset("A") + 1 | 0) | 0),
+        Operations.move(VM2.getRegOffset("B") + 1 | 0),
+        "+".repeat(2),
+        Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
+        VM2.shiftRight("B")
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("A") + 1 | 0]).toBe(4);
+      Buntest.expect(mem[VM2.getRegOffset("B")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("B") + 1 | 0]).toBe(2);
+    });
+  });
 });
 
 /*  Not a pure module */

@@ -2227,4 +2227,290 @@ describe("VM2", () => {
       expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(99)  // A.L
     })
   })
+
+  // shiftLeft(reg) shifts A left by the value in reg (A = A << reg)
+  describe("shiftLeft", () => {
+    test("shiftLeft by 0: A=5, B=0 → A=5", () => {
+      let bfCode = [
+        move(A->getRegOffset + 1),
+        String.repeat("+", 5),
+        move(-(A->getRegOffset + 1)),
+        shiftLeft(B),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(5)  // A.L
+    })
+
+    test("shiftLeft by 1: A=5, B=1 → A=10", () => {
+      let bfCode = [
+        move(A->getRegOffset + 1),
+        String.repeat("+", 5),
+        move(-(A->getRegOffset + 1)),
+        move(B->getRegOffset + 1),
+        "+",
+        move(-(B->getRegOffset + 1)),
+        shiftLeft(B),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(10)  // A.L
+    })
+
+    test("shiftLeft by 2: A=3, B=2 → A=12", () => {
+      let bfCode = [
+        move(A->getRegOffset + 1),
+        String.repeat("+", 3),
+        move(-(A->getRegOffset + 1)),
+        move(B->getRegOffset + 1),
+        String.repeat("+", 2),
+        move(-(B->getRegOffset + 1)),
+        shiftLeft(B),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(12)  // A.L
+    })
+
+    test("shiftLeft by 4: A=1, B=4 → A=16", () => {
+      let bfCode = [
+        move(A->getRegOffset + 1),
+        "+",
+        move(-(A->getRegOffset + 1)),
+        move(B->getRegOffset + 1),
+        String.repeat("+", 4),
+        move(-(B->getRegOffset + 1)),
+        shiftLeft(B),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(16)  // A.L
+    })
+
+    test("shiftLeft by 8: A=1, B=8 → A=256 (H=1, L=0)", () => {
+      let bfCode = [
+        move(A->getRegOffset + 1),
+        "+",
+        move(-(A->getRegOffset + 1)),
+        move(B->getRegOffset + 1),
+        String.repeat("+", 8),
+        move(-(B->getRegOffset + 1)),
+        shiftLeft(B),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(1)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(0)  // A.L
+    })
+
+    test("shiftLeft zero: A=0, B=5 → A=0", () => {
+      let bfCode = [
+        move(B->getRegOffset + 1),
+        String.repeat("+", 5),
+        move(-(B->getRegOffset + 1)),
+        shiftLeft(B),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(0)  // A.L
+    })
+
+    test("shiftLeft preserves shift register: A=1, B=3 → B still 3", () => {
+      let bfCode = [
+        move(A->getRegOffset + 1),
+        "+",
+        move(-(A->getRegOffset + 1)),
+        move(B->getRegOffset + 1),
+        String.repeat("+", 3),
+        move(-(B->getRegOffset + 1)),
+        shiftLeft(B),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(8)  // A.L = 1 << 3
+      expect(mem->Array.getUnsafe(B->getRegOffset))->Expect.toBe(0)  // B.H
+      expect(mem->Array.getUnsafe(B->getRegOffset + 1))->Expect.toBe(3)  // B.L (preserved)
+    })
+
+    test("shiftLeft using C: A=2, C=3 → A=16", () => {
+      let bfCode = [
+        move(A->getRegOffset + 1),
+        String.repeat("+", 2),
+        move(-(A->getRegOffset + 1)),
+        move(C->getRegOffset + 1),
+        String.repeat("+", 3),
+        move(-(C->getRegOffset + 1)),
+        shiftLeft(C),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(16)  // A.L = 2 << 3
+    })
+  })
+
+  // shiftRight(reg) shifts A right by the value in reg (A = A >> reg)
+  describe("shiftRight", () => {
+    test("shiftRight by 0: A=20, B=0 → A=20", () => {
+      let bfCode = [
+        move(A->getRegOffset + 1),
+        String.repeat("+", 20),
+        move(-(A->getRegOffset + 1)),
+        shiftRight(B),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(20)  // A.L
+    })
+
+    test("shiftRight by 1: A=20, B=1 → A=10", () => {
+      let bfCode = [
+        move(A->getRegOffset + 1),
+        String.repeat("+", 20),
+        move(-(A->getRegOffset + 1)),
+        move(B->getRegOffset + 1),
+        "+",
+        move(-(B->getRegOffset + 1)),
+        shiftRight(B),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(10)  // A.L
+    })
+
+    test("shiftRight by 2: A=24, B=2 → A=6", () => {
+      let bfCode = [
+        move(A->getRegOffset + 1),
+        String.repeat("+", 24),
+        move(-(A->getRegOffset + 1)),
+        move(B->getRegOffset + 1),
+        String.repeat("+", 2),
+        move(-(B->getRegOffset + 1)),
+        shiftRight(B),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(6)  // A.L
+    })
+
+    test("shiftRight by 4: A=128, B=4 → A=8", () => {
+      let bfCode = [
+        move(A->getRegOffset + 1),
+        String.repeat("+", 128),
+        move(-(A->getRegOffset + 1)),
+        move(B->getRegOffset + 1),
+        String.repeat("+", 4),
+        move(-(B->getRegOffset + 1)),
+        shiftRight(B),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(8)  // A.L
+    })
+
+    test("shiftRight with truncation: A=15, B=1 → A=7", () => {
+      // 15 >> 1 = 7 (truncates 0.5)
+      let bfCode = [
+        move(A->getRegOffset + 1),
+        String.repeat("+", 15),
+        move(-(A->getRegOffset + 1)),
+        move(B->getRegOffset + 1),
+        "+",
+        move(-(B->getRegOffset + 1)),
+        shiftRight(B),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(7)  // A.L
+    })
+
+    test("shiftRight from high byte: A=256, B=8 → A=1", () => {
+      let bfCode = [
+        // A = 256 = (1, 0)
+        move(A->getRegOffset),
+        "+",
+        move(-(A->getRegOffset)),
+        move(B->getRegOffset + 1),
+        String.repeat("+", 8),
+        move(-(B->getRegOffset + 1)),
+        shiftRight(B),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(1)  // A.L
+    })
+
+    test("shiftRight zero: A=0, B=5 → A=0", () => {
+      let bfCode = [
+        move(B->getRegOffset + 1),
+        String.repeat("+", 5),
+        move(-(B->getRegOffset + 1)),
+        shiftRight(B),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(0)  // A.L
+    })
+
+    test("shiftRight preserves shift register: A=16, B=2 → B still 2", () => {
+      let bfCode = [
+        move(A->getRegOffset + 1),
+        String.repeat("+", 16),
+        move(-(A->getRegOffset + 1)),
+        move(B->getRegOffset + 1),
+        String.repeat("+", 2),
+        move(-(B->getRegOffset + 1)),
+        shiftRight(B),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(4)  // A.L = 16 >> 2
+      expect(mem->Array.getUnsafe(B->getRegOffset))->Expect.toBe(0)  // B.H
+      expect(mem->Array.getUnsafe(B->getRegOffset + 1))->Expect.toBe(2)  // B.L (preserved)
+    })
+  })
 })

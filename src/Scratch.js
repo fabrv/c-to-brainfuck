@@ -12,13 +12,13 @@ function listen(e) {
 
 function main() {
   let e = Optimizer.run([
-    Operations.move(VM2.getRegOffset("C")),
-    "+",
-    Operations.move(1),
-    "+".repeat(5),
-    Operations.move(-(VM2.getRegOffset("C") + 1 | 0) | 0),
-    VM2.push("C"),
-    VM2.ld("B"),
+    Operations.move(VM2.getRegOffset("A") + 1 | 0),
+    "+".repeat(20),
+    Operations.move(-(VM2.getRegOffset("A") + 1 | 0) | 0),
+    Operations.move(VM2.getRegOffset("B") + 1 | 0),
+    "+++",
+    Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
+    VM2.shiftRight("B"),
     "#"
   ].join(""));
   return MicroInterpreter.run((console.log(e), e));

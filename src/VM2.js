@@ -400,6 +400,17 @@ function mul(reg) {
   ].join("");
 }
 
+function copyRegs(regA, regB) {
+  let distance = getRegOffset(regB) - getRegOffset(regA) | 0;
+  return [
+    Operations.move(getRegOffset(regA)),
+    copy(2, distance),
+    ">",
+    copy(1, distance),
+    Operations.move(-(getRegOffset(regA) + 1 | 0) | 0)
+  ].join("");
+}
+
 function div(reg) {
   if (reg === "A") {
     return [
@@ -409,113 +420,50 @@ function div(reg) {
       Operations.modify(1),
       Operations.move(-1)
     ].join("");
+  } else {
+    return [
+      copyRegs("A", "T0"),
+      "[-]>[-]<",
+      copyRegs(reg, "T1"),
+      Operations.move(getRegOffset("T0")),
+      wordIf(2, 6, [
+        Operations.move(8),
+        "+",
+        Operations.move(-8)
+      ], []),
+      Operations.move(8),
+      Operations.loop([
+        Operations.clearCell,
+        Operations.move(-8),
+        wordDec(2),
+        Operations.move(4),
+        wordDec(2),
+        wordIf(2, 6, [], [
+          Operations.move(8),
+          "+",
+          Operations.move(-8)
+        ]),
+        Operations.move(8),
+        Operations.loop([
+          Operations.clearCell,
+          Operations.move(-getRegOffset("T3") | 0),
+          copyRegs(reg, "T1"),
+          wordInc(2),
+          Operations.move(getRegOffset("T3"))
+        ]),
+        Operations.move(-12),
+        wordIf(2, 6, [
+          Operations.move(8),
+          "+",
+          Operations.move(-8)
+        ], []),
+        Operations.move(8)
+      ]),
+      Operations.move(-3),
+      Operations.clearCell,
+      Operations.move(-(getRegOffset("T1") + 1 | 0) | 0)
+    ].join("");
   }
-  let toT1 = getRegOffset("T1");
-  let toT2 = getRegOffset("T2");
-  let toT3 = getRegOffset("T3");
-  let toT4 = getRegOffset("T4");
-  let toT5 = getRegOffset("T5");
-  let regOffset = getRegOffset(reg);
-  let setFlag = [
-    Operations.move(2),
-    Operations.modify(1),
-    Operations.move(-2)
-  ];
-  let makeSubLoop = (srcOffset, counterOffset) => Operations.loop([
-    Operations.clearCell,
-    Operations.move(-(counterOffset + 2 | 0) | 0),
-    Operations.move(srcOffset),
-    wordDec(2),
-    Operations.move(counterOffset - srcOffset | 0),
-    wordDec(2),
-    wordIf(2, 6, setFlag, []),
-    Operations.move(2)
-  ]);
-  let subT5FromT3 = makeSubLoop(toT3, toT5);
-  let checkT1GeqT2 = [
-    Operations.move(toT3),
-    Operations.clearCell,
-    Operations.move(1),
-    Operations.clearCell,
-    Operations.move(-1),
-    Operations.move(toT5 - toT3 | 0),
-    Operations.clearCell,
-    Operations.move(1),
-    Operations.clearCell,
-    Operations.move(-1),
-    Operations.move(-toT5 | 0),
-    Operations.move(toT1),
-    copy(2, toT3 - toT1 | 0),
-    Operations.move(1),
-    copy(1, toT3 - toT1 | 0),
-    Operations.move(-1),
-    Operations.move(-toT1 | 0),
-    Operations.move(toT2),
-    copy(2, toT5 - toT2 | 0),
-    Operations.move(1),
-    copy(1, toT5 - toT2 | 0),
-    Operations.move(-1),
-    Operations.move(-toT2 | 0),
-    Operations.move(toT5),
-    wordIf(2, 6, setFlag, []),
-    Operations.move(2),
-    subT5FromT3,
-    Operations.move(-(toT5 + 2 | 0) | 0),
-    Operations.move(toT3),
-    if_(2, [], [
-      Operations.move((toT1 - toT3 | 0) + 2 | 0),
-      Operations.modify(1),
-      Operations.move(-((toT1 - toT3 | 0) + 2 | 0) | 0)
-    ]),
-    Operations.move(-toT3 | 0)
-  ].join("");
-  let innerLoop = makeSubLoop(toT1, toT4);
-  let subtractT2FromT1 = [
-    Operations.move(toT2),
-    copy(2, toT4 - toT2 | 0),
-    Operations.move(1),
-    copy(1, toT4 - toT2 | 0),
-    Operations.move(-1),
-    Operations.move(-toT2 | 0),
-    Operations.move(toT4),
-    wordIf(2, 6, setFlag, []),
-    Operations.move(2),
-    innerLoop,
-    Operations.move(-(toT4 + 2 | 0) | 0)
-  ].join("");
-  let mainLoopBody = [
-    Operations.clearCell,
-    Operations.move(-(toT1 + 2 | 0) | 0),
-    subtractT2FromT1,
-    wordInc(2),
-    checkT1GeqT2,
-    Operations.move(toT1 + 2 | 0)
-  ].join("");
-  return [
-    copy(2, toT1),
-    Operations.move(1),
-    copy(1, toT1),
-    Operations.move(-1),
-    Operations.move(regOffset),
-    copy(2, toT2 - regOffset | 0),
-    Operations.move(1),
-    copy(1, toT2 - regOffset | 0),
-    Operations.move(-1),
-    Operations.move(-regOffset | 0),
-    Operations.clearCell,
-    Operations.move(1),
-    Operations.clearCell,
-    Operations.move(-1),
-    Operations.move(toT2),
-    wordIf(2, 6, [
-      Operations.move(-toT2 | 0),
-      checkT1GeqT2,
-      Operations.move(toT2)
-    ], []),
-    Operations.move((toT1 - toT2 | 0) + 2 | 0),
-    Operations.loop([mainLoopBody]),
-    Operations.move(-(toT1 + 2 | 0) | 0)
-  ].join("");
 }
 
 function mod_(reg) {
@@ -807,21 +755,6 @@ function pop(reg) {
   ].join("");
 }
 
-function mov(reg) {
-  if (reg === "A") {
-    return "";
-  } else {
-    return [
-      "[-]>[-]<",
-      Operations.move(getRegOffset(reg)),
-      copy(2, -getRegOffset(reg) | 0),
-      ">",
-      copy(1, -getRegOffset(reg) | 0),
-      Operations.move(-(getRegOffset(reg) + 1 | 0) | 0)
-    ].join("");
-  }
-}
-
 function sto(reg) {
   if (reg === "A") {
     return "";
@@ -834,6 +767,21 @@ function sto(reg) {
       Operations.move(1),
       copy(1, getRegOffset(reg)),
       Operations.move(-1)
+    ].join("");
+  }
+}
+
+function mov(reg) {
+  if (reg === "A") {
+    return "";
+  } else {
+    return [
+      "[-]>[-]<",
+      Operations.move(getRegOffset(reg)),
+      copy(2, -getRegOffset(reg) | 0),
+      ">",
+      copy(1, -getRegOffset(reg) | 0),
+      Operations.move(-(getRegOffset(reg) + 1 | 0) | 0)
     ].join("");
   }
 }
@@ -938,6 +886,61 @@ function ldo(reg, offset) {
   ].join("");
 }
 
+function shiftLeft(reg) {
+  let toT1 = (getRegOffset("T1") + 1 | 0) - (getRegOffset(reg) + 1 | 0) | 0;
+  return [
+    Operations.move(getRegOffset(reg) + 1 | 0),
+    copy(2, toT1),
+    Operations.move(-(getRegOffset(reg) + 1 | 0) | 0),
+    Operations.move(getRegOffset("T1") + 1 | 0),
+    Operations.loop([
+      Operations.move(-(getRegOffset("T1") + 1 | 0) | 0),
+      add("A"),
+      Operations.move(getRegOffset("T1") + 1 | 0),
+      "-"
+    ]),
+    Operations.clearCell,
+    Operations.move(-(getRegOffset("T1") + 1 | 0) | 0)
+  ].join("");
+}
+
+function shiftRight(reg) {
+  if (reg === "A") {
+    return "[-]>[-]<";
+  } else {
+    return [
+      Operations.move(getRegOffset("T5")),
+      ">++<",
+      Operations.move(-getRegOffset("T5") | 0),
+      copyRegs(reg, "T6"),
+      Operations.move(getRegOffset("T6")),
+      wordIf(2, 6, [
+        Operations.move(10),
+        "+",
+        Operations.move(-10)
+      ], []),
+      Operations.move(10),
+      Operations.loop([
+        Operations.clearCell,
+        Operations.move(-(getRegOffset("T6") + 10 | 0) | 0),
+        div("T5"),
+        Operations.move(getRegOffset("T6")),
+        wordDec(2),
+        wordIf(2, 6, [
+          Operations.move(10),
+          "+",
+          Operations.move(-10)
+        ], []),
+        Operations.move(10)
+      ]),
+      Operations.move(-(getRegOffset("T6") + 10 | 0) | 0),
+      Operations.move(getRegOffset("T5")),
+      "[-]>[-]<",
+      Operations.move(-getRegOffset("T5") | 0)
+    ].join("");
+  }
+}
+
 let runLoopTest = [`+  RUN LOOP VARIABLE
     >+< INSTRUCTION POINTER
     [
@@ -979,6 +982,7 @@ export {
   add,
   sub,
   mul,
+  copyRegs,
   div,
   mod_,
   and_,
@@ -986,12 +990,14 @@ export {
   xor_,
   push,
   pop,
-  mov,
   sto,
+  mov,
   ld,
   st,
   ldi,
   ldo,
+  shiftLeft,
+  shiftRight,
   runLoopTest,
 }
 /* crawler Not a pure module */
