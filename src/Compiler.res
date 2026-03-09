@@ -187,106 +187,107 @@ let indexToPosition = (source, index) => {
 }
 
 
-let rec generateCode = (tree: list<tree>) => {
-  let generateLoop = (tree: list<tree>) => {
-    switch tree {
-    | list{ModifyNode(-1)} => "mem[mp] = 0;\n"
-    | list{
-      MoveNode(directionA),
-      ModifyNode(amount),
-      MoveNode(directionB),
-      ModifyNode(-1),
-      } if (Math.abs(directionA->Int.toFloat) == Math.abs(directionB->Int.toFloat)) =>
-      `mem[mp + ${directionA->Int.toString}] = mod((mem[mp + ${directionA->Int.toString}] ?? 0) + ((mem[mp] ?? 0) * ${amount->Int.toString}), 256);
-mem[mp]=0;\n`
-    | list{
-      MoveNode(directionA),
-      ModifyNode(1),
-      MoveNode(directionB),
-      ModifyNode(1),
-      MoveNode(directionC),
-      ModifyNode(-1)
-    } if ((directionA + directionB) == (-directionC)) =>
-      `mem[mp + ${directionA->Int.toString}] = mem[mp] ?? 0;
-mem[mp + ${(directionA + directionB)->Int.toString}] = mem[mp] ?? 0;
-mem[mp] = 0;\n`
-    | children => `while (mem[mp] > 0) {\n${generateCode(children)}}\n`
-    }
-  }
 
-  let result = ref("")
-  let current = ref(tree)
-  let running = ref(true)
-
-  while running.contents {
-    switch current.contents {
-    | list{} => running := false
-    | list{
-      LoopNode(list{
-        MoveNode(3),
-        ModifyNode(1),
-        MoveNode(-3),
-        ModifyNode(-1),
-      }),
-      MoveNode(3),
-      LoopNode(list{
-        MoveNode(3),
-        LoopNode(_),
-        MoveNode(-3),
-        LoopNode(list{
-          MoveNode(3),
-          ModifyNode(1),
-          MoveNode(-3),
-          ModifyNode(-1)
-        }),
-        ModifyNode(1),
-        MoveNode(3),
-        ModifyNode(-1),
-      }),
-      ModifyNode(1),
-      ...tail
-    } =>
-      result := result.contents ++ `//8bit crawler\nmp += ((mem[mp] * 3) + 3);\n`
-      current := tail
-    | list{
-      MoveNode(-2),
-      LoopNode(list{
-        MoveNode(-3)
-      }),
-      ...tail
-    } =>
-      result := result.contents ++ `//8bit crawler return\nmp = ${23->Int.toString};\n`
-      current := tail
-    | list{MoveNode(val), ...tail} if (val > 0) =>
-      result := result.contents ++ `mp = mp + ${val->Int.toString};\n`
-      current := tail
-    | list{MoveNode(val), ...tail} if (val < 0) =>
-      result := result.contents ++ `mp = Math.max(0, mp + ${val->Int.toString});\n`
-      current := tail
-    | list{MoveNode(_), ...tail} =>
-      current := tail
-    | list{ModifyNode(val), ...tail} if (val == 0) =>
-      current := tail
-    | list{ModifyNode(val), ...tail} =>
-      result := result.contents ++ `mem[mp] = mod((mem[mp] ?? 0) + ${val->Int.toString}, 256);\n`
-      current := tail
-    | list{OpNode(Output), ...tail} =>
-      result := result.contents ++ "process.stdout.write(String.fromCharCode(mem[mp] ?? 0));\n"
-      current := tail
-    | list{OpNode(Input), ...tail} =>
-      result := result.contents ++ "mem[mp] = read();\n"
-      current := tail
-    | list{OpNode(Debug), ...tail} =>
-      result := result.contents ++ "l.debug(mem, mp);\n"
-      current := tail
-    | list{LoopNode(children), ...tail} =>
-      result := result.contents ++ generateLoop(children)
-      current := tail
-    }
-  }
-
-  result.contents
-}
+// let rec generateCode = (tree: list<tree>) => {
+//   let generateLoop = (tree: list<tree>) => {
+//     switch tree {
+//     | list{ModifyNode(-1)} => "mem[mp] = 0;\n"
+//     | list{
+//       MoveNode(directionA),
+//       ModifyNode(amount),
+//       MoveNode(directionB),
+//       ModifyNode(-1),
+//       } if (Math.abs(directionA->Int.toFloat) == Math.abs(directionB->Int.toFloat)) =>
+//       `mem[mp + ${directionA->Int.toString}] = mod((mem[mp + ${directionA->Int.toString}] ?? 0) + ((mem[mp] ?? 0) * ${amount->Int.toString}), 256);
+// mem[mp]=0;\n`
+//     | list{
+//       MoveNode(directionA),
+//       ModifyNode(1),
+//       MoveNode(directionB),
+//       ModifyNode(1),
+//       MoveNode(directionC),
+//       ModifyNode(-1)
+//     } if ((directionA + directionB) == (-directionC)) =>
+//       `mem[mp + ${directionA->Int.toString}] = mem[mp] ?? 0;
+// mem[mp + ${(directionA + directionB)->Int.toString}] = mem[mp] ?? 0;
+// mem[mp] = 0;\n`
+//     | children => `while (mem[mp] > 0) {\n${generateCode(children)}}\n`
+//     }
+//   }
+// 
+//   let result = ref("")
+//   let current = ref(tree)
+//   let running = ref(true)
+// 
+//   while running.contents {
+//     switch current.contents {
+//     | list{} => running := false
+//     | list{
+//       LoopNode(list{
+//         MoveNode(3),
+//         ModifyNode(1),
+//         MoveNode(-3),
+//         ModifyNode(-1),
+//       }),
+//       MoveNode(3),
+//       LoopNode(list{
+//         MoveNode(3),
+//         LoopNode(_),
+//         MoveNode(-3),
+//         LoopNode(list{
+//           MoveNode(3),
+//           ModifyNode(1),
+//           MoveNode(-3),
+//           ModifyNode(-1)
+//         }),
+//         ModifyNode(1),
+//         MoveNode(3),
+//         ModifyNode(-1),
+//       }),
+//       ModifyNode(1),
+//       ...tail
+//     } =>
+//       result := result.contents ++ `//8bit crawler\nmp += ((mem[mp] * 3) + 3);\n`
+//       current := tail
+//     | list{
+//       MoveNode(-2),
+//       LoopNode(list{
+//         MoveNode(-3)
+//       }),
+//       ...tail
+//     } =>
+//       result := result.contents ++ `//8bit crawler return\nmp = ${23->Int.toString};\n`
+//       current := tail
+//     | list{MoveNode(val), ...tail} if (val > 0) =>
+//       result := result.contents ++ `mp = mp + ${val->Int.toString};\n`
+//       current := tail
+//     | list{MoveNode(val), ...tail} if (val < 0) =>
+//       result := result.contents ++ `mp = Math.max(0, mp + ${val->Int.toString});\n`
+//       current := tail
+//     | list{MoveNode(_), ...tail} =>
+//       current := tail
+//     | list{ModifyNode(val), ...tail} if (val == 0) =>
+//       current := tail
+//     | list{ModifyNode(val), ...tail} =>
+//       result := result.contents ++ `mem[mp] = mod((mem[mp] ?? 0) + ${val->Int.toString}, 256);\n`
+//       current := tail
+//     | list{OpNode(Output), ...tail} =>
+//       result := result.contents ++ "process.stdout.write(String.fromCharCode(mem[mp] ?? 0));\n"
+//       current := tail
+//     | list{OpNode(Input), ...tail} =>
+//       result := result.contents ++ "mem[mp] = read();\n"
+//       current := tail
+//     | list{OpNode(Debug), ...tail} =>
+//       result := result.contents ++ "l.debug(mem, mp);\n"
+//       current := tail
+//     | list{LoopNode(children), ...tail} =>
+//       result := result.contents ++ generateLoop(children)
+//       current := tail
+//     }
+//   }
+// 
+//   result.contents
+// }
 
 let handleError = (error, sourceCode) => {
   let errorString = switch error {

@@ -1901,6 +1901,1008 @@ Buntest.describe("VM2", () => {
       Buntest.expect(mem[VM2.getRegOffset("B") + 1 | 0]).toBe(2);
     });
   });
+  Buntest.describe("cmp", () => {
+    Buntest.test("cmp equal: A=10, B=10 → EQ=1, GT=0", () => {
+      let bfCode = [
+        Operations.move(VM2.getRegOffset("A") + 1 | 0),
+        "+".repeat(10),
+        Operations.move(-(VM2.getRegOffset("A") + 1 | 0) | 0),
+        Operations.move(VM2.getRegOffset("B") + 1 | 0),
+        "+".repeat(10),
+        Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
+        VM2.cmp("B")
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("Flags")]).toBe(1);
+      Buntest.expect(mem[VM2.getRegOffset("Flags") + 1 | 0]).toBe(0);
+    });
+    Buntest.test("cmp greater: A=15, B=10 → EQ=0, GT=1", () => {
+      let bfCode = [
+        Operations.move(VM2.getRegOffset("A") + 1 | 0),
+        "+".repeat(15),
+        Operations.move(-(VM2.getRegOffset("A") + 1 | 0) | 0),
+        Operations.move(VM2.getRegOffset("B") + 1 | 0),
+        "+".repeat(10),
+        Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
+        VM2.cmp("B")
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("Flags")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("Flags") + 1 | 0]).toBe(1);
+    });
+    Buntest.test("cmp less: A=5, B=10 → EQ=0, GT=0", () => {
+      let bfCode = [
+        Operations.move(VM2.getRegOffset("A") + 1 | 0),
+        "+".repeat(5),
+        Operations.move(-(VM2.getRegOffset("A") + 1 | 0) | 0),
+        Operations.move(VM2.getRegOffset("B") + 1 | 0),
+        "+".repeat(10),
+        Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
+        VM2.cmp("B")
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("Flags")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("Flags") + 1 | 0]).toBe(0);
+    });
+    Buntest.test("cmp zeros: A=0, B=0 → EQ=1, GT=0", () => {
+      let bfCode = [VM2.cmp("B")].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("Flags")]).toBe(1);
+      Buntest.expect(mem[VM2.getRegOffset("Flags") + 1 | 0]).toBe(0);
+    });
+    Buntest.test("cmp A > 0 with B = 0: A=5, B=0 → EQ=0, GT=1", () => {
+      let bfCode = [
+        Operations.move(VM2.getRegOffset("A") + 1 | 0),
+        "+".repeat(5),
+        Operations.move(-(VM2.getRegOffset("A") + 1 | 0) | 0),
+        VM2.cmp("B")
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("Flags")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("Flags") + 1 | 0]).toBe(1);
+    });
+    Buntest.test("cmp A = 0 with B > 0: A=0, B=5 → EQ=0, GT=0", () => {
+      let bfCode = [
+        Operations.move(VM2.getRegOffset("B") + 1 | 0),
+        "+".repeat(5),
+        Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
+        VM2.cmp("B")
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("Flags")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("Flags") + 1 | 0]).toBe(0);
+    });
+    Buntest.test("cmp with high byte equal: A=(1,5), B=(1,5) → EQ=1, GT=0", () => {
+      let bfCode = [
+        Operations.move(VM2.getRegOffset("A")),
+        "+",
+        Operations.move(1),
+        "+".repeat(5),
+        Operations.move(-(VM2.getRegOffset("A") + 1 | 0) | 0),
+        Operations.move(VM2.getRegOffset("B")),
+        "+",
+        Operations.move(1),
+        "+".repeat(5),
+        Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
+        VM2.cmp("B")
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("Flags")]).toBe(1);
+      Buntest.expect(mem[VM2.getRegOffset("Flags") + 1 | 0]).toBe(0);
+    });
+    Buntest.test("cmp with high byte greater: A=(2,0), B=(1,255) → EQ=0, GT=1", () => {
+      let bfCode = [
+        Operations.move(VM2.getRegOffset("A")),
+        "+".repeat(2),
+        Operations.move(-VM2.getRegOffset("A") | 0),
+        Operations.move(VM2.getRegOffset("B")),
+        "+",
+        Operations.move(1),
+        "+".repeat(255),
+        Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
+        VM2.cmp("B")
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("Flags")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("Flags") + 1 | 0]).toBe(1);
+    });
+    Buntest.test("cmp A with itself: A=42, cmp(A) → EQ=1, GT=0", () => {
+      let bfCode = [
+        Operations.move(VM2.getRegOffset("A") + 1 | 0),
+        "+".repeat(42),
+        Operations.move(-(VM2.getRegOffset("A") + 1 | 0) | 0),
+        VM2.cmp("A")
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("Flags")]).toBe(1);
+      Buntest.expect(mem[VM2.getRegOffset("Flags") + 1 | 0]).toBe(0);
+    });
+    Buntest.test("cmp using C: A=20, C=15 → EQ=0, GT=1", () => {
+      let bfCode = [
+        Operations.move(VM2.getRegOffset("A") + 1 | 0),
+        "+".repeat(20),
+        Operations.move(-(VM2.getRegOffset("A") + 1 | 0) | 0),
+        Operations.move(VM2.getRegOffset("C") + 1 | 0),
+        "+".repeat(15),
+        Operations.move(-(VM2.getRegOffset("C") + 1 | 0) | 0),
+        VM2.cmp("C")
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("Flags")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("Flags") + 1 | 0]).toBe(1);
+    });
+    Buntest.test("cmp does not overwrite T7: T7=99, A=5, B=3, cmp(B) → T7 still 99", () => {
+      let bfCode = [
+        Operations.move(VM2.getRegOffset("T7") + 1 | 0),
+        "+".repeat(99),
+        Operations.move(-(VM2.getRegOffset("T7") + 1 | 0) | 0),
+        Operations.move(VM2.getRegOffset("A") + 1 | 0),
+        "+".repeat(5),
+        Operations.move(-(VM2.getRegOffset("A") + 1 | 0) | 0),
+        Operations.move(VM2.getRegOffset("B") + 1 | 0),
+        "+".repeat(3),
+        Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
+        VM2.cmp("B")
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("Flags")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("Flags") + 1 | 0]).toBe(1);
+      Buntest.expect(mem[VM2.getRegOffset("T7")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("T7") + 1 | 0]).toBe(99);
+    });
+    Buntest.test("cmp clears previous Flags: Flags=(1,1), A=5, B=10 → EQ=0, GT=0", () => {
+      let bfCode = [
+        Operations.move(VM2.getRegOffset("Flags")),
+        "+",
+        Operations.move(1),
+        "+",
+        Operations.move(-(VM2.getRegOffset("Flags") + 1 | 0) | 0),
+        Operations.move(VM2.getRegOffset("A") + 1 | 0),
+        "+".repeat(5),
+        Operations.move(-(VM2.getRegOffset("A") + 1 | 0) | 0),
+        Operations.move(VM2.getRegOffset("B") + 1 | 0),
+        "+".repeat(10),
+        Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
+        VM2.cmp("B")
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("Flags")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("Flags") + 1 | 0]).toBe(0);
+    });
+  });
+  Buntest.describe("jmp", () => {
+    Buntest.test("jmp small value: jmp(42) → IP=42", () => {
+      let bfCode = [VM2.jmp(42)].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(42);
+    });
+    Buntest.test("jmp zero: jmp(0) → IP=0", () => {
+      let bfCode = [
+        Operations.move(VM2.getRegOffset("IP") + 1 | 0),
+        "+".repeat(99),
+        Operations.move(-(VM2.getRegOffset("IP") + 1 | 0) | 0),
+        VM2.jmp(0)
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(0);
+    });
+    Buntest.test("jmp max byte: jmp(255) → IP=255", () => {
+      let bfCode = [VM2.jmp(255)].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(255);
+    });
+    Buntest.test("jmp with overflow into high byte: jmp(256) → IP=(1,0)", () => {
+      let bfCode = [VM2.jmp(256)].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(1);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(0);
+    });
+    Buntest.test("jmp larger value: jmp(300) → IP=(1,44)", () => {
+      let bfCode = [VM2.jmp(300)].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(1);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(44);
+    });
+    Buntest.test("jmp 16-bit value: jmp(1000) → IP=(3,232)", () => {
+      let bfCode = [VM2.jmp(1000)].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(3);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(232);
+    });
+    Buntest.test("jmp max 16-bit: jmp(65535) → IP=(255,255)", () => {
+      let bfCode = [VM2.jmp(65535)].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(255);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(255);
+    });
+    Buntest.test("jmp clears previous value: IP=99, jmp(5) → IP=5", () => {
+      let bfCode = [
+        Operations.move(VM2.getRegOffset("IP") + 1 | 0),
+        "+".repeat(99),
+        Operations.move(-(VM2.getRegOffset("IP") + 1 | 0) | 0),
+        VM2.jmp(5)
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(5);
+    });
+    Buntest.test("jmp negative underflows: jmp(-1) → IP=(255,255)", () => {
+      let bfCode = [VM2.jmp(-1)].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(255);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(255);
+    });
+    Buntest.test("jmp negative larger: jmp(-10) → IP=(255,246)", () => {
+      let bfCode = [VM2.jmp(-10)].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(255);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(246);
+    });
+  });
+  Buntest.describe("jeq", () => {
+    Buntest.test("jeq jumps when equal: A=10, B=10, cmp(B), jeq(42) → IP=42", () => {
+      let bfCode = [
+        VM2.ldi(10),
+        VM2.sto("B"),
+        VM2.ldi(10),
+        VM2.cmp("B"),
+        VM2.jeq(42)
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(42);
+    });
+    Buntest.test("jeq does not jump when greater: A=15, B=10, cmp(B), jeq(42) → IP=0", () => {
+      let bfCode = [
+        VM2.ldi(10),
+        VM2.sto("B"),
+        VM2.ldi(15),
+        VM2.cmp("B"),
+        VM2.jeq(42)
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(0);
+    });
+    Buntest.test("jeq does not jump when less: A=5, B=10, cmp(B), jeq(42) → IP=0", () => {
+      let bfCode = [
+        VM2.ldi(10),
+        VM2.sto("B"),
+        VM2.ldi(5),
+        VM2.cmp("B"),
+        VM2.jeq(42)
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(0);
+    });
+    Buntest.test("jeq with zeros: A=0, B=0, cmp(B), jeq(100) → IP=100", () => {
+      let bfCode = [
+        VM2.cmp("B"),
+        VM2.jeq(100)
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(100);
+    });
+    Buntest.test("jeq with 16-bit target: A=5, B=5, cmp(B), jeq(1000) → IP=(3,232)", () => {
+      let bfCode = [
+        VM2.ldi(5),
+        VM2.sto("B"),
+        VM2.ldi(5),
+        VM2.cmp("B"),
+        VM2.jeq(1000)
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(3);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(232);
+    });
+    Buntest.test("jeq preserves IP when not jumping: IP=50, A=1, B=2, cmp(B), jeq(100) → IP=50", () => {
+      let bfCode = [
+        VM2.jmp(50),
+        VM2.ldi(2),
+        VM2.sto("B"),
+        VM2.ldi(1),
+        VM2.cmp("B"),
+        VM2.jeq(100)
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(50);
+    });
+    Buntest.test("jeq with high byte equal: A=(1,5), B=(1,5), cmp(B), jeq(77) → IP=77", () => {
+      let bfCode = [
+        VM2.ldi(261),
+        VM2.sto("B"),
+        VM2.ldi(261),
+        VM2.cmp("B"),
+        VM2.jeq(77)
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(77);
+    });
+    Buntest.test("jeq does not modify flags: A=10, B=10, cmp(B), jeq(42) → EQ still 1", () => {
+      let bfCode = [
+        VM2.ldi(10),
+        VM2.sto("B"),
+        VM2.ldi(10),
+        VM2.cmp("B"),
+        VM2.jeq(42)
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("Flags")]).toBe(1);
+      Buntest.expect(mem[VM2.getRegOffset("Flags") + 1 | 0]).toBe(0);
+    });
+  });
+  Buntest.describe("jne", () => {
+    Buntest.test("jne does not jump when equal: A=10, B=10, cmp(B), jne(42) → IP=0", () => {
+      let bfCode = [
+        VM2.ldi(10),
+        VM2.sto("B"),
+        VM2.ldi(10),
+        VM2.cmp("B"),
+        VM2.jne(42)
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(0);
+    });
+    Buntest.test("jne jumps when greater: A=15, B=10, cmp(B), jne(42) → IP=42", () => {
+      let bfCode = [
+        VM2.ldi(10),
+        VM2.sto("B"),
+        VM2.ldi(15),
+        VM2.cmp("B"),
+        VM2.jne(42)
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(42);
+    });
+    Buntest.test("jne jumps when less: A=5, B=10, cmp(B), jne(42) → IP=42", () => {
+      let bfCode = [
+        VM2.ldi(10),
+        VM2.sto("B"),
+        VM2.ldi(5),
+        VM2.cmp("B"),
+        VM2.jne(42)
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(42);
+    });
+    Buntest.test("jne does not jump with zeros: A=0, B=0, cmp(B), jne(100) → IP=0", () => {
+      let bfCode = [
+        VM2.cmp("B"),
+        VM2.jne(100)
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(0);
+    });
+    Buntest.test("jne with 16-bit target: A=5, B=10, cmp(B), jne(1000) → IP=(3,232)", () => {
+      let bfCode = [
+        VM2.ldi(10),
+        VM2.sto("B"),
+        VM2.ldi(5),
+        VM2.cmp("B"),
+        VM2.jne(1000)
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(3);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(232);
+    });
+    Buntest.test("jne preserves IP when not jumping: IP=50, A=10, B=10, cmp(B), jne(100) → IP=50", () => {
+      let bfCode = [
+        VM2.jmp(50),
+        VM2.ldi(10),
+        VM2.sto("B"),
+        VM2.ldi(10),
+        VM2.cmp("B"),
+        VM2.jne(100)
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(50);
+    });
+    Buntest.test("jne with high byte different: A=(1,5), B=(1,6), cmp(B), jne(77) → IP=77", () => {
+      let bfCode = [
+        VM2.ldi(262),
+        VM2.sto("B"),
+        VM2.ldi(261),
+        VM2.cmp("B"),
+        VM2.jne(77)
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(77);
+    });
+    Buntest.test("jne does not modify flags: A=5, B=10, cmp(B), jne(42) → EQ still 0, GT still 0", () => {
+      let bfCode = [
+        VM2.ldi(10),
+        VM2.sto("B"),
+        VM2.ldi(5),
+        VM2.cmp("B"),
+        VM2.jne(42)
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("Flags")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("Flags") + 1 | 0]).toBe(0);
+    });
+  });
+  Buntest.describe("jgt", () => {
+    Buntest.test("jgt jumps when greater: A=15, B=10, cmp(B), jgt(42) → IP=42", () => {
+      let bfCode = [
+        VM2.ldi(10),
+        VM2.sto("B"),
+        VM2.ldi(15),
+        VM2.cmp("B"),
+        VM2.jgt(42)
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(42);
+    });
+    Buntest.test("jgt does not jump when equal: A=10, B=10, cmp(B), jgt(42) → IP=0", () => {
+      let bfCode = [
+        VM2.ldi(10),
+        VM2.sto("B"),
+        VM2.ldi(10),
+        VM2.cmp("B"),
+        VM2.jgt(42)
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(0);
+    });
+    Buntest.test("jgt does not jump when less: A=5, B=10, cmp(B), jgt(42) → IP=0", () => {
+      let bfCode = [
+        VM2.ldi(10),
+        VM2.sto("B"),
+        VM2.ldi(5),
+        VM2.cmp("B"),
+        VM2.jgt(42)
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(0);
+    });
+    Buntest.test("jgt does not jump with zeros: A=0, B=0, cmp(B), jgt(100) → IP=0", () => {
+      let bfCode = [
+        VM2.cmp("B"),
+        VM2.jgt(100)
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(0);
+    });
+    Buntest.test("jgt jumps when A > 0 and B = 0: A=5, B=0, cmp(B), jgt(100) → IP=100", () => {
+      let bfCode = [
+        VM2.ldi(5),
+        VM2.cmp("B"),
+        VM2.jgt(100)
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(100);
+    });
+    Buntest.test("jgt with 16-bit target: A=20, B=10, cmp(B), jgt(1000) → IP=(3,232)", () => {
+      let bfCode = [
+        VM2.ldi(10),
+        VM2.sto("B"),
+        VM2.ldi(20),
+        VM2.cmp("B"),
+        VM2.jgt(1000)
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(3);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(232);
+    });
+    Buntest.test("jgt preserves IP when not jumping: IP=50, A=5, B=10, cmp(B), jgt(100) → IP=50", () => {
+      let bfCode = [
+        VM2.jmp(50),
+        VM2.ldi(10),
+        VM2.sto("B"),
+        VM2.ldi(5),
+        VM2.cmp("B"),
+        VM2.jgt(100)
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(50);
+    });
+    Buntest.test("jgt with high byte greater: A=(2,0), B=(1,255), cmp(B), jgt(77) → IP=77", () => {
+      let bfCode = [
+        VM2.ldi(511),
+        VM2.sto("B"),
+        VM2.ldi(512),
+        VM2.cmp("B"),
+        VM2.jgt(77)
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(77);
+    });
+    Buntest.test("jgt does not modify flags: A=15, B=10, cmp(B), jgt(42) → GT still 1", () => {
+      let bfCode = [
+        VM2.ldi(10),
+        VM2.sto("B"),
+        VM2.ldi(15),
+        VM2.cmp("B"),
+        VM2.jgt(42)
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("Flags")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("Flags") + 1 | 0]).toBe(1);
+    });
+  });
+  Buntest.describe("jle", () => {
+    Buntest.test("jle jumps when less: A=5, B=10, cmp(B), jle(42) → IP=42", () => {
+      let bfCode = [
+        VM2.ldi(10),
+        VM2.sto("B"),
+        VM2.ldi(5),
+        VM2.cmp("B"),
+        VM2.jle(42)
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(42);
+    });
+    Buntest.test("jle jumps when equal: A=10, B=10, cmp(B), jle(42) → IP=42", () => {
+      let bfCode = [
+        VM2.ldi(10),
+        VM2.sto("B"),
+        VM2.ldi(10),
+        VM2.cmp("B"),
+        VM2.jle(42)
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(42);
+    });
+    Buntest.test("jle does not jump when greater: A=15, B=10, cmp(B), jle(42) → IP=0", () => {
+      let bfCode = [
+        VM2.ldi(10),
+        VM2.sto("B"),
+        VM2.ldi(15),
+        VM2.cmp("B"),
+        VM2.jle(42)
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(0);
+    });
+    Buntest.test("jle jumps with zeros: A=0, B=0, cmp(B), jle(100) → IP=100", () => {
+      let bfCode = [
+        VM2.cmp("B"),
+        VM2.jle(100)
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(100);
+    });
+    Buntest.test("jle with 16-bit target: A=5, B=10, cmp(B), jle(1000) → IP=(3,232)", () => {
+      let bfCode = [
+        VM2.ldi(10),
+        VM2.sto("B"),
+        VM2.ldi(5),
+        VM2.cmp("B"),
+        VM2.jle(1000)
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(3);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(232);
+    });
+    Buntest.test("jle does not modify flags: A=5, B=10, cmp(B), jle(42) → flags preserved", () => {
+      let bfCode = [
+        VM2.ldi(10),
+        VM2.sto("B"),
+        VM2.ldi(5),
+        VM2.cmp("B"),
+        VM2.jle(42)
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("Flags")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("Flags") + 1 | 0]).toBe(0);
+    });
+  });
+  Buntest.describe("jge", () => {
+    Buntest.test("jge jumps when greater: A=15, B=10, cmp(B), jge(42) → IP=42", () => {
+      let bfCode = [
+        VM2.ldi(10),
+        VM2.sto("B"),
+        VM2.ldi(15),
+        VM2.cmp("B"),
+        VM2.jge(42)
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(42);
+    });
+    Buntest.test("jge jumps when equal: A=10, B=10, cmp(B), jge(42) → IP=42", () => {
+      let bfCode = [
+        VM2.ldi(10),
+        VM2.sto("B"),
+        VM2.ldi(10),
+        VM2.cmp("B"),
+        VM2.jge(42)
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(42);
+    });
+    Buntest.test("jge does not jump when less: A=5, B=10, cmp(B), jge(42) → IP=0", () => {
+      let bfCode = [
+        VM2.ldi(10),
+        VM2.sto("B"),
+        VM2.ldi(5),
+        VM2.cmp("B"),
+        VM2.jge(42)
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(0);
+    });
+    Buntest.test("jge jumps with zeros: A=0, B=0, cmp(B), jge(100) → IP=100", () => {
+      let bfCode = [
+        VM2.cmp("B"),
+        VM2.jge(100)
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(100);
+    });
+    Buntest.test("jge with 16-bit target: A=20, B=10, cmp(B), jge(1000) → IP=(3,232)", () => {
+      let bfCode = [
+        VM2.ldi(10),
+        VM2.sto("B"),
+        VM2.ldi(20),
+        VM2.cmp("B"),
+        VM2.jge(1000)
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(3);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(232);
+    });
+    Buntest.test("jge does not modify flags: A=15, B=10, cmp(B), jge(42) → flags preserved", () => {
+      let bfCode = [
+        VM2.ldi(10),
+        VM2.sto("B"),
+        VM2.ldi(15),
+        VM2.cmp("B"),
+        VM2.jge(42)
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("Flags")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("Flags") + 1 | 0]).toBe(1);
+    });
+  });
+  Buntest.describe("jlt", () => {
+    Buntest.test("jlt jumps when less: A=5, B=10, cmp(B), jlt(42) → IP=42", () => {
+      let bfCode = [
+        VM2.ldi(10),
+        VM2.sto("B"),
+        VM2.ldi(5),
+        VM2.cmp("B"),
+        VM2.jlt(42)
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(42);
+    });
+    Buntest.test("jlt does not jump when equal: A=10, B=10, cmp(B), jlt(42) → IP=0", () => {
+      let bfCode = [
+        VM2.ldi(10),
+        VM2.sto("B"),
+        VM2.ldi(10),
+        VM2.cmp("B"),
+        VM2.jlt(42)
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(0);
+    });
+    Buntest.test("jlt does not jump when greater: A=15, B=10, cmp(B), jlt(42) → IP=0", () => {
+      let bfCode = [
+        VM2.ldi(10),
+        VM2.sto("B"),
+        VM2.ldi(15),
+        VM2.cmp("B"),
+        VM2.jlt(42)
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(0);
+    });
+    Buntest.test("jlt does not jump with zeros: A=0, B=0, cmp(B), jlt(100) → IP=0", () => {
+      let bfCode = [
+        VM2.cmp("B"),
+        VM2.jlt(100)
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(0);
+    });
+    Buntest.test("jlt jumps when A = 0 and B > 0: A=0, B=5, cmp(B), jlt(100) → IP=100", () => {
+      let bfCode = [
+        VM2.ldi(5),
+        VM2.sto("B"),
+        VM2.ldi(0),
+        VM2.cmp("B"),
+        VM2.jlt(100)
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(100);
+    });
+    Buntest.test("jlt with 16-bit target: A=5, B=10, cmp(B), jlt(1000) → IP=(3,232)", () => {
+      let bfCode = [
+        VM2.ldi(10),
+        VM2.sto("B"),
+        VM2.ldi(5),
+        VM2.cmp("B"),
+        VM2.jlt(1000)
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(3);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(232);
+    });
+    Buntest.test("jlt does not modify flags: A=5, B=10, cmp(B), jlt(42) → flags preserved", () => {
+      let bfCode = [
+        VM2.ldi(10),
+        VM2.sto("B"),
+        VM2.ldi(5),
+        VM2.cmp("B"),
+        VM2.jlt(42)
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("Flags")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("Flags") + 1 | 0]).toBe(0);
+    });
+  });
+  Buntest.describe("jmpr", () => {
+    Buntest.test("jmpr B to IP: B=42 → IP=42, B=42", () => {
+      let bfCode = [
+        Operations.move(VM2.getRegOffset("B") + 1 | 0),
+        "+".repeat(42),
+        Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
+        VM2.jmpr("B")
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(42);
+      Buntest.expect(mem[VM2.getRegOffset("B")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("B") + 1 | 0]).toBe(42);
+    });
+    Buntest.test("jmpr C to IP: C=100 → IP=100, C=100", () => {
+      let bfCode = [
+        Operations.move(VM2.getRegOffset("C") + 1 | 0),
+        "+".repeat(100),
+        Operations.move(-(VM2.getRegOffset("C") + 1 | 0) | 0),
+        VM2.jmpr("C")
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(100);
+      Buntest.expect(mem[VM2.getRegOffset("C")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("C") + 1 | 0]).toBe(100);
+    });
+    Buntest.test("jmpr clears IP before copy: IP=99, B=5 → IP=5", () => {
+      let bfCode = [
+        Operations.move(VM2.getRegOffset("IP") + 1 | 0),
+        "+".repeat(99),
+        Operations.move(-(VM2.getRegOffset("IP") + 1 | 0) | 0),
+        Operations.move(VM2.getRegOffset("B") + 1 | 0),
+        "+".repeat(5),
+        Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
+        VM2.jmpr("B")
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(5);
+    });
+    Buntest.test("jmpr with high byte: B=(1,5) → IP=(1,5)", () => {
+      let bfCode = [
+        Operations.move(VM2.getRegOffset("B")),
+        "+",
+        Operations.move(1),
+        "+".repeat(5),
+        Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
+        VM2.jmpr("B")
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(1);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(5);
+      Buntest.expect(mem[VM2.getRegOffset("B")]).toBe(1);
+      Buntest.expect(mem[VM2.getRegOffset("B") + 1 | 0]).toBe(5);
+    });
+    Buntest.test("jmpr zero value: B=0 → IP=0", () => {
+      let bfCode = [
+        Operations.move(VM2.getRegOffset("IP") + 1 | 0),
+        "+".repeat(25),
+        Operations.move(-(VM2.getRegOffset("IP") + 1 | 0) | 0),
+        VM2.jmpr("B")
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(0);
+    });
+    Buntest.test("jmpr max value: B=255 → IP=255", () => {
+      let bfCode = [
+        Operations.move(VM2.getRegOffset("B") + 1 | 0),
+        "+".repeat(255),
+        Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
+        VM2.jmpr("B")
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(255);
+      Buntest.expect(mem[VM2.getRegOffset("B") + 1 | 0]).toBe(255);
+    });
+    Buntest.test("jmpr D to IP: D=200 → IP=200", () => {
+      let bfCode = [
+        Operations.move(VM2.getRegOffset("D") + 1 | 0),
+        "+".repeat(200),
+        Operations.move(-(VM2.getRegOffset("D") + 1 | 0) | 0),
+        VM2.jmpr("D")
+      ].join("");
+      let output = MicroInterpreter.run(bfCode);
+      Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
+      let mem = Stdlib_Result.getOr(output, []);
+      Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
+      Buntest.expect(mem[VM2.getRegOffset("IP") + 1 | 0]).toBe(200);
+      Buntest.expect(mem[VM2.getRegOffset("D") + 1 | 0]).toBe(200);
+    });
+  });
 });
 
 /*  Not a pure module */

@@ -30,31 +30,56 @@ function mod(n, m) {
   return Primitive_int.mod_(Primitive_int.mod_(n, m) + m | 0, m);
 }
 
-let memdump = (function memdump(mem, index) {
-    let output = '';
-
-    let green = (str) => "\x1b[32m"+str+"\x1b[0m";
-
-    console.log("Pointer at index: "+index);
-    for (let i = 0; i < mem.length; i++) {
-      if (i % 16 === 0) {
-        output += '\n';
-      }
-      if (i === index) {
-        let str = "["+(mem[i] ?? 0)+"]"
-        if (i % 4 === 0) {str = "|"+str}
-        let val = i < 32 ? green(str) : str;
-        output += val;
-      } else {
-        let str = " "+(mem[i] ?? 0)+" ";
-        if (i % 4 === 0) {str = "|"+str}
-        let val = i < 32 ? green(str) : str;
-        output += val;
-      }
+function memdump(mem, dp) {
+  let registerName = [
+    "IO",
+    "A ",
+    "B ",
+    "C ",
+    "D ",
+    "E ",
+    "IP",
+    "FP",
+    "SP",
+    "T0",
+    "T1",
+    "T2",
+    "T3",
+    "T4",
+    "T5",
+    "T6",
+    "FL",
+    "T7"
+  ];
+  let red = str => `\x1b[31m` + str + `\x1b[0m`;
+  let registers = mem.slice(undefined, 72).map((e, i) => {
+    if (mod(i, 4) !== 0) {
+      return "";
     }
-    console.log(output);
-    prompt('')
-  });
+    let regName = registerName[i / 4 | 0];
+    let next = mem[i + 1 | 0];
+    let val = next + (e << 8) | 0;
+    return (
+      mod(i, 32) === 0 ? "\n" : ""
+    ) + regName + `: ` + val.toString() + ` | `;
+  }).join("");
+  let ram = mem.map((e, i) => {
+    let val = i === dp ? red(e.toString()) : e.toString();
+    if (mod(i, 4) === 0) {
+      return (
+        mod(i, 32) === 0 ? "\n" : ""
+      ) + `| ` + val + ` `;
+    } else {
+      return val + ` `;
+    }
+  }).join("");
+  let str = `
+` + registers + `
+` + ram + `
+`;
+  console.log(str);
+  prompt("");
+}
 
 function exec(_s, _ast) {
   while (true) {

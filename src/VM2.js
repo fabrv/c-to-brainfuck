@@ -54,6 +54,9 @@ function getRegOffset(reg) {
       tmp = 14;
       break;
     case "T7" :
+      tmp = 16;
+      break;
+    case "Flags" :
       tmp = 15;
       break;
   }
@@ -287,6 +290,33 @@ let Patterns = {
   fromMem: fromMem
 };
 
+function getHighLow(value) {
+  let mod = (n, m) => Primitive_int.mod_(Primitive_int.mod_(n, m) + m | 0, m);
+  let hex = mod(value, 65536).toString(16).padStart(4, "0").slice(-4);
+  let high = Stdlib_Option.getOr(Stdlib_Int.fromString(hex.substring(0, 2), 16), 0);
+  let low = Stdlib_Option.getOr(Stdlib_Int.fromString(hex.substring(2), 16), 0);
+  return [
+    high,
+    low
+  ];
+}
+
+function regInc(reg) {
+  return [
+    Operations.move(getRegOffset(reg)),
+    wordInc(2),
+    Operations.move(-getRegOffset(reg) | 0)
+  ].join("");
+}
+
+function regDec(reg) {
+  return [
+    Operations.move(getRegOffset(reg)),
+    wordDec(2),
+    Operations.move(-getRegOffset(reg) | 0)
+  ].join("");
+}
+
 function add(reg) {
   let toT0 = getRegOffset("T0") - getRegOffset(reg) | 0;
   return [
@@ -402,13 +432,17 @@ function mul(reg) {
 
 function copyRegs(regA, regB) {
   let distance = getRegOffset(regB) - getRegOffset(regA) | 0;
-  return [
-    Operations.move(getRegOffset(regA)),
-    copy(2, distance),
-    ">",
-    copy(1, distance),
-    Operations.move(-(getRegOffset(regA) + 1 | 0) | 0)
-  ].join("");
+  if (regA === regB) {
+    return "";
+  } else {
+    return [
+      Operations.move(getRegOffset(regA)),
+      copy(2, distance),
+      ">",
+      copy(1, distance),
+      Operations.move(-(getRegOffset(regA) + 1 | 0) | 0)
+    ].join("");
+  }
 }
 
 function div(reg) {
@@ -688,33 +722,42 @@ function xor_(reg) {
 
 function push(reg) {
   return [
-    Operations.move(getRegOffset(reg)),
-    copy(2, 10),
-    Operations.move(1),
-    copy(6, 10),
-    Operations.move(-1),
+    copyRegs(reg, "T0"),
+    Operations.move(getRegOffset("T0")),
+    wordIf(2, 6, [
+      Operations.move(10),
+      "+",
+      Operations.move(-10)
+    ], []),
+    Operations.move(10),
     Operations.loop([
-      Operations.move(-getRegOffset(reg) | 0),
-      memOperation("SP", ["+"]),
-      Operations.move(getRegOffset(reg)),
-      "-"
+      Operations.clearCell,
+      Operations.move(-(getRegOffset("T0") + 10 | 0) | 0),
+      memOperation("SP", [wordInc(2)]),
+      Operations.move(getRegOffset("T0")),
+      wordDec(2),
+      wordIf(2, 6, [
+        Operations.move(10),
+        "+",
+        Operations.move(-10)
+      ], []),
+      Operations.move(10)
     ]),
-    Operations.move(1),
-    Operations.loop([
-      Operations.move(-(getRegOffset(reg) + 1 | 0) | 0),
-      memOperation("SP", [">+<"]),
-      Operations.move(getRegOffset(reg) + 1 | 0),
-      "-"
+    Operations.move(-(getRegOffset("T0") + 10 | 0) | 0),
+    regInc("SP")
+  ].join("");
+}
+
+function pushImmediate(immediate) {
+  let match = getHighLow(immediate);
+  return [
+    memOperation("SP", [
+      Operations.modify(match[0]),
+      ">",
+      Operations.modify(match[1]),
+      "<"
     ]),
-    Operations.move(-(getRegOffset(reg) + 1 | 0) | 0),
-    Operations.move(getRegOffset("SP")),
-    wordInc(2),
-    Operations.move(-getRegOffset("SP") | 0),
-    Operations.move(getRegOffset(reg) + 10 | 0),
-    moveTo(-10),
-    Operations.move(1),
-    moveTo(-10),
-    Operations.move(-(getRegOffset(reg) + 11 | 0) | 0)
+    regInc("SP")
   ].join("");
 }
 
@@ -803,20 +846,20 @@ function ld(reg) {
     ]),
     Operations.move(1),
     Operations.loop([
-      Operations.move(8),
+      Operations.move(12),
       "+",
-      Operations.move(-9),
+      Operations.move(-13),
       fromMem(actualReg),
       ">+<",
       toMem(actualReg),
       ">-"
     ]),
     Operations.move(-1),
-    Operations.move(8),
-    moveTo(-8),
+    Operations.move(12),
+    moveTo(-12),
     Operations.move(1),
-    moveTo(-8),
-    Operations.move(-9),
+    moveTo(-12),
+    Operations.move(-13),
     fromMem(actualReg),
     reg === "A" ? [
         Operations.move(getRegOffset("T6")),
@@ -851,38 +894,100 @@ function st(reg) {
 }
 
 function ldi(immediate) {
-  let mod = (n, m) => Primitive_int.mod_(Primitive_int.mod_(n, m) + m | 0, m);
-  let hex = mod(immediate, 65536).toString(16).padStart(4, "0").slice(-4);
-  let high = Stdlib_Option.getOr(Stdlib_Int.fromString(hex.substring(0, 2), 16), 0);
-  let low = Stdlib_Option.getOr(Stdlib_Int.fromString(hex.substring(2), 16), 0);
+  let match = getHighLow(immediate);
   return [
     "[-]>[-]<",
-    Operations.modify(high),
+    Operations.modify(match[0]),
     ">",
-    Operations.modify(low),
+    Operations.modify(match[1]),
     "<"
   ].join("");
 }
 
-function ldo(reg, offset) {
-  let mod = (n, m) => Primitive_int.mod_(Primitive_int.mod_(n, m) + m | 0, m);
-  let hex = mod(offset, 65536).toString(16).padStart(4, "0").slice(-4);
-  let high = Stdlib_Option.getOr(Stdlib_Int.fromString(hex.substring(0, 2), 16), 0);
-  let low = Stdlib_Option.getOr(Stdlib_Int.fromString(hex.substring(2), 16), 0);
+function addRegs(a, b) {
+  return [
+    copyRegs(b, "T0"),
+    Operations.move(getRegOffset("T0")),
+    wordIf(2, 6, [
+      Operations.move(10),
+      "+",
+      Operations.move(-10)
+    ], []),
+    Operations.move(10),
+    Operations.loop([
+      Operations.clearCell,
+      Operations.move(-(getRegOffset("T0") + 10 | 0) | 0),
+      Operations.move(getRegOffset(a)),
+      wordInc(2),
+      Operations.move(-getRegOffset(a) | 0),
+      Operations.move(getRegOffset("T0")),
+      wordDec(2),
+      wordIf(2, 6, [
+        Operations.move(10),
+        "+",
+        Operations.move(-10)
+      ], []),
+      Operations.move(10)
+    ]),
+    Operations.move(-(getRegOffset("T0") + 10 | 0) | 0)
+  ].join("");
+}
+
+function subRegs(a, b) {
+  return [
+    copyRegs(b, "T0"),
+    Operations.move(getRegOffset("T0")),
+    wordIf(2, 6, [
+      Operations.move(10),
+      "+",
+      Operations.move(-10)
+    ], []),
+    Operations.move(10),
+    Operations.loop([
+      Operations.clearCell,
+      Operations.move(-(getRegOffset("T0") + 10 | 0) | 0),
+      Operations.move(getRegOffset(a)),
+      wordDec(2),
+      Operations.move(-getRegOffset(a) | 0),
+      Operations.move(getRegOffset("T0")),
+      wordDec(2),
+      wordIf(2, 6, [
+        Operations.move(10),
+        "+",
+        Operations.move(-10)
+      ], []),
+      Operations.move(10)
+    ]),
+    Operations.move(-(getRegOffset("T0") + 10 | 0) | 0)
+  ].join("");
+}
+
+function loadAny(reg, immediate) {
+  let match = getHighLow(immediate);
   return [
     Operations.move(getRegOffset(reg)),
-    Operations.modify(high),
-    ">",
-    Operations.modify(low),
-    Operations.move(-(getRegOffset(reg) + 1 | 0) | 0),
-    ld(reg),
-    reg === "A" ? "" : [
-        Operations.move(getRegOffset(reg)),
-        Operations.modify(-high | 0),
-        ">",
-        Operations.modify(-low | 0),
-        Operations.move(-(getRegOffset(reg) + 1 | 0) | 0)
-      ].join("")
+    "[-]>[-]",
+    Operations.modify(match[1]),
+    "<",
+    Operations.modify(match[0]),
+    Operations.move(-getRegOffset(reg) | 0)
+  ].join("");
+}
+
+function ldo(reg, offset) {
+  let match = getHighLow(offset);
+  return [
+    Operations.move(getRegOffset("T1")),
+    "[-]>[-]",
+    Operations.modify(match[1]),
+    "<",
+    Operations.modify(match[0]),
+    Operations.move(-getRegOffset("T1") | 0),
+    addRegs("T1", reg),
+    ld("T1"),
+    Operations.move(getRegOffset("T1")),
+    "[-]>[-]<",
+    Operations.move(-getRegOffset("T1") | 0)
   ].join("");
 }
 
@@ -941,37 +1046,224 @@ function shiftRight(reg) {
   }
 }
 
-let runLoopTest = [`+  RUN LOOP VARIABLE
-    >+< INSTRUCTION POINTER
-    [
-      // IF IP == 1
-      >[>+>+<<-]>>[<<+>>-]
-      <-` + if_(1, [], [
-    ">>",
-    wordDec(2),
-    "<<",
-    "<++#>"
-  ]) + `
-      [-]
-      // IF IP == 2
-      <[>+>+<<-]>>[<<+>>-]
-      <--#` + if_(1, [], [
-    ">>",
-    Operations.move(getRegOffset("B")),
-    "+++",
-    Operations.move(-getRegOffset("B") | 0),
-    "<<",
-    "<+>"
-  ]) + `
-      [-]
-      // IF IP == 3
-      <[>+>+<<-]>>[<<+>>-]
-      <---` + if_(1, [], [
-    "<<-",
-    ">>"
-  ]) + `
-      <<
-    ]#`];
+function cmp(reg) {
+  if (reg === "A") {
+    return [
+      Operations.move(getRegOffset("Flags")),
+      "+",
+      Operations.move(-getRegOffset("Flags") | 0)
+    ].join("");
+  } else {
+    return [
+      Operations.move(getRegOffset("Flags")),
+      "[-]>[-]<",
+      Operations.move(-getRegOffset("Flags") | 0),
+      copyRegs("A", "T5"),
+      copyRegs(reg, "T6"),
+      Operations.move(getRegOffset("T5")),
+      wordIf(2, 6, [
+        Operations.move(8),
+        "+",
+        Operations.move(-8)
+      ], []),
+      Operations.move(4),
+      wordIf(2, 6, [
+        Operations.move(4),
+        "+",
+        Operations.move(-4)
+      ], []),
+      Operations.move(4),
+      "--",
+      if_(2, ["[-]"], ["+"]),
+      Operations.loop([
+        Operations.clearCell,
+        Operations.move(-4),
+        wordDec(2),
+        Operations.move(-4),
+        wordDec(2),
+        wordIf(2, 6, [
+          Operations.move(8),
+          "+",
+          Operations.move(-8)
+        ], []),
+        Operations.move(4),
+        wordIf(2, 6, [
+          Operations.move(4),
+          "+",
+          Operations.move(-4)
+        ], []),
+        Operations.move(4),
+        "--",
+        if_(2, ["[-]"], ["+"])
+      ]),
+      Operations.move(-8),
+      wordIf(2, 6, [
+        Operations.move(9),
+        "+",
+        Operations.move(-9)
+      ], [
+        Operations.move(8),
+        "+",
+        Operations.move(-8)
+      ]),
+      Operations.move(4),
+      wordIf(2, 6, [
+        Operations.move(4),
+        "-",
+        Operations.move(-4)
+      ], []),
+      "[-]>[-]<<<<[-]<[-]",
+      Operations.move(-getRegOffset("T5") | 0)
+    ].join("");
+  }
+}
+
+function jmp(immediate) {
+  let match = getHighLow(immediate);
+  return [
+    Operations.move(getRegOffset("IP")),
+    "[-]>[-]<",
+    Operations.modify(match[0]),
+    ">",
+    Operations.modify(match[1]),
+    Operations.move(-(getRegOffset("IP") + 1 | 0) | 0)
+  ].join("");
+}
+
+function jeq(value) {
+  return [
+    Operations.move(getRegOffset("Flags")),
+    if_(2, [
+      Operations.move(-getRegOffset("Flags") | 0),
+      jmp(value),
+      Operations.move(getRegOffset("Flags"))
+    ], []),
+    Operations.move(-getRegOffset("Flags") | 0)
+  ].join("");
+}
+
+function jne(value) {
+  return [
+    Operations.move(getRegOffset("Flags")),
+    if_(2, [], [
+      Operations.move(-getRegOffset("Flags") | 0),
+      jmp(value),
+      Operations.move(getRegOffset("Flags"))
+    ]),
+    Operations.move(-getRegOffset("Flags") | 0)
+  ].join("");
+}
+
+function jgt(value) {
+  return [
+    Operations.move(getRegOffset("Flags") + 1 | 0),
+    if_(1, [
+      Operations.move(-(getRegOffset("Flags") + 1 | 0) | 0),
+      jmp(value),
+      Operations.move(getRegOffset("Flags") + 1 | 0)
+    ], []),
+    Operations.move(-(getRegOffset("Flags") + 1 | 0) | 0)
+  ].join("");
+}
+
+function jle(value) {
+  return [
+    Operations.move(getRegOffset("Flags") + 1 | 0),
+    if_(1, [], [
+      Operations.move(-(getRegOffset("Flags") + 1 | 0) | 0),
+      jmp(value),
+      Operations.move(getRegOffset("Flags") + 1 | 0)
+    ]),
+    Operations.move(-(getRegOffset("Flags") + 1 | 0) | 0)
+  ].join("");
+}
+
+function jge(value) {
+  return [
+    Operations.move(getRegOffset("Flags")),
+    copy(4, 2),
+    ">",
+    copy(5, 1),
+    ">",
+    if_(4, [
+      Operations.move(-(getRegOffset("Flags") + 2 | 0) | 0),
+      jmp(value),
+      Operations.move(getRegOffset("Flags") + 2 | 0)
+    ], []),
+    Operations.clearCell,
+    Operations.move(-(getRegOffset("Flags") + 2 | 0) | 0)
+  ].join("");
+}
+
+function jlt(value) {
+  return [
+    Operations.move(getRegOffset("Flags")),
+    copy(4, 2),
+    ">",
+    copy(5, 1),
+    ">",
+    if_(4, [], [
+      Operations.move(-(getRegOffset("Flags") + 2 | 0) | 0),
+      jmp(value),
+      Operations.move(getRegOffset("Flags") + 2 | 0)
+    ]),
+    Operations.clearCell,
+    Operations.move(-(getRegOffset("Flags") + 2 | 0) | 0)
+  ].join("");
+}
+
+function jmpr(reg) {
+  return [
+    Operations.move(getRegOffset("IP")),
+    "[-]>[-]<",
+    Operations.move(-getRegOffset("IP") | 0),
+    copyRegs(reg, "IP")
+  ].join("");
+}
+
+function call(immediate) {
+  return [
+    Operations.move(getRegOffset("FP")),
+    "[-]>[-]<",
+    Operations.move(-getRegOffset("FP") | 0),
+    copyRegs("SP", "FP"),
+    push("IP"),
+    jmp(immediate)
+  ].join("");
+}
+
+let ret = pop("IP");
+
+function run(instructions) {
+  let instructionCode = (code, i) => [
+    loadAny("T0", i),
+    Operations.move(getRegOffset("T1")),
+    "[-]>[-]<",
+    Operations.move(-getRegOffset("T1") | 0),
+    copyRegs("IP", "T1"),
+    subRegs("T1", "T0"),
+    Operations.move(getRegOffset("T1")),
+    wordIf(2, 6, [], [
+      Operations.move(-getRegOffset("T1") | 0),
+      code,
+      regInc("IP"),
+      Operations.move(-4),
+      "+",
+      Operations.move(4),
+      Operations.move(getRegOffset("T1"))
+    ]),
+    Operations.move(-getRegOffset("T1") | 0)
+  ].join("");
+  return [
+    "+",
+    Operations.loop([
+      Operations.clearCell,
+      Operations.move(4),
+      instructions.map(instructionCode).join(""),
+      Operations.move(-4)
+    ])
+  ].join("");
+}
 
 let wordSize = 4;
 
@@ -979,6 +1271,9 @@ export {
   wordSize,
   getRegOffset,
   Patterns,
+  getHighLow,
+  regInc,
+  regDec,
   add,
   sub,
   mul,
@@ -989,15 +1284,30 @@ export {
   or_,
   xor_,
   push,
+  pushImmediate,
   pop,
   sto,
   mov,
   ld,
   st,
   ldi,
+  addRegs,
+  subRegs,
+  loadAny,
   ldo,
   shiftLeft,
   shiftRight,
-  runLoopTest,
+  cmp,
+  jmp,
+  jeq,
+  jne,
+  jgt,
+  jle,
+  jge,
+  jlt,
+  jmpr,
+  call,
+  ret,
+  run,
 }
 /* crawler Not a pure module */

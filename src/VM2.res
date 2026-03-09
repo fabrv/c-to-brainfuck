@@ -18,6 +18,7 @@ type reg =
   | T5
   | T6
   | T7
+  | Flags
 
 // type regRef = (reg, half)
 
@@ -38,7 +39,8 @@ let getRegOffset = reg => (switch reg {
   | T4 => 12
   | T5 => 13
   | T6 => 14
-  | T7 => 15
+  | Flags => 15
+  | T7 => 16
 }) * wordSize
 
 module Patterns = {
@@ -223,6 +225,43 @@ module Patterns = {
   ]->Array.join("")
 }
 
+let getHighLow = (value) => {
+  let mod = (n: int, m: int) => ((n % m) + m) % m
+  let hex = mod(value, 65536)
+  ->Int.toString(~radix=16)
+  ->String.padStart(4, "0")
+  ->String.slice(~start=-4)
+
+  
+  let high = hex
+  ->String.substring(~start=0, ~end=2)
+  ->Int.fromString(~radix=16)
+  ->Option.getOr(0)
+
+  let low = hex
+  ->String.substring(~start=2)
+  ->Int.fromString(~radix=16)
+  ->Option.getOr(0)
+
+  (high, low)
+}
+
+let regInc = reg => {
+  [
+    move(reg->getRegOffset),
+    Patterns.wordInc(2),
+    move(-(reg->getRegOffset)),
+  ]->Array.join("")
+}
+
+let regDec = reg => {
+  [
+    move(reg->getRegOffset),
+    Patterns.wordDec(2),
+    move(-(reg->getRegOffset)),
+  ]->Array.join("")
+}
+
 let add = (reg: reg) => {
   let toT0 = T0->getRegOffset - reg->getRegOffset
   [
@@ -346,7 +385,9 @@ let mul = (reg: reg) => {
 
 let copyRegs = (regA: reg, regB: reg) => {
   let distance = regB->getRegOffset - regA->getRegOffset
-  [
+  regA == regB
+  ? ""
+  :[
     move(regA->getRegOffset),
     Patterns.copy(2, distance),
     ">",
@@ -632,31 +673,34 @@ let xor_ = (reg: reg) => {
 
 let push = (reg: reg) => {
   [
-    move(reg->getRegOffset),
-    Patterns.copy(2, 10),
-    move(1),
-    Patterns.copy(6, 10),
-    move(-1),
+    copyRegs(reg, T0),
+    move(T0->getRegOffset),
+    Patterns.wordIf(2, 6, [move(10), "+", move(-10)],[]),
+    move(10),
     loop([
-      move(-(reg->getRegOffset)),
-      Patterns.memOperation(SP, ["+"]),
-      move(reg->getRegOffset),"-",
+      clearCell,
+      move(-(T0->getRegOffset + 10)),
+      Patterns.memOperation(SP, [
+        Patterns.wordInc(2)
+      ]),
+      move(T0->getRegOffset),
+      Patterns.wordDec(2),
+      Patterns.wordIf(2, 6, [move(10), "+", move(-10)],[]),
+      move(10)
     ]),
-    move(1),
-    loop([
-      move(-(reg->getRegOffset + 1)),
-      Patterns.memOperation(SP, [">+<"]),
-      move(reg->getRegOffset + 1),"-",
+    move(-(T0->getRegOffset + 10)),
+    regInc(SP)
+  ]->Array.join("")
+}
+
+let pushImmediate = (immediate: int) => {
+  let (high, low) = getHighLow(immediate)
+
+  [
+    Patterns.memOperation(SP, [
+      modify(high),">",modify(low),"<"
     ]),
-    move(-(reg->getRegOffset + 1)),
-    move(SP->getRegOffset),
-    Patterns.wordInc(2),
-    move(-(SP->getRegOffset)),
-    move(reg->getRegOffset + 10),
-    Patterns.moveTo(-10),
-    move(1),
-    Patterns.moveTo(-10),
-    move(-(reg->getRegOffset + 11)),
+    regInc(SP),
   ]->Array.join("")
 }
 
@@ -737,16 +781,16 @@ let ld = (reg: reg) => {
     ]),
     move(1),
     loop([
-      move(8),"+",move(-9),
+      move(12),"+",move(-13),
       Patterns.fromMem(actualReg),">+<",
       Patterns.toMem(actualReg),">-",
     ]),
     move(-1),
-    move(8),
-    Patterns.moveTo(-8),
+    move(12),
+    Patterns.moveTo(-12),
     move(1),
-    Patterns.moveTo(-8),
-    move(-9),
+    Patterns.moveTo(-12),
+    move(-13),
     Patterns.fromMem(actualReg),
     reg == A ? [
       move(T6->getRegOffset),
@@ -779,23 +823,7 @@ let st = (reg: reg) => {
 }
 
 let ldi = (immediate: int) => {
-  let mod = (n: int, m: int) => ((n % m) + m) % m
-  let hex = mod(immediate, 65536)
-  ->Int.toString(~radix=16)
-  ->String.padStart(4, "0")
-  ->String.slice(~start=-4)
-
-  
-  let high = hex
-  ->String.substring(~start=0, ~end=2)
-  ->Int.fromString(~radix=16)
-  ->Option.getOr(0)
-
-  let low = hex
-  ->String.substring(~start=2)
-  ->Int.fromString(~radix=16)
-  ->Option.getOr(0)
-
+  let (high, low) = getHighLow(immediate)
   [
     "[-]>[-]<",
     modify(high),
@@ -803,36 +831,74 @@ let ldi = (immediate: int) => {
   ]->Array.join("")
 }
 
-let ldo = (reg: reg, offset: int) => {
-  let mod = (n: int, m: int) => ((n % m) + m) % m
-  let hex = mod(offset, 65536)
-  ->Int.toString(~radix=16)
-  ->String.padStart(4, "0")
-  ->String.slice(~start=-4)
+let addRegs = (a: reg, b: reg) => {
+  [
+    copyRegs(b, T0),
+    move(T0->getRegOffset),
+    Patterns.wordIf(2, 6, [move(10), "+", move(-10)], []),
+    move(10),
+    loop([
+      clearCell,
+      move(-(T0->getRegOffset + 10)),
+      move(a->getRegOffset),
+      Patterns.wordInc(2),
+      move(-(a->getRegOffset)),
+      move(T0->getRegOffset),
+      Patterns.wordDec(2),
+      Patterns.wordIf(2, 6, [move(10), "+", move(-10)], []),
+      move(10),
+    ]),
+    move(-(T0->getRegOffset + 10))
+  ]->Array.join("")
+}
 
-  
-  let high = hex
-  ->String.substring(~start=0, ~end=2)
-  ->Int.fromString(~radix=16)
-  ->Option.getOr(0)
+let subRegs = (a: reg, b: reg) => {
+  [
+    copyRegs(b, T0),
+    move(T0->getRegOffset),
+    Patterns.wordIf(2, 6, [move(10), "+", move(-10)], []),
+    move(10),
+    loop([
+      clearCell,
+      move(-(T0->getRegOffset + 10)),
+      move(a->getRegOffset),
+      Patterns.wordDec(2),
+      move(-(a->getRegOffset)),
+      move(T0->getRegOffset),
+      Patterns.wordDec(2),
+      Patterns.wordIf(2, 6, [move(10), "+", move(-10)], []),
+      move(10),
+    ]),
+    move(-(T0->getRegOffset + 10))
+  ]->Array.join("")
+}
 
-  let low = hex
-  ->String.substring(~start=2)
-  ->Int.fromString(~radix=16)
-  ->Option.getOr(0)
+let loadAny = (reg, immediate) => {  
+  let (high, low) = getHighLow(immediate)
 
   [
     move(reg->getRegOffset),
-    modify(high),
-    ">", modify(low),
-    move(-(reg->getRegOffset + 1)),
-    ld(reg),
-    reg == A ? "" : [
-      move(reg->getRegOffset),
-      modify(-high),
-      ">", modify(-low),
-      move(-(reg->getRegOffset + 1)),
-    ]->Array.join("")
+    "[-]>[-]",
+    modify(low),
+    "<", modify(high),
+    move(-(reg->getRegOffset)),
+  ]->Array.join("")
+}
+
+let ldo = (reg: reg, offset: int) => {
+  let (high, low) = getHighLow(offset)
+
+  [
+    move(T1->getRegOffset),
+    "[-]>[-]",
+    modify(low),
+    "<", modify(high),
+    move(-(T1->getRegOffset)),
+    addRegs(T1, reg),
+    ld(T1),
+    move(T1->getRegOffset),
+    "[-]>[-]<",
+    move(-(T1->getRegOffset)),
   ]->Array.join("")
 }
 
@@ -881,35 +947,190 @@ let shiftRight = (reg: reg) => {
   }
 }
 
-let runLoopTest = 
-  [`+  RUN LOOP VARIABLE
-    >+< INSTRUCTION POINTER
+let cmp = (reg: reg) => {
+  switch reg {
+  | A => [
+    move(Flags->getRegOffset),
+    "+",
+    move(-(Flags->getRegOffset)),
+  ]->Array.join("")
+  | _ => [
+    move(Flags->getRegOffset),
+    "[-]>[-]<",
+    move(-(Flags->getRegOffset)),
+    copyRegs(A, T5),
+    copyRegs(reg, T6),
+    move(T5->getRegOffset),
+    Patterns.wordIf(2, 6, [move(8), "+", move(-8)], []),
+    move(4),
+    Patterns.wordIf(2, 6, [move(4), "+", move(-4)], []),
+    move(4),"--",
+    Patterns.if_(2, ["[-]"], ["+",]),
+    loop([
+      clearCell,
+      move(-4),
+      Patterns.wordDec(2),
+      move(-4),
+      Patterns.wordDec(2),
+      Patterns.wordIf(2, 6, [move(8), "+", move(-8)], []),
+      move(4),
+      Patterns.wordIf(2, 6, [move(4), "+", move(-4)], []),
+      move(4),"--",
+      Patterns.if_(2, ["[-]"], ["+",]),
+    ]),
+    move(-8),
+    Patterns.wordIf(2, 6, [move(9), "+", move(-9)], [move(8), "+", move(-8)]),
+    move(4),
+    Patterns.wordIf(2, 6, [move(4), "-", move(-4)], []),
+    "[-]>[-]<<<<[-]<[-]",
+    move(-(T5->getRegOffset)),
+  ]->Array.join("")
+  }
+}
+
+let jmp = (immediate: int) => {
+  let (high, low) = getHighLow(immediate) 
+  [
+    move(IP->getRegOffset),
+    "[-]>[-]<",
+    modify(high),
+    ">", modify(low),
+    move(-(IP->getRegOffset + 1))
+  ]->Array.join("")
+}
+
+let jeq = (value: int) => {
+  [
+    move(Flags->getRegOffset),
+    Patterns.if_(2, [
+      move(-(Flags->getRegOffset)),
+      jmp(value),
+      move(Flags->getRegOffset),
+    ], []),
+    move(-(Flags->getRegOffset)),
+  ]->Array.join("")
+}
+
+let jne = (value: int) => {
+  [
+    move(Flags->getRegOffset),
+    Patterns.if_(2, [], [
+      move(-(Flags->getRegOffset)),
+      jmp(value),
+      move(Flags->getRegOffset),
+    ]),
+    move(-(Flags->getRegOffset)),
+  ]->Array.join("")
+}
+
+let jgt = (value: int) => {
+  [
+    move(Flags->getRegOffset + 1),
+    Patterns.if_(1, [
+      move(-(Flags->getRegOffset + 1)),
+      jmp(value),
+      move(Flags->getRegOffset + 1),
+    ], []),
+    move(-(Flags->getRegOffset + 1)),
+  ]->Array.join("")
+}
+
+let jle = (value: int) => {
+  [
+    move(Flags->getRegOffset + 1),
+    Patterns.if_(1, [], [
+      move(-(Flags->getRegOffset + 1)),
+      jmp(value),
+      move(Flags->getRegOffset + 1),
+    ]),
+    move(-(Flags->getRegOffset + 1)),
+  ]->Array.join("")
+}
+
+let jge = (value: int) => {
+  [
+    move(Flags->getRegOffset),
+    Patterns.copy(4, 2),">",
+    Patterns.copy(5, 1),">",
+    Patterns.if_(4, [
+      move(-(Flags->getRegOffset + 2)),
+      jmp(value),
+      move(Flags->getRegOffset + 2),
+    ], []),
+    clearCell,
+    move(-(Flags->getRegOffset + 2)),
+  ]->Array.join("")
+}
+
+let jlt = (value: int) => {
+  [
+    move(Flags->getRegOffset),
+    Patterns.copy(4, 2),">",
+    Patterns.copy(5, 1),">",
+    Patterns.if_(4, [], [
+      move(-(Flags->getRegOffset + 2)),
+      jmp(value),
+      move(Flags->getRegOffset + 2),
+    ]),
+    clearCell,
+    move(-(Flags->getRegOffset + 2)),
+  ]->Array.join("")
+}
+
+let jmpr = (reg: reg) => {
+  [
+    move(IP->getRegOffset),
+    "[-]>[-]<",
+    move(-(IP->getRegOffset)),
+    copyRegs(reg, IP)
+  ]->Array.join("")
+}
+
+let call = (immediate: int) => {
+  [
+    move(FP->getRegOffset),
+    "[-]>[-]<",
+    move(-(FP->getRegOffset)),
+    copyRegs(SP, FP),
+    push(IP),
+    jmp(immediate),
+  ]->Array.join("")
+}
+
+let ret = pop(IP)
+
+let run = (instructions: array<string>) => {
+  let instructionCode = (code, i) => {
     [
-      // IF IP == 1
-      >[>+>+<<-]>>[<<+>>-]
-      <-${Patterns.if_(1, [], [
-        ">>",
-        Patterns.wordDec(2),
-        "<<",
-        "<++#>",
-      ])}
-      [-]
-      // IF IP == 2
-      <[>+>+<<-]>>[<<+>>-]
-      <--#${Patterns.if_(1, [], [
-        ">>",
-        move(B->getRegOffset),
-        "+++",
-        move(-(B->getRegOffset)),
-        "<<",
-        "<+>"
-      ])}
-      [-]
-      // IF IP == 3
-      <[>+>+<<-]>>[<<+>>-]
-      <---${Patterns.if_(1, [], [
-        "<<-", // SET RUN VAR TO 0 (EOP)
-        ">>"
-      ])}
-      <<
-    ]#`]
+      loadAny(T0, i),
+      move(T1->getRegOffset),
+      "[-]>[-]<",
+      move(-(T1->getRegOffset)),
+      copyRegs(IP, T1),
+      subRegs(T1, T0),
+      move(T1->getRegOffset),
+      Patterns.wordIf(2, 6, [], [
+        move(-(T1->getRegOffset)),
+        // vvv INSTRUCTION CODE vvv
+        code,
+        // ^^^ INSTRUCTION CODE ^^^
+        regInc(IP),
+        move(-4),"+",move(4),
+        move(T1->getRegOffset),
+      ]),
+      move(-(T1->getRegOffset)),
+    ]->Array.join("")
+  }
+
+  [
+    "+",
+    loop([
+      clearCell,
+      move(4),
+
+      instructions->Array.mapWithIndex(instructionCode)->Array.join(""),
+      move(-4),
+    ])
+  ]->Array.join("")
+}
+

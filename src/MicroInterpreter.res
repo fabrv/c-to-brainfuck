@@ -17,33 +17,47 @@ let set = (s: state, v: int) => {
 
 let mod = (n: int, m: int) => ((n % m) + m) % m
 
-let memdump: (array<int>, int) => unit = %raw(`
-  function memdump(mem, index) {
-    let output = '';
+external prompt: (string) => unit = "prompt"
 
-    let green = (str) => "\x1b[32m"+str+"\x1b[0m";
+let memdump = (mem: array<int>, dp: int) => {
+  let registerName = [
+    "IO", "A ", "B ", "C ", "D ", "E ", "IP", "FP", "SP",
+    "T0", "T1", "T2", "T3", "T4", "T5", "T6",
+    "FL", "T7",
+  ]
 
-    console.log("Pointer at index: "+index);
-    for (let i = 0; i < mem.length; i++) {
-      if (i % 16 === 0) {
-        output += '\n';
-      }
-      if (i === index) {
-        let str = "["+(mem[i] ?? 0)+"]"
-        if (i % 4 === 0) {str = "|"+str}
-        let val = i < 32 ? green(str) : str;
-        output += val;
+  let red = (str) => `\x1b[31m${str}\x1b[0m`;
+  // let green = (str) => `\x1b[32m${str}\x1b[0m`;
+  let registers = mem
+    ->Array.slice(~end=(18*4))
+    ->Array.mapWithIndex((e, i) => {
+      if (i->mod(4) == 0) {
+        let regName = registerName->Array.getUnsafe(i / 4)
+        let next = mem->Array.getUnsafe(i+1)
+        let val = next + (e * 256)
+        `${(i->mod(32) == 0) ? "\n" : ""}${regName}: ${val->Int.toString} | `
       } else {
-        let str = " "+(mem[i] ?? 0)+" ";
-        if (i % 4 === 0) {str = "|"+str}
-        let val = i < 32 ? green(str) : str;
-        output += val;
+        ""
       }
-    }
-    console.log(output);
-    prompt('')
-  }
-`)
+    })->Array.join("")
+
+  let ram = mem
+    ->Array.mapWithIndex((e, i) => {
+      let val = i == dp ? red(e->Int.toString) : e->Int.toString
+      if (i->mod(4) == 0) {
+        `${i->mod(32) == 0 ? "\n" : ""}| ${val} `
+      } else {
+        `${val} `
+      }
+    })->Array.join("")
+
+  let str = `
+${registers}
+${ram}
+`
+  Console.log(str)
+  prompt("")
+}
 
 let rec exec = (s: state, ast: list<tree>): state => {
   switch ast {

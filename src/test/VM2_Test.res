@@ -2226,6 +2226,7 @@ describe("VM2", () => {
       expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(0)  // A.H
       expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(99)  // A.L
     })
+
   })
 
   // shiftLeft(reg) shifts A left by the value in reg (A = A << reg)
@@ -2511,6 +2512,1182 @@ describe("VM2", () => {
       expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(4)  // A.L = 16 >> 2
       expect(mem->Array.getUnsafe(B->getRegOffset))->Expect.toBe(0)  // B.H
       expect(mem->Array.getUnsafe(B->getRegOffset + 1))->Expect.toBe(2)  // B.L (preserved)
+    })
+  })
+
+  // cmp(reg) compares A with reg and sets Flags register
+  // Flags.H = EQ (1 if A == reg, 0 otherwise)
+  // Flags.L = GT (1 if A > reg, 0 otherwise)
+  describe("cmp", () => {
+    test("cmp equal: A=10, B=10 → EQ=1, GT=0", () => {
+      let bfCode = [
+        move(A->getRegOffset + 1),
+        String.repeat("+", 10),
+        move(-(A->getRegOffset + 1)),
+        move(B->getRegOffset + 1),
+        String.repeat("+", 10),
+        move(-(B->getRegOffset + 1)),
+        cmp(B),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(Flags->getRegOffset))->Expect.toBe(1)  // EQ = 1
+      expect(mem->Array.getUnsafe(Flags->getRegOffset + 1))->Expect.toBe(0)  // GT = 0
+    })
+
+    test("cmp greater: A=15, B=10 → EQ=0, GT=1", () => {
+      let bfCode = [
+        move(A->getRegOffset + 1),
+        String.repeat("+", 15),
+        move(-(A->getRegOffset + 1)),
+        move(B->getRegOffset + 1),
+        String.repeat("+", 10),
+        move(-(B->getRegOffset + 1)),
+        cmp(B),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(Flags->getRegOffset))->Expect.toBe(0)  // EQ = 0
+      expect(mem->Array.getUnsafe(Flags->getRegOffset + 1))->Expect.toBe(1)  // GT = 1
+    })
+
+    test("cmp less: A=5, B=10 → EQ=0, GT=0", () => {
+      let bfCode = [
+        move(A->getRegOffset + 1),
+        String.repeat("+", 5),
+        move(-(A->getRegOffset + 1)),
+        move(B->getRegOffset + 1),
+        String.repeat("+", 10),
+        move(-(B->getRegOffset + 1)),
+        cmp(B),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(Flags->getRegOffset))->Expect.toBe(0)  // EQ = 0
+      expect(mem->Array.getUnsafe(Flags->getRegOffset + 1))->Expect.toBe(0)  // GT = 0
+    })
+
+    test("cmp zeros: A=0, B=0 → EQ=1, GT=0", () => {
+      let bfCode = [cmp(B)]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(Flags->getRegOffset))->Expect.toBe(1)  // EQ = 1
+      expect(mem->Array.getUnsafe(Flags->getRegOffset + 1))->Expect.toBe(0)  // GT = 0
+    })
+
+    test("cmp A > 0 with B = 0: A=5, B=0 → EQ=0, GT=1", () => {
+      let bfCode = [
+        move(A->getRegOffset + 1),
+        String.repeat("+", 5),
+        move(-(A->getRegOffset + 1)),
+        cmp(B),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(Flags->getRegOffset))->Expect.toBe(0)  // EQ = 0
+      expect(mem->Array.getUnsafe(Flags->getRegOffset + 1))->Expect.toBe(1)  // GT = 1
+    })
+
+    test("cmp A = 0 with B > 0: A=0, B=5 → EQ=0, GT=0", () => {
+      let bfCode = [
+        move(B->getRegOffset + 1),
+        String.repeat("+", 5),
+        move(-(B->getRegOffset + 1)),
+        cmp(B),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(Flags->getRegOffset))->Expect.toBe(0)  // EQ = 0
+      expect(mem->Array.getUnsafe(Flags->getRegOffset + 1))->Expect.toBe(0)  // GT = 0
+    })
+
+    test("cmp with high byte equal: A=(1,5), B=(1,5) → EQ=1, GT=0", () => {
+      let bfCode = [
+        move(A->getRegOffset),
+        "+",
+        move(1),
+        String.repeat("+", 5),
+        move(-(A->getRegOffset + 1)),
+        move(B->getRegOffset),
+        "+",
+        move(1),
+        String.repeat("+", 5),
+        move(-(B->getRegOffset + 1)),
+        cmp(B),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(Flags->getRegOffset))->Expect.toBe(1)  // EQ = 1
+      expect(mem->Array.getUnsafe(Flags->getRegOffset + 1))->Expect.toBe(0)  // GT = 0
+    })
+
+    test("cmp with high byte greater: A=(2,0), B=(1,255) → EQ=0, GT=1", () => {
+      // A = 512, B = 511
+      let bfCode = [
+        move(A->getRegOffset),
+        String.repeat("+", 2),
+        move(-(A->getRegOffset)),
+        move(B->getRegOffset),
+        "+",
+        move(1),
+        String.repeat("+", 255),
+        move(-(B->getRegOffset + 1)),
+        cmp(B),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(Flags->getRegOffset))->Expect.toBe(0)  // EQ = 0
+      expect(mem->Array.getUnsafe(Flags->getRegOffset + 1))->Expect.toBe(1)  // GT = 1
+    })
+
+    test("cmp A with itself: A=42, cmp(A) → EQ=1, GT=0", () => {
+      let bfCode = [
+        move(A->getRegOffset + 1),
+        String.repeat("+", 42),
+        move(-(A->getRegOffset + 1)),
+        cmp(A),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(Flags->getRegOffset))->Expect.toBe(1)  // EQ = 1
+      expect(mem->Array.getUnsafe(Flags->getRegOffset + 1))->Expect.toBe(0)  // GT = 0
+    })
+
+    test("cmp using C: A=20, C=15 → EQ=0, GT=1", () => {
+      let bfCode = [
+        move(A->getRegOffset + 1),
+        String.repeat("+", 20),
+        move(-(A->getRegOffset + 1)),
+        move(C->getRegOffset + 1),
+        String.repeat("+", 15),
+        move(-(C->getRegOffset + 1)),
+        cmp(C),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(Flags->getRegOffset))->Expect.toBe(0)  // EQ = 0
+      expect(mem->Array.getUnsafe(Flags->getRegOffset + 1))->Expect.toBe(1)  // GT = 1
+    })
+
+    test("cmp does not overwrite T7: T7=99, A=5, B=3, cmp(B) → T7 still 99", () => {
+      let bfCode = [
+        // Set T7.L = 99
+        move(T7->getRegOffset + 1),
+        String.repeat("+", 99),
+        move(-(T7->getRegOffset + 1)),
+        // Set A = 5
+        move(A->getRegOffset + 1),
+        String.repeat("+", 5),
+        move(-(A->getRegOffset + 1)),
+        // Set B = 3
+        move(B->getRegOffset + 1),
+        String.repeat("+", 3),
+        move(-(B->getRegOffset + 1)),
+        cmp(B),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      // Verify cmp result
+      expect(mem->Array.getUnsafe(Flags->getRegOffset))->Expect.toBe(0)  // EQ = 0
+      expect(mem->Array.getUnsafe(Flags->getRegOffset + 1))->Expect.toBe(1)  // GT = 1
+      // Verify T7 is preserved
+      expect(mem->Array.getUnsafe(T7->getRegOffset))->Expect.toBe(0)  // T7.H
+      expect(mem->Array.getUnsafe(T7->getRegOffset + 1))->Expect.toBe(99)  // T7.L (preserved)
+    })
+
+    test("cmp clears previous Flags: Flags=(1,1), A=5, B=10 → EQ=0, GT=0", () => {
+      let bfCode = [
+        // Set Flags to (1, 1) first
+        move(Flags->getRegOffset),
+        "+",
+        move(1),
+        "+",
+        move(-(Flags->getRegOffset + 1)),
+        // Set A = 5, B = 10
+        move(A->getRegOffset + 1),
+        String.repeat("+", 5),
+        move(-(A->getRegOffset + 1)),
+        move(B->getRegOffset + 1),
+        String.repeat("+", 10),
+        move(-(B->getRegOffset + 1)),
+        cmp(B),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(Flags->getRegOffset))->Expect.toBe(0)  // EQ = 0
+      expect(mem->Array.getUnsafe(Flags->getRegOffset + 1))->Expect.toBe(0)  // GT = 0
+    })
+  })
+
+  // jmp(immediate) loads an immediate value into IP (IP = immediate)
+  describe("jmp", () => {
+    test("jmp small value: jmp(42) → IP=42", () => {
+      let bfCode = [jmp(42)]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(0)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(42)  // IP.L
+    })
+
+    test("jmp zero: jmp(0) → IP=0", () => {
+      let bfCode = [
+        // First set IP to something
+        move(IP->getRegOffset + 1),
+        String.repeat("+", 99),
+        move(-(IP->getRegOffset + 1)),
+        // Then jump to 0
+        jmp(0),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(0)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(0)  // IP.L
+    })
+
+    test("jmp max byte: jmp(255) → IP=255", () => {
+      let bfCode = [jmp(255)]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(0)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(255)  // IP.L
+    })
+
+    test("jmp with overflow into high byte: jmp(256) → IP=(1,0)", () => {
+      let bfCode = [jmp(256)]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(1)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(0)  // IP.L
+    })
+
+    test("jmp larger value: jmp(300) → IP=(1,44)", () => {
+      // 300 = 256 + 44
+      let bfCode = [jmp(300)]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(1)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(44)  // IP.L
+    })
+
+    test("jmp 16-bit value: jmp(1000) → IP=(3,232)", () => {
+      // 1000 = 3*256 + 232
+      let bfCode = [jmp(1000)]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(3)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(232)  // IP.L
+    })
+
+    test("jmp max 16-bit: jmp(65535) → IP=(255,255)", () => {
+      let bfCode = [jmp(65535)]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(255)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(255)  // IP.L
+    })
+
+    test("jmp clears previous value: IP=99, jmp(5) → IP=5", () => {
+      let bfCode = [
+        move(IP->getRegOffset + 1),
+        String.repeat("+", 99),
+        move(-(IP->getRegOffset + 1)),
+        jmp(5),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(0)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(5)  // IP.L
+    })
+
+    test("jmp negative underflows: jmp(-1) → IP=(255,255)", () => {
+      // -1 mod 65536 = 65535 = (255, 255)
+      let bfCode = [jmp(-1)]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(255)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(255)  // IP.L
+    })
+
+    test("jmp negative larger: jmp(-10) → IP=(255,246)", () => {
+      // -10 mod 65536 = 65526 = 255*256 + 246
+      let bfCode = [jmp(-10)]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(255)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(246)  // IP.L
+    })
+  })
+
+  // jeq(value) jumps to value if EQ flag is set (A == B from previous cmp)
+  describe("jeq", () => {
+    test("jeq jumps when equal: A=10, B=10, cmp(B), jeq(42) → IP=42", () => {
+      let bfCode = [
+        ldi(10),
+        sto(B),
+        ldi(10),
+        cmp(B),
+        jeq(42),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(0)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(42)  // IP.L
+    })
+
+    test("jeq does not jump when greater: A=15, B=10, cmp(B), jeq(42) → IP=0", () => {
+      let bfCode = [
+        ldi(10),
+        sto(B),
+        ldi(15),
+        cmp(B),
+        jeq(42),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(0)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(0)  // IP.L
+    })
+
+    test("jeq does not jump when less: A=5, B=10, cmp(B), jeq(42) → IP=0", () => {
+      let bfCode = [
+        ldi(10),
+        sto(B),
+        ldi(5),
+        cmp(B),
+        jeq(42),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(0)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(0)  // IP.L
+    })
+
+    test("jeq with zeros: A=0, B=0, cmp(B), jeq(100) → IP=100", () => {
+      let bfCode = [
+        cmp(B),  // A and B are both 0
+        jeq(100),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(0)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(100)  // IP.L
+    })
+
+    test("jeq with 16-bit target: A=5, B=5, cmp(B), jeq(1000) → IP=(3,232)", () => {
+      let bfCode = [
+        ldi(5),
+        sto(B),
+        ldi(5),
+        cmp(B),
+        jeq(1000),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(3)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(232)  // IP.L
+    })
+
+    test("jeq preserves IP when not jumping: IP=50, A=1, B=2, cmp(B), jeq(100) → IP=50", () => {
+      let bfCode = [
+        jmp(50),  // Set IP to 50
+        ldi(2),
+        sto(B),
+        ldi(1),
+        cmp(B),
+        jeq(100),  // Should not jump since 1 != 2
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(0)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(50)  // IP.L
+    })
+
+    test("jeq with high byte equal: A=(1,5), B=(1,5), cmp(B), jeq(77) → IP=77", () => {
+      let bfCode = [
+        ldi(261),  // (1, 5)
+        sto(B),
+        ldi(261),
+        cmp(B),
+        jeq(77),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(0)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(77)  // IP.L
+    })
+
+    test("jeq does not modify flags: A=10, B=10, cmp(B), jeq(42) → EQ still 1", () => {
+      let bfCode = [
+        ldi(10),
+        sto(B),
+        ldi(10),
+        cmp(B),
+        jeq(42),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      // Flags should be preserved after jeq
+      expect(mem->Array.getUnsafe(Flags->getRegOffset))->Expect.toBe(1)  // EQ = 1
+      expect(mem->Array.getUnsafe(Flags->getRegOffset + 1))->Expect.toBe(0)  // GT = 0
+    })
+  })
+
+  // jne(value) jumps to value if EQ flag is NOT set (A != B from previous cmp)
+  describe("jne", () => {
+    test("jne does not jump when equal: A=10, B=10, cmp(B), jne(42) → IP=0", () => {
+      let bfCode = [
+        ldi(10),
+        sto(B),
+        ldi(10),
+        cmp(B),
+        jne(42),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(0)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(0)  // IP.L
+    })
+
+    test("jne jumps when greater: A=15, B=10, cmp(B), jne(42) → IP=42", () => {
+      let bfCode = [
+        ldi(10),
+        sto(B),
+        ldi(15),
+        cmp(B),
+        jne(42),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(0)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(42)  // IP.L
+    })
+
+    test("jne jumps when less: A=5, B=10, cmp(B), jne(42) → IP=42", () => {
+      let bfCode = [
+        ldi(10),
+        sto(B),
+        ldi(5),
+        cmp(B),
+        jne(42),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(0)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(42)  // IP.L
+    })
+
+    test("jne does not jump with zeros: A=0, B=0, cmp(B), jne(100) → IP=0", () => {
+      let bfCode = [
+        cmp(B),  // A and B are both 0
+        jne(100),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(0)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(0)  // IP.L
+    })
+
+    test("jne with 16-bit target: A=5, B=10, cmp(B), jne(1000) → IP=(3,232)", () => {
+      let bfCode = [
+        ldi(10),
+        sto(B),
+        ldi(5),
+        cmp(B),
+        jne(1000),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(3)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(232)  // IP.L
+    })
+
+    test("jne preserves IP when not jumping: IP=50, A=10, B=10, cmp(B), jne(100) → IP=50", () => {
+      let bfCode = [
+        jmp(50),  // Set IP to 50
+        ldi(10),
+        sto(B),
+        ldi(10),
+        cmp(B),
+        jne(100),  // Should not jump since 10 == 10
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(0)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(50)  // IP.L
+    })
+
+    test("jne with high byte different: A=(1,5), B=(1,6), cmp(B), jne(77) → IP=77", () => {
+      let bfCode = [
+        ldi(262),  // (1, 6)
+        sto(B),
+        ldi(261),  // (1, 5)
+        cmp(B),
+        jne(77),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(0)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(77)  // IP.L
+    })
+
+    test("jne does not modify flags: A=5, B=10, cmp(B), jne(42) → EQ still 0, GT still 0", () => {
+      let bfCode = [
+        ldi(10),
+        sto(B),
+        ldi(5),
+        cmp(B),
+        jne(42),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      // Flags should be preserved after jne
+      expect(mem->Array.getUnsafe(Flags->getRegOffset))->Expect.toBe(0)  // EQ = 0
+      expect(mem->Array.getUnsafe(Flags->getRegOffset + 1))->Expect.toBe(0)  // GT = 0
+    })
+  })
+
+  // jgt(value) jumps to value if GT flag is set (A > B from previous cmp)
+  describe("jgt", () => {
+    test("jgt jumps when greater: A=15, B=10, cmp(B), jgt(42) → IP=42", () => {
+      let bfCode = [
+        ldi(10),
+        sto(B),
+        ldi(15),
+        cmp(B),
+        jgt(42),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(0)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(42)  // IP.L
+    })
+
+    test("jgt does not jump when equal: A=10, B=10, cmp(B), jgt(42) → IP=0", () => {
+      let bfCode = [
+        ldi(10),
+        sto(B),
+        ldi(10),
+        cmp(B),
+        jgt(42),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(0)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(0)  // IP.L
+    })
+
+    test("jgt does not jump when less: A=5, B=10, cmp(B), jgt(42) → IP=0", () => {
+      let bfCode = [
+        ldi(10),
+        sto(B),
+        ldi(5),
+        cmp(B),
+        jgt(42),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(0)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(0)  // IP.L
+    })
+
+    test("jgt does not jump with zeros: A=0, B=0, cmp(B), jgt(100) → IP=0", () => {
+      let bfCode = [
+        cmp(B),  // A and B are both 0
+        jgt(100),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(0)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(0)  // IP.L
+    })
+
+    test("jgt jumps when A > 0 and B = 0: A=5, B=0, cmp(B), jgt(100) → IP=100", () => {
+      let bfCode = [
+        ldi(5),
+        cmp(B),  // B is 0
+        jgt(100),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(0)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(100)  // IP.L
+    })
+
+    test("jgt with 16-bit target: A=20, B=10, cmp(B), jgt(1000) → IP=(3,232)", () => {
+      let bfCode = [
+        ldi(10),
+        sto(B),
+        ldi(20),
+        cmp(B),
+        jgt(1000),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(3)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(232)  // IP.L
+    })
+
+    test("jgt preserves IP when not jumping: IP=50, A=5, B=10, cmp(B), jgt(100) → IP=50", () => {
+      let bfCode = [
+        jmp(50),  // Set IP to 50
+        ldi(10),
+        sto(B),
+        ldi(5),
+        cmp(B),
+        jgt(100),  // Should not jump since 5 < 10
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(0)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(50)  // IP.L
+    })
+
+    test("jgt with high byte greater: A=(2,0), B=(1,255), cmp(B), jgt(77) → IP=77", () => {
+      let bfCode = [
+        ldi(511),  // (1, 255)
+        sto(B),
+        ldi(512),  // (2, 0)
+        cmp(B),
+        jgt(77),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(0)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(77)  // IP.L
+    })
+
+    test("jgt does not modify flags: A=15, B=10, cmp(B), jgt(42) → GT still 1", () => {
+      let bfCode = [
+        ldi(10),
+        sto(B),
+        ldi(15),
+        cmp(B),
+        jgt(42),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      // Flags should be preserved after jgt
+      expect(mem->Array.getUnsafe(Flags->getRegOffset))->Expect.toBe(0)  // EQ = 0
+      expect(mem->Array.getUnsafe(Flags->getRegOffset + 1))->Expect.toBe(1)  // GT = 1
+    })
+  })
+
+  // jle(value) jumps to value if GT flag is NOT set (A <= B from previous cmp)
+  describe("jle", () => {
+    test("jle jumps when less: A=5, B=10, cmp(B), jle(42) → IP=42", () => {
+      let bfCode = [
+        ldi(10),
+        sto(B),
+        ldi(5),
+        cmp(B),
+        jle(42),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(0)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(42)  // IP.L
+    })
+
+    test("jle jumps when equal: A=10, B=10, cmp(B), jle(42) → IP=42", () => {
+      let bfCode = [
+        ldi(10),
+        sto(B),
+        ldi(10),
+        cmp(B),
+        jle(42),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(0)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(42)  // IP.L
+    })
+
+    test("jle does not jump when greater: A=15, B=10, cmp(B), jle(42) → IP=0", () => {
+      let bfCode = [
+        ldi(10),
+        sto(B),
+        ldi(15),
+        cmp(B),
+        jle(42),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(0)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(0)  // IP.L
+    })
+
+    test("jle jumps with zeros: A=0, B=0, cmp(B), jle(100) → IP=100", () => {
+      let bfCode = [
+        cmp(B),  // A and B are both 0
+        jle(100),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(0)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(100)  // IP.L
+    })
+
+    test("jle with 16-bit target: A=5, B=10, cmp(B), jle(1000) → IP=(3,232)", () => {
+      let bfCode = [
+        ldi(10),
+        sto(B),
+        ldi(5),
+        cmp(B),
+        jle(1000),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(3)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(232)  // IP.L
+    })
+
+    test("jle does not modify flags: A=5, B=10, cmp(B), jle(42) → flags preserved", () => {
+      let bfCode = [
+        ldi(10),
+        sto(B),
+        ldi(5),
+        cmp(B),
+        jle(42),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(Flags->getRegOffset))->Expect.toBe(0)  // EQ = 0
+      expect(mem->Array.getUnsafe(Flags->getRegOffset + 1))->Expect.toBe(0)  // GT = 0
+    })
+  })
+
+  // jge(value) jumps to value if EQ OR GT flag is set (A >= B from previous cmp)
+  describe("jge", () => {
+    test("jge jumps when greater: A=15, B=10, cmp(B), jge(42) → IP=42", () => {
+      let bfCode = [
+        ldi(10),
+        sto(B),
+        ldi(15),
+        cmp(B),
+        jge(42),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(0)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(42)  // IP.L
+    })
+
+    test("jge jumps when equal: A=10, B=10, cmp(B), jge(42) → IP=42", () => {
+      let bfCode = [
+        ldi(10),
+        sto(B),
+        ldi(10),
+        cmp(B),
+        jge(42),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(0)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(42)  // IP.L
+    })
+
+    test("jge does not jump when less: A=5, B=10, cmp(B), jge(42) → IP=0", () => {
+      let bfCode = [
+        ldi(10),
+        sto(B),
+        ldi(5),
+        cmp(B),
+        jge(42),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(0)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(0)  // IP.L
+    })
+
+    test("jge jumps with zeros: A=0, B=0, cmp(B), jge(100) → IP=100", () => {
+      let bfCode = [
+        cmp(B),  // A and B are both 0
+        jge(100),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(0)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(100)  // IP.L
+    })
+
+    test("jge with 16-bit target: A=20, B=10, cmp(B), jge(1000) → IP=(3,232)", () => {
+      let bfCode = [
+        ldi(10),
+        sto(B),
+        ldi(20),
+        cmp(B),
+        jge(1000),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(3)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(232)  // IP.L
+    })
+
+    test("jge does not modify flags: A=15, B=10, cmp(B), jge(42) → flags preserved", () => {
+      let bfCode = [
+        ldi(10),
+        sto(B),
+        ldi(15),
+        cmp(B),
+        jge(42),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(Flags->getRegOffset))->Expect.toBe(0)  // EQ = 0
+      expect(mem->Array.getUnsafe(Flags->getRegOffset + 1))->Expect.toBe(1)  // GT = 1
+    })
+  })
+
+  // jlt(value) jumps to value if neither EQ nor GT flag is set (A < B from previous cmp)
+  describe("jlt", () => {
+    test("jlt jumps when less: A=5, B=10, cmp(B), jlt(42) → IP=42", () => {
+      let bfCode = [
+        ldi(10),
+        sto(B),
+        ldi(5),
+        cmp(B),
+        jlt(42),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(0)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(42)  // IP.L
+    })
+
+    test("jlt does not jump when equal: A=10, B=10, cmp(B), jlt(42) → IP=0", () => {
+      let bfCode = [
+        ldi(10),
+        sto(B),
+        ldi(10),
+        cmp(B),
+        jlt(42),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(0)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(0)  // IP.L
+    })
+
+    test("jlt does not jump when greater: A=15, B=10, cmp(B), jlt(42) → IP=0", () => {
+      let bfCode = [
+        ldi(10),
+        sto(B),
+        ldi(15),
+        cmp(B),
+        jlt(42),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(0)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(0)  // IP.L
+    })
+
+    test("jlt does not jump with zeros: A=0, B=0, cmp(B), jlt(100) → IP=0", () => {
+      let bfCode = [
+        cmp(B),  // A and B are both 0
+        jlt(100),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(0)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(0)  // IP.L
+    })
+
+    test("jlt jumps when A = 0 and B > 0: A=0, B=5, cmp(B), jlt(100) → IP=100", () => {
+      let bfCode = [
+        ldi(5),
+        sto(B),
+        ldi(0),
+        cmp(B),
+        jlt(100),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(0)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(100)  // IP.L
+    })
+
+    test("jlt with 16-bit target: A=5, B=10, cmp(B), jlt(1000) → IP=(3,232)", () => {
+      let bfCode = [
+        ldi(10),
+        sto(B),
+        ldi(5),
+        cmp(B),
+        jlt(1000),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(3)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(232)  // IP.L
+    })
+
+    test("jlt does not modify flags: A=5, B=10, cmp(B), jlt(42) → flags preserved", () => {
+      let bfCode = [
+        ldi(10),
+        sto(B),
+        ldi(5),
+        cmp(B),
+        jlt(42),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(Flags->getRegOffset))->Expect.toBe(0)  // EQ = 0
+      expect(mem->Array.getUnsafe(Flags->getRegOffset + 1))->Expect.toBe(0)  // GT = 0
+    })
+  })
+
+  // jmpr(reg) copies reg value into IP (IP = reg)
+  describe("jmpr", () => {
+    test("jmpr B to IP: B=42 → IP=42, B=42", () => {
+      let bfCode = [
+        move(B->getRegOffset + 1),
+        String.repeat("+", 42),
+        move(-(B->getRegOffset + 1)),
+        jmpr(B),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(0)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(42)  // IP.L
+      expect(mem->Array.getUnsafe(B->getRegOffset))->Expect.toBe(0)  // B.H
+      expect(mem->Array.getUnsafe(B->getRegOffset + 1))->Expect.toBe(42)  // B.L (preserved)
+    })
+
+    test("jmpr C to IP: C=100 → IP=100, C=100", () => {
+      let bfCode = [
+        move(C->getRegOffset + 1),
+        String.repeat("+", 100),
+        move(-(C->getRegOffset + 1)),
+        jmpr(C),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(0)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(100)  // IP.L
+      expect(mem->Array.getUnsafe(C->getRegOffset))->Expect.toBe(0)  // C.H
+      expect(mem->Array.getUnsafe(C->getRegOffset + 1))->Expect.toBe(100)  // C.L (preserved)
+    })
+
+    test("jmpr clears IP before copy: IP=99, B=5 → IP=5", () => {
+      let bfCode = [
+        move(IP->getRegOffset + 1),
+        String.repeat("+", 99),
+        move(-(IP->getRegOffset + 1)),
+        move(B->getRegOffset + 1),
+        String.repeat("+", 5),
+        move(-(B->getRegOffset + 1)),
+        jmpr(B),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(0)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(5)  // IP.L
+    })
+
+    test("jmpr with high byte: B=(1,5) → IP=(1,5)", () => {
+      let bfCode = [
+        move(B->getRegOffset),
+        "+",
+        move(1),
+        String.repeat("+", 5),
+        move(-(B->getRegOffset + 1)),
+        jmpr(B),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(1)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(5)  // IP.L
+      expect(mem->Array.getUnsafe(B->getRegOffset))->Expect.toBe(1)  // B.H (preserved)
+      expect(mem->Array.getUnsafe(B->getRegOffset + 1))->Expect.toBe(5)  // B.L (preserved)
+    })
+
+    test("jmpr zero value: B=0 → IP=0", () => {
+      let bfCode = [
+        move(IP->getRegOffset + 1),
+        String.repeat("+", 25),
+        move(-(IP->getRegOffset + 1)),
+        jmpr(B),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(0)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(0)  // IP.L
+    })
+
+    test("jmpr max value: B=255 → IP=255", () => {
+      let bfCode = [
+        move(B->getRegOffset + 1),
+        String.repeat("+", 255),
+        move(-(B->getRegOffset + 1)),
+        jmpr(B),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(0)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(255)  // IP.L
+      expect(mem->Array.getUnsafe(B->getRegOffset + 1))->Expect.toBe(255)  // B.L (preserved)
+    })
+
+    test("jmpr D to IP: D=200 → IP=200", () => {
+      let bfCode = [
+        move(D->getRegOffset + 1),
+        String.repeat("+", 200),
+        move(-(D->getRegOffset + 1)),
+        jmpr(D),
+      ]->Array.join("")
+      let output = bfCode->MicroInterpreter.run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(IP->getRegOffset))->Expect.toBe(0)  // IP.H
+      expect(mem->Array.getUnsafe(IP->getRegOffset + 1))->Expect.toBe(200)  // IP.L
+      expect(mem->Array.getUnsafe(D->getRegOffset + 1))->Expect.toBe(200)  // D.L (preserved)
     })
   })
 })
