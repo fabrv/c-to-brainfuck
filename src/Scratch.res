@@ -1,12 +1,12 @@
 open VM2
+open Compiler
 
 let listen = e => {
   Console.log(e)
   e
 }
 
-let main = () => {
-  [
+let _fibonacci = [
    // Fibonacci(n): computes the nth Fibonacci number
    // Result ends up in register A
 
@@ -40,10 +40,32 @@ let main = () => {
     ]),
     "#"
   ]
-  ->Array.join("")
-  ->Optimizer.run
-  ->listen
-  ->MicroInterpreter.run
+
+let opToName = operation => switch (operation: operation) {
+| Output => "Output"
+| Input => "Input"
+| Debug => "Debug"
 }
 
+let rec printTree = tree => switch tree {
+| list{} => ""
+| list{OpNode(op), ...tail} => `OpNode(${op->opToName},\n` ++ printTree(tail)
+| list{MoveNode(n), ...tail} => `MoveNode(${n->Int.toString}),\n` ++ printTree(tail)
+| list{ModifyNode(n), ...tail} => `ModifyNode(${n->Int.toString}),\n` ++ printTree(tail) 
+| list{ClearCell, ...tail} => `ClearCell,\n` ++ printTree(tail)
+| list{Copy(a, b), ...tail} => `Copy(${a->Int.toString}, ${b->Int.toString})\n` ++ printTree(tail)
+| list{Translate(a), ...tail} => `Translate(${a->Int.toString}),\n` ++ printTree(tail)
+| list{LoopNode(children), ...tail} =>
+  `LoopNode(list{\n${printTree(children)}})\n` ++ printTree(tail)
+}
+
+let main = () => {
+  Patterns.if_(2, ["TRUE"], ["FALSE"])
+  ->listen
+  ->tokenize
+  ->parse
+  ->Result.map(foldCellIdioms)
+  ->Result.map(printTree)
+  ->Result.map(listen)
+}
 Console.log(main())

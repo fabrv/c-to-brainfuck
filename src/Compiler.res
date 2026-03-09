@@ -186,7 +186,78 @@ let indexToPosition = (source, index) => {
   }  
 }
 
+type rec preProcessTree =
+| OpNode(operation)
+| MoveNode(int)
+| ModifyNode(int)
+| LoopNode(list<preProcessTree>)
+| ClearCell
+| Copy(int, int)
+| Translate(int)
 
+external toPreprocessed: tree => preProcessTree = "%identity"
+
+let rec foldCellIdioms = (tree: list<tree>) => {
+  switch tree {
+  | list{} => list{}
+  | list{LoopNode(list{ModifyNode(-1)}), ...tail} => list{ClearCell, ...foldCellIdioms(tail)}
+  | list{
+      LoopNode(list{
+        MoveNode(directionA),
+        ModifyNode(1),
+        MoveNode(directionB),
+        ModifyNode(1),
+        MoveNode(directionC),
+        ModifyNode(-1),
+      }),
+      ...tail
+    } if ((directionA + directionB) == (-directionC)) => 
+    list{Copy(directionA, -directionC), ...foldCellIdioms(tail)}
+  | list{
+      LoopNode(list{
+        MoveNode(a),
+        ModifyNode(1),
+        MoveNode(b),
+        ModifyNode(-1),
+      }),
+      ...tail
+    } if (a + b) == 0 => list{Translate(a), ...foldCellIdioms(tail)}
+  | list{LoopNode(children), ...tail} => list{LoopNode(foldCellIdioms(children)), ...foldCellIdioms(tail)}
+  | list{head, ...tail} => list{head->toPreprocessed, ...foldCellIdioms(tail)}
+  }
+}
+
+//IF
+ClearCell,
+MoveNode(1),
+ClearCell,
+MoveNode(-3),
+Copy(2, 3)
+MoveNode(2),
+Translate(-2),
+ModifyNode(1),
+MoveNode(1),
+LoopNode(list{
+MoveNode(-3),
+//THEN
+MoveNode(2),
+ModifyNode(-1),
+MoveNode(1),
+ClearCell,
+})
+MoveNode(-1),
+LoopNode(list{
+MoveNode(-2),
+//ELSE
+MoveNode(2),
+ModifyNode(-1),
+})
+
+// let rec foldIf = (tree: list<preProcessTree>) => {
+//   switch tree {
+//   
+//   }
+// }
 
 // let rec generateCode = (tree: list<tree>) => {
 //   let generateLoop = (tree: list<tree>) => {
@@ -332,25 +403,25 @@ let getSourceAndInput = async (args: array<string>) => {
 //   a
 // }
 
-let run = async () => switch (await getSourceAndInput(argv)) {
-| Ok((source, input)) => 
-  let startTime = nanoseconds()
-  
-  let res = switch (
-  source
-  ->tokenize
-  ->parse
-  // ->listen
-  ->Result.map(generateCode)
-  ->Result.map(code => bootstrap(code, input))
-  ) {
-  | Error(e) => handleError(e, source)
-  | Ok(output) => await write("output.js", output)
-  }
-
-  let endTime = nanoseconds()
-
-  Console.log3("Compiled in", (endTime - startTime) / 1000000.0, "ms")
-  res
-| Error(#MissingParemeter) => Console.log("Missing source code file")
-}
+// let run = async () => switch (await getSourceAndInput(argv)) {
+// | Ok((source, input)) => 
+//   let startTime = nanoseconds()
+//   
+//   let res = switch (
+//   source
+//   ->tokenize
+//   ->parse
+//   // ->listen
+//   ->Result.map(generateCode)
+//   ->Result.map(code => bootstrap(code, input))
+//   ) {
+//   | Error(e) => handleError(e, source)
+//   | Ok(output) => await write("output.js", output)
+//   }
+// 
+//   let endTime = nanoseconds()
+// 
+//   Console.log3("Compiled in", (endTime - startTime) / 1000000.0, "ms")
+//   res
+// | Error(#MissingParemeter) => Console.log("Missing source code file")
+// }
