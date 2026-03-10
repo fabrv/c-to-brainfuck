@@ -94,7 +94,7 @@ function if_(q, then_, else_) {
         Operations.move(-temp1 | 0),
         then_.join(""),
         Operations.move(q),
-        "-",
+        "[-]",
         Operations.move(1),
         Operations.clearCell
       ])],
@@ -103,7 +103,7 @@ function if_(q, then_, else_) {
         Operations.move(-q | 0),
         else_.join(""),
         Operations.move(q),
-        "-"
+        "[-]"
       ])],
     [Operations.move(-q | 0)]
   ].flat().join("");

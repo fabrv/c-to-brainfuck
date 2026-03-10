@@ -57,30 +57,48 @@ function printTree(tree) {
   }
   let op = tree.hd;
   if (typeof op !== "object") {
-    return `ClearCell,\n` + printTree(tree.tl);
-  }
-  switch (op.TAG) {
-    case "OpNode" :
-      return `OpNode(` + opToName(op._0) + `,\n` + printTree(tree.tl);
-    case "MoveNode" :
-      return `MoveNode(` + op._0.toString() + `),\n` + printTree(tree.tl);
-    case "ModifyNode" :
-      return `ModifyNode(` + op._0.toString() + `),\n` + printTree(tree.tl);
-    case "LoopNode" :
-      return `LoopNode(list{\n` + printTree(op._0) + `})\n` + printTree(tree.tl);
-    case "Copy" :
-      return `Copy(` + op._0.toString() + `, ` + op._1.toString() + `)\n` + printTree(tree.tl);
-    case "Translate" :
-      return `Translate(` + op._0.toString() + `),\n` + printTree(tree.tl);
+    switch (op) {
+      case "ClearCell" :
+        return `ClearCell,\n` + printTree(tree.tl);
+      case "ClearWord" :
+        return `ClearWord,\n` + printTree(tree.tl);
+      case "Crawler" :
+        return `Crawler,\n` + printTree(tree.tl);
+    }
+  } else {
+    switch (op.TAG) {
+      case "OpNode" :
+        return `OpNode(` + opToName(op._0) + `),\n` + printTree(tree.tl);
+      case "MoveNode" :
+        return `MoveNode(` + op._0.toString() + `),\n` + printTree(tree.tl);
+      case "ModifyNode" :
+        return `ModifyNode(` + op._0.toString() + `),\n` + printTree(tree.tl);
+      case "LoopNode" :
+        return `LoopNode(list{\n` + printTree(op._0) + `})\n` + printTree(tree.tl);
+      case "Split" :
+        return `Split(` + op._0.toString() + `, ` + op._1.toString() + `)\n` + printTree(tree.tl);
+      case "Translate" :
+        return `Translate(` + op._0.toString() + `),\n` + printTree(tree.tl);
+      case "Copy" :
+        return `Copy(` + op._0.toString() + `, ` + op._1.toString() + `, ` + op._2.toString() + `)),\n` + printTree(tree.tl);
+      case "If" :
+        return `If(` + op._0.toString() + `, ` + op._1.toString() + `,\n\nlist{` + printTree(op._2) + `},\n\nlist{` + printTree(op._3) + `})\n` + printTree(tree.tl);
+      case "WordDec" :
+        return `WordDec(` + op._0.toString() + `, ` + op._1.toString() + `),\n` + printTree(tree.tl);
+      case "WordInc" :
+        return `WordInc(` + op._0.toString() + `, ` + op._1.toString() + `),\n` + printTree(tree.tl);
+      case "WordIf" :
+        return `WordIf(` + op._0.toString() + `, ` + op._1.toString() + `,\n\nlist{` + printTree(op._2) + `},\n\nlist{` + printTree(op._3) + `})\n` + printTree(tree.tl);
+    }
   }
 }
 
 function main() {
-  let e = VM2.Patterns.if_(2, ["TRUE"], ["FALSE"]);
-  return Stdlib_Result.map(Stdlib_Result.map(Stdlib_Result.map(Compiler.parse(Compiler.tokenize((console.log(e), e))), Compiler.foldCellIdioms), printTree), listen);
+  let e = ">+<" + VM2.Patterns.wordIf(2, 6, [">>>>>>>>>>+++++[-]<<<<<<<<<<"], [""]);
+  return Stdlib_Result.map(Stdlib_Result.map(Stdlib_Result.map(Stdlib_Result.map(Stdlib_Result.map(Stdlib_Result.map(Stdlib_Result.map(Stdlib_Result.map(Compiler.parse(Compiler.tokenize((console.log(e), e))), Compiler.foldCellIdioms), Compiler.foldComplexIdioms), Compiler.foldIf), Compiler.foldWordIdioms), Compiler.foldCrawler), Compiler.joinAdjacentMoves), printTree), listen);
 }
 
-console.log(main());
+main();
 
 export {
   listen,

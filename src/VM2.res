@@ -75,7 +75,7 @@ module Patterns = {
         move(-temp1),
         then_->Array.join(""),
         move(temp0),
-        "-", move(1), clearCell
+        "[-]", move(1), clearCell
       ])
       ],
       [
@@ -86,7 +86,7 @@ module Patterns = {
       [loop([
         move(-temp0),
         else_->Array.join(""),
-        move(temp0),"-"
+        move(temp0),"[-]"
       ])],
       // return to x
       [move(-temp0)],

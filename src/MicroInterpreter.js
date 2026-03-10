@@ -52,7 +52,7 @@ function memdump(mem, dp) {
     "T7"
   ];
   let red = str => `\x1b[31m` + str + `\x1b[0m`;
-  let registers = mem.slice(undefined, 72).map((e, i) => {
+  mem.slice(undefined, 72).map((e, i) => {
     if (mod(i, 4) !== 0) {
       return "";
     }
@@ -74,11 +74,10 @@ function memdump(mem, dp) {
     }
   }).join("");
   let str = `
-` + registers + `
+dp: ` + dp.toString() + `
 ` + ram + `
 `;
   console.log(str);
-  prompt("");
 }
 
 function exec(_s, _ast) {

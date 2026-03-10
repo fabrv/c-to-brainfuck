@@ -52,11 +52,11 @@ let memdump = (mem: array<int>, dp: int) => {
     })->Array.join("")
 
   let str = `
-${registers}
+dp: ${dp->Int.toString}
 ${ram}
 `
   Console.log(str)
-  prompt("")
+  // prompt("")
 }
 
 let rec exec = (s: state, ast: list<tree>): state => {

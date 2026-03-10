@@ -1,5 +1,6 @@
 open VM2
 open Compiler
+open Operations
 
 let listen = e => {
   Console.log(e)
@@ -49,23 +50,60 @@ let opToName = operation => switch (operation: operation) {
 
 let rec printTree = tree => switch tree {
 | list{} => ""
-| list{OpNode(op), ...tail} => `OpNode(${op->opToName},\n` ++ printTree(tail)
+| list{OpNode(op), ...tail} => `OpNode(${op->opToName}),\n` ++ printTree(tail)
 | list{MoveNode(n), ...tail} => `MoveNode(${n->Int.toString}),\n` ++ printTree(tail)
 | list{ModifyNode(n), ...tail} => `ModifyNode(${n->Int.toString}),\n` ++ printTree(tail) 
 | list{ClearCell, ...tail} => `ClearCell,\n` ++ printTree(tail)
-| list{Copy(a, b), ...tail} => `Copy(${a->Int.toString}, ${b->Int.toString})\n` ++ printTree(tail)
+| list{Split(a, b), ...tail} => `Split(${a->Int.toString}, ${b->Int.toString})\n` ++ printTree(tail)
 | list{Translate(a), ...tail} => `Translate(${a->Int.toString}),\n` ++ printTree(tail)
 | list{LoopNode(children), ...tail} =>
   `LoopNode(list{\n${printTree(children)}})\n` ++ printTree(tail)
+| list{Copy(a, b, c), ...tail} =>
+  `Copy(${a->Int.toString}, ${b->Int.toString}, ${c->Int.toString})),\n` ++ printTree(tail)
+| list{ClearWord, ...tail} => `ClearWord,\n` ++ printTree(tail)
+| list{If(a, b, then, else_), ...tail} =>
+  `If(${a->Int.toString}, ${b->Int.toString},\n\nlist{${printTree(then)}},\n\nlist{${printTree(else_)}})\n`
+  ++ printTree(tail)
+| list{WordDec(a, b), ...tail} => `WordDec(${a->Int.toString}, ${b->Int.toString}),\n`
+  ++ printTree(tail)
+
+| list{WordInc(a, b), ...tail} => `WordInc(${a->Int.toString}, ${b->Int.toString}),\n`
+  ++ printTree(tail)
+| list{WordIf(a, b, then, else_), ...tail} =>
+  `WordIf(${a->Int.toString}, ${b->Int.toString},\n\nlist{${printTree(then)}},\n\nlist{${printTree(else_)}})\n`
+  ++ printTree(tail)
+| list{Crawler, ...tail} => `Crawler,\n` ++ printTree(tail)
 }
 
 let main = () => {
-  Patterns.if_(2, ["TRUE"], ["FALSE"])
+  //[
+  //  move(SP->getRegOffset),
+  // Patterns.copy(2, (T7->getRegOffset - SP->getRegOffset) + 12),
+  //  move(1),
+  //  Patterns.copy(1, (T7->getRegOffset - SP->getRegOffset) + 12),
+  //  move((T7->getRegOffset - SP->getRegOffset) + 11),
+  //]->Array.join("")
+  //("["++Patterns.wordDec(6)+"]")
+  //Patterns.toMem(SP)
+  //Patterns.wordIf(2, 6, [], [])
+  //Patterns.if_(2, [">>+<<"], [])
+  (">+<" ++ Patterns.wordIf(2, 6, [
+    ">>>>>>>>>>+++++[-]<<<<<<<<<<"
+  ], [
+    ""
+  ]))
+  //_fibonacci->Array.join("")
   ->listen
   ->tokenize
   ->parse
   ->Result.map(foldCellIdioms)
+  ->Result.map(foldComplexIdioms)
+  ->Result.map(foldIf)
+  ->Result.map(foldWordIdioms)
+  ->Result.map(foldCrawler)
+  ->Result.map(joinAdjacentMoves)
   ->Result.map(printTree)
   ->Result.map(listen)
 }
-Console.log(main())
+
+main()->ignore

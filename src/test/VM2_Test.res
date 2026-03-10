@@ -2,6 +2,8 @@ open Test
 open VM2
 open Operations
 
+let run = Interpreter.run
+
 describe("VM2", () => {
   describe("Patterns", () => {
     test("Validate `if_` on positive case", () => {
@@ -11,7 +13,7 @@ describe("VM2", () => {
         ">>>>>++<<<<<"
       ])
       let output = bfCode
-        ->MicroInterpreter.run
+        ->run
         ->Result.map(mem => mem->Array.getUnsafe(5))
 
       expect(output->Result.isOk)->Expect.toBeTrue
@@ -26,7 +28,7 @@ describe("VM2", () => {
         ">>>>>++<<<<<"
       ])
       let output = bfCode
-        ->MicroInterpreter.run
+        ->run
         ->Result.map(mem => mem->Array.getUnsafe(5))
 
       expect(output->Result.isOk)->Expect.toBeTrue
@@ -41,7 +43,7 @@ describe("VM2", () => {
         ">>>>>++<<<<<"
       ])
       let output = bfCode
-        ->MicroInterpreter.run
+        ->run
         ->Result.map(mem => mem->Array.getUnsafe(5))
 
       expect(output->Result.isOk)->Expect.toBeTrue
@@ -56,7 +58,7 @@ describe("VM2", () => {
         ">>>>>++<<<<<"
       ])
       let output = bfCode
-        ->MicroInterpreter.run
+        ->run
         ->Result.map(mem => mem->Array.getUnsafe(5))
 
       expect(output->Result.isOk)->Expect.toBeTrue
@@ -70,7 +72,7 @@ describe("VM2", () => {
         ">>>>>++<<<<<"
       ])
       let output = bfCode
-        ->MicroInterpreter.run
+        ->run
         ->Result.map(mem => mem->Array.getUnsafe(5))
 
       expect(output->Result.isOk)->Expect.toBeTrue
@@ -84,7 +86,7 @@ describe("VM2", () => {
         ">>>>>++<<<<<"
       ])
       let output = bfCode
-        ->MicroInterpreter.run
+        ->run
         ->Result.map(mem => mem->Array.getUnsafe(5))
 
       expect(output->Result.isOk)->Expect.toBeTrue
@@ -100,7 +102,7 @@ describe("VM2", () => {
         // Both H and L are 0 → only else_ runs
         let bfCode = "" ++ Patterns.wordIf(2, 7, thenBranch, elseBranch)
         let output = bfCode
-          ->MicroInterpreter.run
+          ->run
           ->Result.map(mem => mem->Array.getUnsafe(10))
 
         expect(output->Result.isOk)->Expect.toBeTrue
@@ -111,7 +113,7 @@ describe("VM2", () => {
         // Both H and L are 1 → only then_ runs
         let bfCode = "+>+<" ++ Patterns.wordIf(2, 7, thenBranch, elseBranch)
         let output = bfCode
-          ->MicroInterpreter.run
+          ->run
           ->Result.map(mem => mem->Array.getUnsafe(10))
 
         expect(output->Result.isOk)->Expect.toBeTrue
@@ -122,7 +124,7 @@ describe("VM2", () => {
         // H=1, L=0 → only then_ runs (OR logic)
         let bfCode = "+" ++ Patterns.wordIf(2, 7, thenBranch, elseBranch)
         let output = bfCode
-          ->MicroInterpreter.run
+          ->run
           ->Result.map(mem => mem->Array.getUnsafe(10))
 
         expect(output->Result.isOk)->Expect.toBeTrue
@@ -133,7 +135,7 @@ describe("VM2", () => {
         // H=0, L=1 → only then_ runs (OR logic)
         let bfCode = ">+<" ++ Patterns.wordIf(2, 7, thenBranch, elseBranch)
         let output = bfCode
-          ->MicroInterpreter.run
+          ->run
           ->Result.map(mem => mem->Array.getUnsafe(10))
 
         expect(output->Result.isOk)->Expect.toBeTrue
@@ -144,7 +146,7 @@ describe("VM2", () => {
     describe("wordInc", () => {
       test("simple increment: H=0, L=0 → H=0, L=1", () => {
         let bfCode = Patterns.wordInc(4)
-        let output = bfCode->MicroInterpreter.run
+        let output = bfCode->run
 
         expect(output->Result.isOk)->Expect.toBeTrue
         let mem = output->Result.getOr([])
@@ -154,7 +156,7 @@ describe("VM2", () => {
 
       test("no overflow: H=0, L=254 → H=0, L=255", () => {
         let bfCode = ">" ++ String.repeat("+", 254) ++ "<" ++ Patterns.wordInc(4)
-        let output = bfCode->MicroInterpreter.run
+        let output = bfCode->run
 
         expect(output->Result.isOk)->Expect.toBeTrue
         let mem = output->Result.getOr([])
@@ -164,7 +166,7 @@ describe("VM2", () => {
 
       test("overflow: H=0, L=255 → H=1, L=0", () => {
         let bfCode = ">" ++ String.repeat("+", 255) ++ "<" ++ Patterns.wordInc(4)
-        let output = bfCode->MicroInterpreter.run
+        let output = bfCode->run
 
         expect(output->Result.isOk)->Expect.toBeTrue
         let mem = output->Result.getOr([])
@@ -174,7 +176,7 @@ describe("VM2", () => {
 
       test("overflow with existing H: H=5, L=255 → H=6, L=0", () => {
         let bfCode = String.repeat("+", 5) ++ ">" ++ String.repeat("+", 255) ++ "<" ++ Patterns.wordInc(4)
-        let output = bfCode->MicroInterpreter.run
+        let output = bfCode->run
 
         expect(output->Result.isOk)->Expect.toBeTrue
         let mem = output->Result.getOr([])
@@ -186,7 +188,7 @@ describe("VM2", () => {
     describe("wordDec", () => {
       test("simple decrement: H=0, L=1 → H=0, L=0", () => {
         let bfCode = ">+<" ++ Patterns.wordDec(4)
-        let output = bfCode->MicroInterpreter.run
+        let output = bfCode->run
 
         expect(output->Result.isOk)->Expect.toBeTrue
         let mem = output->Result.getOr([])
@@ -196,7 +198,7 @@ describe("VM2", () => {
 
       test("no underflow: H=5, L=1 → H=5, L=0", () => {
         let bfCode = String.repeat("+", 5) ++ ">+<" ++ Patterns.wordDec(4)
-        let output = bfCode->MicroInterpreter.run
+        let output = bfCode->run
 
         expect(output->Result.isOk)->Expect.toBeTrue
         let mem = output->Result.getOr([])
@@ -206,7 +208,7 @@ describe("VM2", () => {
 
       test("underflow: H=1, L=0 → H=0, L=255", () => {
         let bfCode = "+" ++ Patterns.wordDec(4)
-        let output = bfCode->MicroInterpreter.run
+        let output = bfCode->run
 
         expect(output->Result.isOk)->Expect.toBeTrue
         let mem = output->Result.getOr([])
@@ -216,7 +218,7 @@ describe("VM2", () => {
 
       test("underflow with wrap: H=0, L=0 → H=255, L=255", () => {
         let bfCode = Patterns.wordDec(4)
-        let output = bfCode->MicroInterpreter.run
+        let output = bfCode->run
 
         expect(output->Result.isOk)->Expect.toBeTrue
         let mem = output->Result.getOr([])
@@ -229,7 +231,7 @@ describe("VM2", () => {
       test("move value to positive offset", () => {
         // Start with value 42 at position 0, move to position 5
         let bfCode = String.repeat("+", 42) ++ Patterns.moveTo(5)
-        let output = bfCode->MicroInterpreter.run
+        let output = bfCode->run
 
         expect(output->Result.isOk)->Expect.toBeTrue
         let mem = output->Result.getOr([])
@@ -240,7 +242,7 @@ describe("VM2", () => {
       test("move value to negative offset", () => {
         // Start at position 5 with value 100, move to position 2
         let bfCode = ">>>>>" ++ String.repeat("+", 100) ++ Patterns.moveTo(-3)
-        let output = bfCode->MicroInterpreter.run
+        let output = bfCode->run
 
         expect(output->Result.isOk)->Expect.toBeTrue
         let mem = output->Result.getOr([])
@@ -251,7 +253,7 @@ describe("VM2", () => {
       test("move zero value", () => {
         // Move 0 to position 3 (should do nothing, both stay 0)
         let bfCode = Patterns.moveTo(3)
-        let output = bfCode->MicroInterpreter.run
+        let output = bfCode->run
 
         expect(output->Result.isOk)->Expect.toBeTrue
         let mem = output->Result.getOr([])
@@ -262,7 +264,7 @@ describe("VM2", () => {
       test("move adds to existing value at destination", () => {
         // Destination has 10, source has 5, result should be 15
         let bfCode = String.repeat("+", 5) ++ ">>>" ++ String.repeat("+", 10) ++ "<<<" ++ Patterns.moveTo(3)
-        let output = bfCode->MicroInterpreter.run
+        let output = bfCode->run
 
         expect(output->Result.isOk)->Expect.toBeTrue
         let mem = output->Result.getOr([])
@@ -275,7 +277,7 @@ describe("VM2", () => {
       test("copy value to positive offset", () => {
         // Copy value 42 from position 0 to position 5, using position 2 as temp
         let bfCode = String.repeat("+", 42) ++ Patterns.copy(2, 5)
-        let output = bfCode->MicroInterpreter.run
+        let output = bfCode->run
 
         expect(output->Result.isOk)->Expect.toBeTrue
         let mem = output->Result.getOr([])
@@ -287,7 +289,7 @@ describe("VM2", () => {
       test("copy value to negative offset", () => {
         // Start at position 5 with value 100, copy to position 2, using position 6 as temp
         let bfCode = ">>>>>" ++ String.repeat("+", 100) ++ Patterns.copy(1, -3)
-        let output = bfCode->MicroInterpreter.run
+        let output = bfCode->run
 
         expect(output->Result.isOk)->Expect.toBeTrue
         let mem = output->Result.getOr([])
@@ -299,7 +301,7 @@ describe("VM2", () => {
       test("copy zero value", () => {
         // Copy 0 to position 3 (source and dest both stay 0)
         let bfCode = Patterns.copy(1, 3)
-        let output = bfCode->MicroInterpreter.run
+        let output = bfCode->run
 
         expect(output->Result.isOk)->Expect.toBeTrue
         let mem = output->Result.getOr([])
@@ -311,7 +313,7 @@ describe("VM2", () => {
       test("copy adds to existing value at destination", () => {
         // Destination has 10, source has 5, result should be 15, source preserved
         let bfCode = String.repeat("+", 5) ++ ">>>" ++ String.repeat("+", 10) ++ "<<<" ++ Patterns.copy(1, 3)
-        let output = bfCode->MicroInterpreter.run
+        let output = bfCode->run
 
         expect(output->Result.isOk)->Expect.toBeTrue
         let mem = output->Result.getOr([])
@@ -322,7 +324,7 @@ describe("VM2", () => {
 
       test("copy large value (255)", () => {
         let bfCode = String.repeat("+", 255) ++ Patterns.copy(1, 4)
-        let output = bfCode->MicroInterpreter.run
+        let output = bfCode->run
 
         expect(output->Result.isOk)->Expect.toBeTrue
         let mem = output->Result.getOr([])
@@ -340,7 +342,7 @@ describe("VM2", () => {
     test("add B to A: A=0, B=5 → A=5, B=5", () => {
       // Set B.L = 5 (position 5)
       let bfCode = ">>>>>" ++ String.repeat("+", 5) ++ "<<<<<" ++ add(B)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -353,7 +355,7 @@ describe("VM2", () => {
     test("add B to A: A=10, B=5 → A=15, B=5", () => {
       // Set A.L = 10 (position 1), B.L = 5 (position 5)
       let bfCode = ">" ++ String.repeat("+", 10) ++ ">>>>" ++ String.repeat("+", 5) ++ "<<<<<" ++ add(B)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -366,7 +368,7 @@ describe("VM2", () => {
     test("add B to A with overflow: A=250, B=10 → A=260 (H=1, L=4), B=10", () => {
       // Set A.L = 250 (position 1), B.L = 10 (position 5)
       let bfCode = ">" ++ String.repeat("+", 250) ++ ">>>>" ++ String.repeat("+", 10) ++ "<<<<<" ++ add(B)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -378,7 +380,7 @@ describe("VM2", () => {
 
     test("add B to A: A=0, B=0 → A=0, B=0", () => {
       let bfCode = add(B)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -391,7 +393,7 @@ describe("VM2", () => {
     test("add C to A: A=0, C=100 → A=100, C=100", () => {
       // Set C.L = 100 (position 9)
       let bfCode = ">>>>>>>>>" ++ String.repeat("+", 100) ++ "<<<<<<<<<" ++ add(C)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -404,7 +406,7 @@ describe("VM2", () => {
     test("add with high byte: A=0, B=(H=1,L=0) → A=(H=1,L=0), B=(H=1,L=0)", () => {
       // Set B.H = 1 (position 4)
       let bfCode = ">>>>" ++ "+" ++ "<<<<" ++ add(B)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -417,7 +419,7 @@ describe("VM2", () => {
     test("add A to A (self-add): A=5 → A=10", () => {
       // Set A.L = 5 (position 1)
       let bfCode = ">" ++ String.repeat("+", 5) ++ "<" ++ add(A)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -428,7 +430,7 @@ describe("VM2", () => {
     test("add A to A with overflow: A=200 → A=400 (H=1, L=144)", () => {
       // Set A.L = 200 (position 1)
       let bfCode = ">" ++ String.repeat("+", 200) ++ "<" ++ add(A)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -441,7 +443,7 @@ describe("VM2", () => {
     test("sub B from A: A=10, B=5 → A=5, B=5", () => {
       // Set A.L = 10 (position 1), B.L = 5 (position 5)
       let bfCode = ">" ++ String.repeat("+", 10) ++ ">>>>" ++ String.repeat("+", 5) ++ "<<<<<" ++ sub(B)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -454,7 +456,7 @@ describe("VM2", () => {
     test("sub B from A: A=5, B=5 → A=0, B=5", () => {
       // Set A.L = 5 (position 1), B.L = 5 (position 5)
       let bfCode = ">" ++ String.repeat("+", 5) ++ ">>>>" ++ String.repeat("+", 5) ++ "<<<<<" ++ sub(B)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -467,7 +469,7 @@ describe("VM2", () => {
     test("sub B from A with underflow: A=5, B=10 → A=(H=255,L=251), B=10", () => {
       // Set A.L = 5 (position 1), B.L = 10 (position 5)
       let bfCode = ">" ++ String.repeat("+", 5) ++ ">>>>" ++ String.repeat("+", 10) ++ "<<<<<" ++ sub(B)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -479,7 +481,7 @@ describe("VM2", () => {
 
     test("sub B from A: A=0, B=0 → A=0, B=0", () => {
       let bfCode = sub(B)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -492,7 +494,7 @@ describe("VM2", () => {
     test("sub C from A: A=100, C=30 → A=70, C=30", () => {
       // Set A.L = 100 (position 1), C.L = 30 (position 9)
       let bfCode = ">" ++ String.repeat("+", 100) ++ ">>>>>>>>" ++ String.repeat("+", 30) ++ "<<<<<<<<<" ++ sub(C)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -505,7 +507,7 @@ describe("VM2", () => {
     test("sub with high byte: A=(H=1,L=0), B=(H=0,L=1) → A=(H=0,L=255), B=(H=0,L=1)", () => {
       // Set A.H = 1 (position 0), B.L = 1 (position 5)
       let bfCode = "+" ++ ">>>>>" ++ "+" ++ "<<<<<" ++ sub(B)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -518,7 +520,7 @@ describe("VM2", () => {
     test("sub A from A (self-sub): A=10 → A=0", () => {
       // Set A.L = 10 (position 1)
       let bfCode = ">" ++ String.repeat("+", 10) ++ "<" ++ sub(A)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -529,7 +531,7 @@ describe("VM2", () => {
     test("sub A from A with high byte: A=(H=1,L=5) → A=0", () => {
       // Set A.H = 1, A.L = 5
       let bfCode = "+" ++ ">" ++ String.repeat("+", 5) ++ "<" ++ sub(A)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -542,7 +544,7 @@ describe("VM2", () => {
     test("mul B to A: A=3, B=4 → A=12, B=4", () => {
       // Set A.L = 3 (position 1), B.L = 4 (position 5)
       let bfCode = ">" ++ String.repeat("+", 3) ++ ">>>>" ++ String.repeat("+", 4) ++ "<<<<<" ++ mul(B)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -555,7 +557,7 @@ describe("VM2", () => {
     test("mul by zero: A=5, B=0 → A=0, B=0", () => {
       // Set A.L = 5
       let bfCode = ">" ++ String.repeat("+", 5) ++ "<" ++ mul(B)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -566,7 +568,7 @@ describe("VM2", () => {
     test("mul zero by value: A=0, B=5 → A=0, B=5", () => {
       // Set B.L = 5
       let bfCode = ">>>>>" ++ String.repeat("+", 5) ++ "<<<<<" ++ mul(B)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -578,7 +580,7 @@ describe("VM2", () => {
     test("mul with overflow: A=20, B=15 → A=300 (H=1, L=44)", () => {
       // Set A.L = 20, B.L = 15
       let bfCode = ">" ++ String.repeat("+", 20) ++ ">>>>" ++ String.repeat("+", 15) ++ "<<<<<" ++ mul(B)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -590,7 +592,7 @@ describe("VM2", () => {
     test("mul A by A (self-mul/square): A=5 → A=25", () => {
       // Set A.L = 5
       let bfCode = ">" ++ String.repeat("+", 5) ++ "<" ++ mul(A)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -601,7 +603,7 @@ describe("VM2", () => {
     test("mul by one: A=42, B=1 → A=42, B=1", () => {
       // Set A.L = 42, B.L = 1
       let bfCode = ">" ++ String.repeat("+", 42) ++ ">>>>+<<<<<" ++ mul(B)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -615,7 +617,7 @@ describe("VM2", () => {
     test("div B from A: A=12, B=4 → A=3, B=4", () => {
       // Set A.L = 12 (position 1), B.L = 4 (position 5)
       let bfCode = ">" ++ String.repeat("+", 12) ++ ">>>>" ++ String.repeat("+", 4) ++ "<<<<<" ++ div(B)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -628,7 +630,7 @@ describe("VM2", () => {
     test("div with remainder: A=10, B=3 → A=3, B=3", () => {
       // 10 / 3 = 3 remainder 1
       let bfCode = ">" ++ String.repeat("+", 10) ++ ">>>>" ++ String.repeat("+", 3) ++ "<<<<<" ++ div(B)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -640,7 +642,7 @@ describe("VM2", () => {
     test("div by zero: A=5, B=0 → A=0, B=0", () => {
       // Set A.L = 5
       let bfCode = ">" ++ String.repeat("+", 5) ++ "<" ++ div(B)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -651,7 +653,7 @@ describe("VM2", () => {
     test("div zero by value: A=0, B=5 → A=0, B=5", () => {
       // Set B.L = 5
       let bfCode = ">>>>>" ++ String.repeat("+", 5) ++ "<<<<<" ++ div(B)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -663,7 +665,7 @@ describe("VM2", () => {
     test("div A by A (self-div): A=5 → A=1", () => {
       // Set A.L = 5
       let bfCode = ">" ++ String.repeat("+", 5) ++ "<" ++ div(A)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -674,7 +676,7 @@ describe("VM2", () => {
     test("div by one: A=42, B=1 → A=42, B=1", () => {
       // Set A.L = 42, B.L = 1
       let bfCode = ">" ++ String.repeat("+", 42) ++ ">>>>+<<<<<" ++ div(B)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -686,7 +688,7 @@ describe("VM2", () => {
     test("div smaller by larger: A=3, B=5 → A=0, B=5", () => {
       // 3 / 5 = 0
       let bfCode = ">" ++ String.repeat("+", 3) ++ ">>>>" ++ String.repeat("+", 5) ++ "<<<<<" ++ div(B)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -700,7 +702,7 @@ describe("VM2", () => {
     test("mod with no remainder: A=12, B=4 → A=0, B=4", () => {
       // 12 % 4 = 0
       let bfCode = ">" ++ String.repeat("+", 12) ++ ">>>>" ++ String.repeat("+", 4) ++ "<<<<<" ++ mod_(B)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -713,7 +715,7 @@ describe("VM2", () => {
     test("mod with remainder: A=10, B=3 → A=1, B=3", () => {
       // 10 % 3 = 1
       let bfCode = ">" ++ String.repeat("+", 10) ++ ">>>>" ++ String.repeat("+", 3) ++ "<<<<<" ++ mod_(B)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -725,7 +727,7 @@ describe("VM2", () => {
     test("mod by zero: A=5, B=0 → A=5, B=0", () => {
       // 5 % 0 = 5 (no subtraction happens)
       let bfCode = ">" ++ String.repeat("+", 5) ++ "<" ++ mod_(B)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -736,7 +738,7 @@ describe("VM2", () => {
     test("mod zero by value: A=0, B=5 → A=0, B=5", () => {
       // 0 % 5 = 0
       let bfCode = ">>>>>" ++ String.repeat("+", 5) ++ "<<<<<" ++ mod_(B)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -748,7 +750,7 @@ describe("VM2", () => {
     test("mod A by A (self-mod): A=5 → A=0", () => {
       // 5 % 5 = 0
       let bfCode = ">" ++ String.repeat("+", 5) ++ "<" ++ mod_(A)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -759,7 +761,7 @@ describe("VM2", () => {
     test("mod by one: A=42, B=1 → A=0, B=1", () => {
       // 42 % 1 = 0
       let bfCode = ">" ++ String.repeat("+", 42) ++ ">>>>+<<<<<" ++ mod_(B)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -771,7 +773,7 @@ describe("VM2", () => {
     test("mod smaller by larger: A=3, B=5 → A=3, B=5", () => {
       // 3 % 5 = 3
       let bfCode = ">" ++ String.repeat("+", 3) ++ ">>>>" ++ String.repeat("+", 5) ++ "<<<<<" ++ mod_(B)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -783,7 +785,7 @@ describe("VM2", () => {
     test("mod with larger remainder: A=17, B=5 → A=2, B=5", () => {
       // 17 % 5 = 2
       let bfCode = ">" ++ String.repeat("+", 17) ++ ">>>>" ++ String.repeat("+", 5) ++ "<<<<<" ++ mod_(B)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -796,7 +798,7 @@ describe("VM2", () => {
   describe("and", () => {
     test("and both non-zero: A=5, B=3 → A=1", () => {
       let bfCode = ">" ++ String.repeat("+", 5) ++ ">>>>" ++ String.repeat("+", 3) ++ "<<<<<" ++ and_(B)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -806,7 +808,7 @@ describe("VM2", () => {
 
     test("and A zero: A=0, B=5 → A=0", () => {
       let bfCode = ">>>>>" ++ String.repeat("+", 5) ++ "<<<<<" ++ and_(B)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -816,7 +818,7 @@ describe("VM2", () => {
 
     test("and B zero: A=5, B=0 → A=0", () => {
       let bfCode = ">" ++ String.repeat("+", 5) ++ "<" ++ and_(B)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -826,7 +828,7 @@ describe("VM2", () => {
 
     test("and both zero: A=0, B=0 → A=0", () => {
       let bfCode = and_(B)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -836,7 +838,7 @@ describe("VM2", () => {
 
     test("and A with itself (non-zero): A=7 → A=1", () => {
       let bfCode = ">" ++ String.repeat("+", 7) ++ "<" ++ and_(A)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -846,7 +848,7 @@ describe("VM2", () => {
 
     test("and A with itself (zero): A=0 → A=0", () => {
       let bfCode = and_(A)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -857,7 +859,7 @@ describe("VM2", () => {
     test("and with high byte set: A=(1,0), B=1 → A=1", () => {
       // A.H = 1 (256), B.L = 1
       let bfCode = "+" ++ ">>>>>" ++ "+" ++ "<<<<<" ++ and_(B)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -869,7 +871,7 @@ describe("VM2", () => {
   describe("or_", () => {
     test("or both non-zero: A=5, B=3 → A=1", () => {
       let bfCode = ">" ++ String.repeat("+", 5) ++ ">>>>" ++ String.repeat("+", 3) ++ "<<<<<" ++ or_(B)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -879,7 +881,7 @@ describe("VM2", () => {
 
     test("or A zero: A=0, B=5 → A=1", () => {
       let bfCode = ">>>>>" ++ String.repeat("+", 5) ++ "<<<<<" ++ or_(B)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -889,7 +891,7 @@ describe("VM2", () => {
 
     test("or B zero: A=5, B=0 → A=1", () => {
       let bfCode = ">" ++ String.repeat("+", 5) ++ "<" ++ or_(B)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -899,7 +901,7 @@ describe("VM2", () => {
 
     test("or both zero: A=0, B=0 → A=0", () => {
       let bfCode = or_(B)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -909,7 +911,7 @@ describe("VM2", () => {
 
     test("or A with itself (non-zero): A=7 → A=1", () => {
       let bfCode = ">" ++ String.repeat("+", 7) ++ "<" ++ or_(A)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -919,7 +921,7 @@ describe("VM2", () => {
 
     test("or A with itself (zero): A=0 → A=0", () => {
       let bfCode = or_(A)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -930,7 +932,7 @@ describe("VM2", () => {
     test("or with high byte set: A=(1,0), B=0 → A=1", () => {
       // A.H = 1 (256), B = 0
       let bfCode = "+" ++ or_(B)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -942,7 +944,7 @@ describe("VM2", () => {
   describe("xor_", () => {
     test("xor both non-zero: A=5, B=3 → A=0", () => {
       let bfCode = ">" ++ String.repeat("+", 5) ++ ">>>>" ++ String.repeat("+", 3) ++ "<<<<<" ++ xor_(B)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -952,7 +954,7 @@ describe("VM2", () => {
 
     test("xor A zero: A=0, B=5 → A=1", () => {
       let bfCode = ">>>>>" ++ String.repeat("+", 5) ++ "<<<<<" ++ xor_(B)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -962,7 +964,7 @@ describe("VM2", () => {
 
     test("xor B zero: A=5, B=0 → A=1", () => {
       let bfCode = ">" ++ String.repeat("+", 5) ++ "<" ++ xor_(B)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -972,7 +974,7 @@ describe("VM2", () => {
 
     test("xor both zero: A=0, B=0 → A=0", () => {
       let bfCode = xor_(B)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -982,7 +984,7 @@ describe("VM2", () => {
 
     test("xor A with itself (non-zero): A=7 → A=0", () => {
       let bfCode = ">" ++ String.repeat("+", 7) ++ "<" ++ xor_(A)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -992,7 +994,7 @@ describe("VM2", () => {
 
     test("xor A with itself (zero): A=0 → A=0", () => {
       let bfCode = xor_(A)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1003,7 +1005,7 @@ describe("VM2", () => {
     test("xor with high byte set: A=(1,0), B=0 → A=1", () => {
       // A.H = 1 (256), B = 0
       let bfCode = "+" ++ xor_(B)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1021,7 +1023,7 @@ describe("VM2", () => {
       let bfCode =
         move(B->getRegOffset + 1) ++ String.repeat("+", 42) ++ move(-(B->getRegOffset + 1)) ++
         push(B)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1039,7 +1041,7 @@ describe("VM2", () => {
         move(B->getRegOffset + 1) ++ String.repeat("+", 99) ++ move(-(B->getRegOffset + 1)) ++
         move(SP->getRegOffset + 1) ++ "+" ++ move(-(SP->getRegOffset + 1)) ++
         push(B)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1054,7 +1056,7 @@ describe("VM2", () => {
       let bfCode =
         "+" ++ move(1) ++ String.repeat("+", 5) ++ move(-1) ++
         push(A)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1072,7 +1074,7 @@ describe("VM2", () => {
         push(B) ++
         move(B->getRegOffset + 1) ++ String.repeat("+", 10) ++ move(-(B->getRegOffset + 1)) ++  // B now = 20
         push(B)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1087,7 +1089,7 @@ describe("VM2", () => {
       let bfCode =
         move(C->getRegOffset + 1) ++ String.repeat("+", 255) ++ move(-(C->getRegOffset + 1)) ++
         push(C)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1105,7 +1107,7 @@ describe("VM2", () => {
         move(B->getRegOffset + 1) ++ String.repeat("+", 42) ++ move(-(B->getRegOffset + 1)) ++
         push(B) ++
         pop(C)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1123,7 +1125,7 @@ describe("VM2", () => {
         move(B->getRegOffset + 1) ++ String.repeat("+", 10) ++ move(-(B->getRegOffset + 1)) ++  // B = 20
         push(B) ++
         pop(C)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1139,7 +1141,7 @@ describe("VM2", () => {
         push(B) ++
         pop(C) ++
         pop(D)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1156,7 +1158,7 @@ describe("VM2", () => {
         move(B->getRegOffset + 1) ++ String.repeat("+", 5) ++ move(-(B->getRegOffset + 1)) ++
         push(B) ++
         pop(C)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1170,7 +1172,7 @@ describe("VM2", () => {
         move(B->getRegOffset) ++ "+" ++ move(1) ++ String.repeat("+", 5) ++ move(-(B->getRegOffset + 1)) ++
         push(B) ++
         pop(C)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1182,7 +1184,7 @@ describe("VM2", () => {
     test("push zero value: B=0, push B, pop C → C=0", () => {
       // B is already 0, push and pop
       let bfCode = push(B) ++ pop(C)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1196,7 +1198,7 @@ describe("VM2", () => {
         move(B->getRegOffset + 1) ++ String.repeat("+", 255) ++ move(-(B->getRegOffset + 1)) ++
         push(B) ++
         pop(C)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1209,7 +1211,7 @@ describe("VM2", () => {
         move(B->getRegOffset + 1) ++ String.repeat("+", 42) ++ move(-(B->getRegOffset + 1)) ++
         push(B) ++
         pop(C)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1224,7 +1226,7 @@ describe("VM2", () => {
         push(B) ++
         push(B) ++
         pop(C)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1240,7 +1242,7 @@ describe("VM2", () => {
         push(B) ++
         pop(C) ++
         pop(D)
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1259,7 +1261,7 @@ describe("VM2", () => {
         move(-(B->getRegOffset + 1)),
         mov(B),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1276,7 +1278,7 @@ describe("VM2", () => {
         move(-(C->getRegOffset + 1)),
         mov(C),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1293,7 +1295,7 @@ describe("VM2", () => {
         move(-(A->getRegOffset + 1)),
         mov(A),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1311,7 +1313,7 @@ describe("VM2", () => {
         move(-(B->getRegOffset + 1)),
         mov(B),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1328,7 +1330,7 @@ describe("VM2", () => {
         move(-(B->getRegOffset + 1)),
         mov(B),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1345,7 +1347,7 @@ describe("VM2", () => {
         move(-(A->getRegOffset + 1)),
         mov(B),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1360,7 +1362,7 @@ describe("VM2", () => {
         move(-(B->getRegOffset + 1)),
         mov(B),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1376,7 +1378,7 @@ describe("VM2", () => {
         move(-(D->getRegOffset + 1)),
         mov(D),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1395,7 +1397,7 @@ describe("VM2", () => {
         move(-(A->getRegOffset + 1)),
         sto(B),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1412,7 +1414,7 @@ describe("VM2", () => {
         move(-(A->getRegOffset + 1)),
         sto(C),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1429,7 +1431,7 @@ describe("VM2", () => {
         move(-(A->getRegOffset + 1)),
         sto(A),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1447,7 +1449,7 @@ describe("VM2", () => {
         move(-(B->getRegOffset + 1)),
         sto(B),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1464,7 +1466,7 @@ describe("VM2", () => {
         move(-(A->getRegOffset + 1)),
         sto(B),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1481,7 +1483,7 @@ describe("VM2", () => {
         move(-(B->getRegOffset + 1)),
         sto(B),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1496,7 +1498,7 @@ describe("VM2", () => {
         move(-(A->getRegOffset + 1)),
         sto(B),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1512,7 +1514,7 @@ describe("VM2", () => {
         move(-(A->getRegOffset + 1)),
         sto(D),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1536,7 +1538,7 @@ describe("VM2", () => {
         // Load from mem[B] into A
         ld(B),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1563,7 +1565,7 @@ describe("VM2", () => {
         // Load from mem[1] into A
         ld(B),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1585,7 +1587,7 @@ describe("VM2", () => {
         // Load from mem[0] into A (should overwrite 77)
         ld(B),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1605,7 +1607,7 @@ describe("VM2", () => {
         // Load from mem[0] into A
         ld(B),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1620,7 +1622,7 @@ describe("VM2", () => {
         // Load from mem[0] into A
         ld(B),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1638,7 +1640,7 @@ describe("VM2", () => {
         // Load from mem[0] into A
         ld(B),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1670,7 +1672,7 @@ describe("VM2", () => {
         // Load from mem[2] into A
         ld(C),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1686,7 +1688,7 @@ describe("VM2", () => {
         push(C),
         ld(B),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1710,7 +1712,7 @@ describe("VM2", () => {
         // Load back from mem[0]
         ld(B),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1735,7 +1737,7 @@ describe("VM2", () => {
         // Load back from mem[1]
         ld(B),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1765,7 +1767,7 @@ describe("VM2", () => {
         // Load back
         ld(B),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1788,7 +1790,7 @@ describe("VM2", () => {
         // Load back
         ld(B),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1803,7 +1805,7 @@ describe("VM2", () => {
         // Load back
         ld(B),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1824,7 +1826,7 @@ describe("VM2", () => {
         // Load back
         ld(B),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1849,7 +1851,7 @@ describe("VM2", () => {
         // Load back from mem[2]
         ld(C),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1866,7 +1868,7 @@ describe("VM2", () => {
         // Store to mem[0]
         st(B),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1879,7 +1881,7 @@ describe("VM2", () => {
   describe("ldi", () => {
     test("ldi small value: ldi(42) → A=42", () => {
       let bfCode = [ldi(42)]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1896,7 +1898,7 @@ describe("VM2", () => {
         // Then load 0
         ldi(0),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1906,7 +1908,7 @@ describe("VM2", () => {
 
     test("ldi max byte: ldi(255) → A=255", () => {
       let bfCode = [ldi(255)]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1916,7 +1918,7 @@ describe("VM2", () => {
 
     test("ldi with overflow into high byte: ldi(256) → A=(1,0)", () => {
       let bfCode = [ldi(256)]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1927,7 +1929,7 @@ describe("VM2", () => {
     test("ldi larger value: ldi(300) → A=(1,44)", () => {
       // 300 = 256 + 44
       let bfCode = [ldi(300)]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1938,7 +1940,7 @@ describe("VM2", () => {
     test("ldi 16-bit value: ldi(1000) → A=(3,232)", () => {
       // 1000 = 3*256 + 232
       let bfCode = [ldi(1000)]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1948,7 +1950,7 @@ describe("VM2", () => {
 
     test("ldi max 16-bit: ldi(65535) → A=(255,255)", () => {
       let bfCode = [ldi(65535)]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1963,7 +1965,7 @@ describe("VM2", () => {
         move(-(A->getRegOffset + 1)),
         ldi(5),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1974,7 +1976,7 @@ describe("VM2", () => {
     test("ldi negative underflows: ldi(-1) → A=(255,255)", () => {
       // -1 mod 65536 = 65535 = (255, 255)
       let bfCode = [ldi(-1)]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -1985,7 +1987,7 @@ describe("VM2", () => {
     test("ldi negative larger: ldi(-10) → A=(255,246)", () => {
       // -10 mod 65536 = 65526 = 255*256 + 246
       let bfCode = [ldi(-10)]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2006,7 +2008,7 @@ describe("VM2", () => {
         // Load from mem[B + 0] = mem[0]
         ldo(B, 0),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2032,7 +2034,7 @@ describe("VM2", () => {
         // Load from mem[B + 2] = mem[2]
         ldo(B, 2),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2059,7 +2061,7 @@ describe("VM2", () => {
         // Load from mem[B + 1] = mem[2]
         ldo(B, 1),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2085,7 +2087,7 @@ describe("VM2", () => {
         // Load from mem[B + 2] = mem[7]
         ldo(B, 2),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2107,7 +2109,7 @@ describe("VM2", () => {
         // Load from mem[0]
         ldo(B, 0),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2129,7 +2131,7 @@ describe("VM2", () => {
         // Load from mem[C + 1] = mem[1]
         ldo(C, 1),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2151,7 +2153,7 @@ describe("VM2", () => {
         // Load should overwrite A
         ldo(B, 0),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2169,7 +2171,7 @@ describe("VM2", () => {
         // A = 0, load from mem[A + 0] = mem[0]
         ldo(A, 0),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2191,7 +2193,7 @@ describe("VM2", () => {
         // A = 0, load from mem[A + 1] = mem[1]
         ldo(A, 1),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2219,7 +2221,7 @@ describe("VM2", () => {
         // Load from mem[A + 2] = mem[3]
         ldo(A, 2),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2238,7 +2240,7 @@ describe("VM2", () => {
         move(-(A->getRegOffset + 1)),
         shiftLeft(B),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2256,7 +2258,7 @@ describe("VM2", () => {
         move(-(B->getRegOffset + 1)),
         shiftLeft(B),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2274,7 +2276,7 @@ describe("VM2", () => {
         move(-(B->getRegOffset + 1)),
         shiftLeft(B),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2292,7 +2294,7 @@ describe("VM2", () => {
         move(-(B->getRegOffset + 1)),
         shiftLeft(B),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2310,7 +2312,7 @@ describe("VM2", () => {
         move(-(B->getRegOffset + 1)),
         shiftLeft(B),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2325,7 +2327,7 @@ describe("VM2", () => {
         move(-(B->getRegOffset + 1)),
         shiftLeft(B),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2343,7 +2345,7 @@ describe("VM2", () => {
         move(-(B->getRegOffset + 1)),
         shiftLeft(B),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2362,7 +2364,7 @@ describe("VM2", () => {
         move(-(C->getRegOffset + 1)),
         shiftLeft(C),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2380,7 +2382,7 @@ describe("VM2", () => {
         move(-(A->getRegOffset + 1)),
         shiftRight(B),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2398,7 +2400,7 @@ describe("VM2", () => {
         move(-(B->getRegOffset + 1)),
         shiftRight(B),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2416,7 +2418,7 @@ describe("VM2", () => {
         move(-(B->getRegOffset + 1)),
         shiftRight(B),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2434,7 +2436,7 @@ describe("VM2", () => {
         move(-(B->getRegOffset + 1)),
         shiftRight(B),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2453,7 +2455,7 @@ describe("VM2", () => {
         move(-(B->getRegOffset + 1)),
         shiftRight(B),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2472,7 +2474,7 @@ describe("VM2", () => {
         move(-(B->getRegOffset + 1)),
         shiftRight(B),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2487,7 +2489,7 @@ describe("VM2", () => {
         move(-(B->getRegOffset + 1)),
         shiftRight(B),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2505,7 +2507,7 @@ describe("VM2", () => {
         move(-(B->getRegOffset + 1)),
         shiftRight(B),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2529,7 +2531,7 @@ describe("VM2", () => {
         move(-(B->getRegOffset + 1)),
         cmp(B),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2547,7 +2549,7 @@ describe("VM2", () => {
         move(-(B->getRegOffset + 1)),
         cmp(B),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2565,7 +2567,7 @@ describe("VM2", () => {
         move(-(B->getRegOffset + 1)),
         cmp(B),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2575,7 +2577,7 @@ describe("VM2", () => {
 
     test("cmp zeros: A=0, B=0 → EQ=1, GT=0", () => {
       let bfCode = [cmp(B)]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2590,7 +2592,7 @@ describe("VM2", () => {
         move(-(A->getRegOffset + 1)),
         cmp(B),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2605,7 +2607,7 @@ describe("VM2", () => {
         move(-(B->getRegOffset + 1)),
         cmp(B),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2627,7 +2629,7 @@ describe("VM2", () => {
         move(-(B->getRegOffset + 1)),
         cmp(B),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2648,7 +2650,7 @@ describe("VM2", () => {
         move(-(B->getRegOffset + 1)),
         cmp(B),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2663,7 +2665,7 @@ describe("VM2", () => {
         move(-(A->getRegOffset + 1)),
         cmp(A),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2681,7 +2683,7 @@ describe("VM2", () => {
         move(-(C->getRegOffset + 1)),
         cmp(C),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2705,7 +2707,7 @@ describe("VM2", () => {
         move(-(B->getRegOffset + 1)),
         cmp(B),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2734,7 +2736,7 @@ describe("VM2", () => {
         move(-(B->getRegOffset + 1)),
         cmp(B),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2747,7 +2749,7 @@ describe("VM2", () => {
   describe("jmp", () => {
     test("jmp small value: jmp(42) → IP=42", () => {
       let bfCode = [jmp(42)]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2764,7 +2766,7 @@ describe("VM2", () => {
         // Then jump to 0
         jmp(0),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2774,7 +2776,7 @@ describe("VM2", () => {
 
     test("jmp max byte: jmp(255) → IP=255", () => {
       let bfCode = [jmp(255)]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2784,7 +2786,7 @@ describe("VM2", () => {
 
     test("jmp with overflow into high byte: jmp(256) → IP=(1,0)", () => {
       let bfCode = [jmp(256)]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2795,7 +2797,7 @@ describe("VM2", () => {
     test("jmp larger value: jmp(300) → IP=(1,44)", () => {
       // 300 = 256 + 44
       let bfCode = [jmp(300)]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2806,7 +2808,7 @@ describe("VM2", () => {
     test("jmp 16-bit value: jmp(1000) → IP=(3,232)", () => {
       // 1000 = 3*256 + 232
       let bfCode = [jmp(1000)]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2816,7 +2818,7 @@ describe("VM2", () => {
 
     test("jmp max 16-bit: jmp(65535) → IP=(255,255)", () => {
       let bfCode = [jmp(65535)]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2831,7 +2833,7 @@ describe("VM2", () => {
         move(-(IP->getRegOffset + 1)),
         jmp(5),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2842,7 +2844,7 @@ describe("VM2", () => {
     test("jmp negative underflows: jmp(-1) → IP=(255,255)", () => {
       // -1 mod 65536 = 65535 = (255, 255)
       let bfCode = [jmp(-1)]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2853,7 +2855,7 @@ describe("VM2", () => {
     test("jmp negative larger: jmp(-10) → IP=(255,246)", () => {
       // -10 mod 65536 = 65526 = 255*256 + 246
       let bfCode = [jmp(-10)]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2872,7 +2874,7 @@ describe("VM2", () => {
         cmp(B),
         jeq(42),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2888,7 +2890,7 @@ describe("VM2", () => {
         cmp(B),
         jeq(42),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2904,7 +2906,7 @@ describe("VM2", () => {
         cmp(B),
         jeq(42),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2917,7 +2919,7 @@ describe("VM2", () => {
         cmp(B),  // A and B are both 0
         jeq(100),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2933,7 +2935,7 @@ describe("VM2", () => {
         cmp(B),
         jeq(1000),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2950,7 +2952,7 @@ describe("VM2", () => {
         cmp(B),
         jeq(100),  // Should not jump since 1 != 2
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2966,7 +2968,7 @@ describe("VM2", () => {
         cmp(B),
         jeq(77),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -2982,7 +2984,7 @@ describe("VM2", () => {
         cmp(B),
         jeq(42),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -3002,7 +3004,7 @@ describe("VM2", () => {
         cmp(B),
         jne(42),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -3018,7 +3020,7 @@ describe("VM2", () => {
         cmp(B),
         jne(42),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -3034,7 +3036,7 @@ describe("VM2", () => {
         cmp(B),
         jne(42),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -3047,7 +3049,7 @@ describe("VM2", () => {
         cmp(B),  // A and B are both 0
         jne(100),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -3063,7 +3065,7 @@ describe("VM2", () => {
         cmp(B),
         jne(1000),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -3080,7 +3082,7 @@ describe("VM2", () => {
         cmp(B),
         jne(100),  // Should not jump since 10 == 10
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -3096,7 +3098,7 @@ describe("VM2", () => {
         cmp(B),
         jne(77),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -3112,7 +3114,7 @@ describe("VM2", () => {
         cmp(B),
         jne(42),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -3132,7 +3134,7 @@ describe("VM2", () => {
         cmp(B),
         jgt(42),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -3148,7 +3150,7 @@ describe("VM2", () => {
         cmp(B),
         jgt(42),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -3164,7 +3166,7 @@ describe("VM2", () => {
         cmp(B),
         jgt(42),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -3177,7 +3179,7 @@ describe("VM2", () => {
         cmp(B),  // A and B are both 0
         jgt(100),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -3191,7 +3193,7 @@ describe("VM2", () => {
         cmp(B),  // B is 0
         jgt(100),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -3207,7 +3209,7 @@ describe("VM2", () => {
         cmp(B),
         jgt(1000),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -3224,7 +3226,7 @@ describe("VM2", () => {
         cmp(B),
         jgt(100),  // Should not jump since 5 < 10
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -3240,7 +3242,7 @@ describe("VM2", () => {
         cmp(B),
         jgt(77),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -3256,7 +3258,7 @@ describe("VM2", () => {
         cmp(B),
         jgt(42),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -3276,7 +3278,7 @@ describe("VM2", () => {
         cmp(B),
         jle(42),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -3292,7 +3294,7 @@ describe("VM2", () => {
         cmp(B),
         jle(42),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -3308,7 +3310,7 @@ describe("VM2", () => {
         cmp(B),
         jle(42),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -3321,7 +3323,7 @@ describe("VM2", () => {
         cmp(B),  // A and B are both 0
         jle(100),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -3337,7 +3339,7 @@ describe("VM2", () => {
         cmp(B),
         jle(1000),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -3353,7 +3355,7 @@ describe("VM2", () => {
         cmp(B),
         jle(42),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -3372,7 +3374,7 @@ describe("VM2", () => {
         cmp(B),
         jge(42),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -3388,7 +3390,7 @@ describe("VM2", () => {
         cmp(B),
         jge(42),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -3404,7 +3406,7 @@ describe("VM2", () => {
         cmp(B),
         jge(42),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -3417,7 +3419,7 @@ describe("VM2", () => {
         cmp(B),  // A and B are both 0
         jge(100),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -3433,7 +3435,7 @@ describe("VM2", () => {
         cmp(B),
         jge(1000),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -3449,7 +3451,7 @@ describe("VM2", () => {
         cmp(B),
         jge(42),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -3468,7 +3470,7 @@ describe("VM2", () => {
         cmp(B),
         jlt(42),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -3484,7 +3486,7 @@ describe("VM2", () => {
         cmp(B),
         jlt(42),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -3500,7 +3502,7 @@ describe("VM2", () => {
         cmp(B),
         jlt(42),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -3513,7 +3515,7 @@ describe("VM2", () => {
         cmp(B),  // A and B are both 0
         jlt(100),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -3529,7 +3531,7 @@ describe("VM2", () => {
         cmp(B),
         jlt(100),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -3545,7 +3547,7 @@ describe("VM2", () => {
         cmp(B),
         jlt(1000),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -3561,7 +3563,7 @@ describe("VM2", () => {
         cmp(B),
         jlt(42),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -3579,7 +3581,7 @@ describe("VM2", () => {
         move(-(B->getRegOffset + 1)),
         jmpr(B),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -3596,7 +3598,7 @@ describe("VM2", () => {
         move(-(C->getRegOffset + 1)),
         jmpr(C),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -3616,7 +3618,7 @@ describe("VM2", () => {
         move(-(B->getRegOffset + 1)),
         jmpr(B),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -3633,7 +3635,7 @@ describe("VM2", () => {
         move(-(B->getRegOffset + 1)),
         jmpr(B),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -3650,7 +3652,7 @@ describe("VM2", () => {
         move(-(IP->getRegOffset + 1)),
         jmpr(B),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -3665,7 +3667,7 @@ describe("VM2", () => {
         move(-(B->getRegOffset + 1)),
         jmpr(B),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
@@ -3681,7 +3683,7 @@ describe("VM2", () => {
         move(-(D->getRegOffset + 1)),
         jmpr(D),
       ]->Array.join("")
-      let output = bfCode->MicroInterpreter.run
+      let output = bfCode->run
 
       expect(output->Result.isOk)->Expect.toBeTrue
       let mem = output->Result.getOr([])
