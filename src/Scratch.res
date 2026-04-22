@@ -19,91 +19,100 @@ let _fibonacci = [
       sto(C),       // 3: C = fib_prev = 0
       ldi(1),       // 4: A = 1
       sto(D),       // 5: D = fib_curr = 1
-      "loop:",
-      ldi(0),       // 6: A = 0
-      cmp(B),       // 7: compare 0 with B
-      jeq(22),      // 8: if B == 0, jump to end
-      mov(D),       // 9: A = fib_curr
-      sto(E),       // 10: E = temp = fib_curr
-      add(C),       // 11: A = fib_curr + fib_prev
-      sto(D),       // 12: D = new fib_curr
-      mov(E),       // 13: A = temp
-      sto(C),       // 14: C = fib_prev = old fib_curr
-      ldi(1),       // 15: A = 1
-      sto(E),       // 16: E = 1
-      mov(B),       // 17: A = B
-      sub(E),       // 18: A = B - 1
-      sto(B),       // 19: B = B - 1
-      jmp(6),       // 20: jump back to loop
-      "end:",
-      mov(C),       // 21: A = fib(n) (result in C after n iterations)
-      jmp(100),     // 22: halt
+      "",           // 6: loop: (no-op label slot)
+      ldi(0),       // 7: A = 0
+      cmp(B),       // 8: compare 0 with B
+      jeq(22),      // 9: if B == 0, jump to end
+      mov(D),       // 10: A = fib_curr
+      sto(E),       // 11: E = temp = fib_curr
+      add(C),       // 12: A = fib_curr + fib_prev
+      sto(D),       // 13: D = new fib_curr
+      mov(E),       // 14: A = temp
+      sto(C),       // 15: C = fib_prev = old fib_curr
+      ldi(1),       // 16: A = 1
+      sto(E),       // 17: E = 1
+      mov(B),       // 18: A = B
+      sub(E),       // 19: A = B - 1
+      sto(B),       // 20: B = B - 1
+      jmp(6),       // 21: jump back to loop
+      "",           // 22: end: (no-op label slot)
+      mov(C),       // 23: A = fib(n) (result in C after n iterations)
+      jmp(100),     // 24: halt
     ]),
-    "#"
-  ]
+  ]->Array.join("")
 
-let opToName = operation => switch (operation: operation) {
-| Output => "Output"
-| Input => "Input"
-| Debug => "Debug"
-}
+let asmFib = `
+        LDI   10        ; 0:  A = 10
+        STO   B         ; 1:  B = n (counter)
+        LDI   0         ; 2:  A = 0
+        STO   C         ; 3:  C = fib_prev = 0
+        LDI   1         ; 4:  A = 1
+        STO   D         ; 5:  D = fib_curr = 1
+loop:                   ; 6:  (no-op label slot)
+        LDI   0         ; 7:  A = 0
+        CMP   B         ; 8:  compare 0 with B
+        JEQ   end       ; 9:  if B == 0, jump to end
+        MOV   D         ; 10: A = fib_curr
+        STO   E         ; 11: E = temp = fib_curr
+        ADD   C         ; 12: A = fib_curr + fib_prev
+        STO   D         ; 13: D = new fib_curr
+        MOV   E         ; 14: A = temp
+        STO   C         ; 15: C = fib_prev = old fib_curr
+        LDI   1         ; 16: A = 1
+        STO   E         ; 17: E = 1
+        MOV   B         ; 18: A = B
+        SUB   E         ; 19: A = B - 1
+        STO   B         ; 20: B = B - 1
+        JMP   loop      ; 21: jump back to loop
+end:                    ; 22: (no-op label slot)
+        MOV   C         ; 23: A = fib(n) (result in C after n iterations)
+        JMP   100       ; 24: halt
+`
 
-let rec printTree = tree => switch tree {
-| list{} => ""
-| list{OpNode(op), ...tail} => `OpNode(${op->opToName}),\n` ++ printTree(tail)
-| list{MoveNode(n), ...tail} => `MoveNode(${n->Int.toString}),\n` ++ printTree(tail)
-| list{ModifyNode(n), ...tail} => `ModifyNode(${n->Int.toString}),\n` ++ printTree(tail) 
-| list{ClearCell, ...tail} => `ClearCell,\n` ++ printTree(tail)
-| list{Split(a, b), ...tail} => `Split(${a->Int.toString}, ${b->Int.toString})\n` ++ printTree(tail)
-| list{Translate(a), ...tail} => `Translate(${a->Int.toString}),\n` ++ printTree(tail)
-| list{LoopNode(children), ...tail} =>
-  `LoopNode(list{\n${printTree(children)}})\n` ++ printTree(tail)
-| list{Copy(a, b, c), ...tail} =>
-  `Copy(${a->Int.toString}, ${b->Int.toString}, ${c->Int.toString})),\n` ++ printTree(tail)
-| list{ClearWord, ...tail} => `ClearWord,\n` ++ printTree(tail)
-| list{If(a, b, then, else_), ...tail} =>
-  `If(${a->Int.toString}, ${b->Int.toString},\n\nlist{${printTree(then)}},\n\nlist{${printTree(else_)}})\n`
-  ++ printTree(tail)
-| list{WordDec(a, b), ...tail} => `WordDec(${a->Int.toString}, ${b->Int.toString}),\n`
-  ++ printTree(tail)
+let compareOutputs = () => {
+  let direct = _fibonacci
+  let assembled = switch Assembler.assemble(asmFib) {
+  | Error(msg) => {
+      Console.log2("Assemble error:", msg)
+      ""
+    }
+  | Ok(code) => code
+  }
 
-| list{WordInc(a, b), ...tail} => `WordInc(${a->Int.toString}, ${b->Int.toString}),\n`
-  ++ printTree(tail)
-| list{WordIf(a, b, then, else_), ...tail} =>
-  `WordIf(${a->Int.toString}, ${b->Int.toString},\n\nlist{${printTree(then)}},\n\nlist{${printTree(else_)}})\n`
-  ++ printTree(tail)
-| list{Crawler, ...tail} => `Crawler,\n` ++ printTree(tail)
+  if direct == assembled {
+    Console.log("MATCH: outputs are identical")
+  } else {
+    Console.log2("MISMATCH - direct length:", direct->String.length)
+    Console.log2("MISMATCH - assembled length:", assembled->String.length)
+    // Find first differing character
+    let len = min(direct->String.length, assembled->String.length)
+    let firstDiff = ref(-1)
+    let i = ref(0)
+    while i.contents < len && firstDiff.contents == -1 {
+      if direct->String.charAt(i.contents) != assembled->String.charAt(i.contents) {
+        firstDiff := i.contents
+      }
+      i := i.contents + 1
+    }
+    switch firstDiff.contents {
+    | -1 => Console.log("Strings share a common prefix but differ in length")
+    | n  =>
+      Console.log2("First diff at char:", n)
+      Console.log2("Direct[n-10..n+10]:", direct->String.substring(~start=max(0,n-10), ~end=n+10))
+      Console.log2("Assembled[n-10..n+10]:", assembled->String.substring(~start=max(0,n-10), ~end=n+10))
+    }
+  }
 }
 
 let main = () => {
-  //[
-  //  move(SP->getRegOffset),
-  // Patterns.copy(2, (T7->getRegOffset - SP->getRegOffset) + 12),
-  //  move(1),
-  //  Patterns.copy(1, (T7->getRegOffset - SP->getRegOffset) + 12),
-  //  move((T7->getRegOffset - SP->getRegOffset) + 11),
-  //]->Array.join("")
-  //("["++Patterns.wordDec(6)+"]")
-  //Patterns.toMem(SP)
-  //Patterns.wordIf(2, 6, [], [])
-  //Patterns.if_(2, [">>+<<"], [])
-  (">+<" ++ Patterns.wordIf(2, 6, [
-    ">>>>>>>>>>+++++[-]<<<<<<<<<<"
-  ], [
-    ""
-  ]))
-  //_fibonacci->Array.join("")
-  ->listen
-  ->tokenize
-  ->parse
-  ->Result.map(foldCellIdioms)
-  ->Result.map(foldComplexIdioms)
-  ->Result.map(foldIf)
-  ->Result.map(foldWordIdioms)
-  ->Result.map(foldCrawler)
-  ->Result.map(joinAdjacentMoves)
-  ->Result.map(printTree)
-  ->Result.map(listen)
+  switch Assembler.assemble(asmFib) {
+  | Error(msg) => Console.log2("Assemble error:", msg)
+  | Ok(code) =>
+    switch MicroInterpreter.run(code) {
+    | Error(_) => Console.log("Runtime error")
+    | Ok(mem) => MicroInterpreter.memdump(mem, 0)
+    }
+  }
 }
 
-main()->ignore
+main()

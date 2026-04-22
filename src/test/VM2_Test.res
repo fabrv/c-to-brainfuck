@@ -2,7 +2,7 @@ open Test
 open VM2
 open Operations
 
-let run = Interpreter.run
+let run = MicroInterpreter.run
 
 describe("VM2", () => {
   describe("Patterns", () => {

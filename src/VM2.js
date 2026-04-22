@@ -1234,6 +1234,18 @@ function call(immediate) {
 
 let ret = pop("IP");
 
+function inc() {
+  return regInc;
+}
+
+function dec() {
+  return regDec;
+}
+
+function nop() {
+  return "";
+}
+
 function run(instructions) {
   let instructionCode = (code, i) => [
     loadAny("T0", i),
@@ -1308,6 +1320,9 @@ export {
   jmpr,
   call,
   ret,
+  inc,
+  dec,
+  nop,
   run,
 }
 /* crawler Not a pure module */

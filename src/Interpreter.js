@@ -9,6 +9,55 @@ import * as Stdlib_Option from "@rescript/runtime/lib/es6/Stdlib_Option.js";
 import * as Stdlib_Result from "@rescript/runtime/lib/es6/Stdlib_Result.js";
 import * as MicroInterpreter from "./MicroInterpreter.js";
 
+function opToName(operation) {
+  switch (operation) {
+    case "Output" :
+      return "Output";
+    case "Input" :
+      return "Input";
+    case "Debug" :
+      return "Debug";
+  }
+}
+
+function printTree(tree) {
+  if (tree === 0) {
+    return "";
+  }
+  let op = tree.hd;
+  if (typeof op !== "object") {
+    if (op === "ClearCell") {
+      return `ClearCell,\n` + printTree(tree.tl);
+    } else {
+      return `Crawler,\n` + printTree(tree.tl);
+    }
+  }
+  switch (op.TAG) {
+    case "OpNode" :
+      return `OpNode(` + opToName(op._0) + `),\n` + printTree(tree.tl);
+    case "MoveNode" :
+      return `MoveNode(` + op._0.toString() + `),\n` + printTree(tree.tl);
+    case "ModifyNode" :
+      return `ModifyNode(` + op._0.toString() + `),\n` + printTree(tree.tl);
+    case "LoopNode" :
+      return `LoopNode(list{\n` + printTree(op._0) + `}),\n` + printTree(tree.tl);
+    case "Split" :
+      return `Split(` + op._0.toString() + `, ` + op._1.toString() + `)\n` + printTree(tree.tl);
+    case "Translate" :
+      return `Translate(` + op._0.toString() + `),\n` + printTree(tree.tl);
+    case "Copy" :
+      return `Copy(` + op._0.toString() + `, ` + op._1.toString() + `, ` + op._2.toString() + `),\n` + printTree(tree.tl);
+    case "If" :
+      return `If(` + op._0.toString() + `, ` + op._1.toString() + `,\n\nlist{` + printTree(op._2) + `},\n\nlist{` + printTree(op._3) + `}),\n` + printTree(tree.tl);
+    case "WordDec" :
+      return `WordDec(` + op._0.toString() + `, ` + op._1.toString() + `),\n` + printTree(tree.tl);
+    case "WordInc" :
+      return `WordInc(` + op._0.toString() + `, ` + op._1.toString() + `),\n` + printTree(tree.tl);
+    case "WordIf" :
+      return `WordIf(` + op._0.toString() + `, ` + op._1.toString() + `,\n\nlist{` + printTree(op._2) + `},\n\nlist{` + printTree(op._3) + `}),\n` + printTree(tree.tl);
+  }
+}
+
 function makeState() {
   return {
     memory: Stdlib_Array.make(256, 0),
@@ -35,18 +84,18 @@ function set(s, v, offsetOpt) {
   };
 }
 
-function operation(s, operation$1) {
+function operation(s, operation$1, astOpt) {
+  let ast = astOpt !== undefined ? astOpt : /* [] */0;
   let dp = s.dp;
-  let memory = s.memory;
   switch (operation$1) {
     case "Output" :
       console.log(get(s, undefined));
       break;
     case "Input" :
-      memory[dp] = mod(Stdlib_Option.getOr(Stdlib_Int.fromString(prompt("Input:"), undefined), 0), 256);
+      s.memory[dp] = mod(Stdlib_Option.getOr(Stdlib_Int.fromString(prompt("Input:"), undefined), 0), 256);
       break;
     case "Debug" :
-      MicroInterpreter.memdump(memory, dp);
+      console.log(`dp: ` + dp.toString(), printTree(ast));
       break;
   }
   return s;
@@ -144,25 +193,19 @@ function exec(_s, _ast) {
     }
     let op = ast.hd;
     if (typeof op !== "object") {
-      switch (op) {
-        case "ClearCell" :
-          _ast = ast.tl;
-          _s = set(s, 0, undefined);
-          continue;
-        case "ClearWord" :
-          _ast = ast.tl;
-          _s = clearWord(s);
-          continue;
-        case "Crawler" :
-          _ast = ast.tl;
-          _s = crawler(s);
-          continue;
+      if (op === "ClearCell") {
+        _ast = ast.tl;
+        _s = set(s, 0, undefined);
+        continue;
       }
+      _ast = ast.tl;
+      _s = crawler(s);
+      continue;
     } else {
       switch (op.TAG) {
         case "OpNode" :
           _ast = ast.tl;
-          _s = operation(s, op._0);
+          _s = operation(s, op._0, ast);
           continue;
         case "MoveNode" :
           _ast = ast.tl;
@@ -219,7 +262,10 @@ function exec(_s, _ast) {
 }
 
 function run(code) {
-  return Stdlib_Result.map(Stdlib_Result.map(Stdlib_Result.map(Stdlib_Result.map(Stdlib_Result.map(Stdlib_Result.map(Stdlib_Result.map(Compiler.parse(Compiler.tokenize(code)), Compiler.foldCellIdioms), Compiler.foldComplexIdioms), Compiler.foldIf), Compiler.foldWordIdioms), Compiler.foldCrawler), Compiler.joinAdjacentMoves), ast => exec(makeState(), ast).memory);
+  return Stdlib_Result.map(Stdlib_Result.map(Stdlib_Result.map(Stdlib_Result.map(Stdlib_Result.map(Stdlib_Result.map(Stdlib_Result.map(Compiler.parse(Compiler.tokenize(code)), Compiler.foldCellIdioms), Compiler.foldComplexIdioms), Compiler.foldWordIdioms), Compiler.foldCrawler), Compiler.joinAdjacentMoves), ast => {
+    console.log(printTree(ast));
+    return ast;
+  }), ast => exec(makeState(), ast).memory);
 }
 
 function harness(name, fn, code) {
@@ -231,12 +277,17 @@ function harness(name, fn, code) {
 }
 
 function test() {
-  let code = ">+<" + VM2.Patterns.wordIf(2, 6, [">>>>>>>>>>+++++[-]<<<<<<<<<<"], [""]);
+  let code = [
+    "#",
+    VM2.jne(5)
+  ].join("");
   harness("MICRO", MicroInterpreter.run, code);
   harness("COMPLETE", run, code);
 }
 
 export {
+  opToName,
+  printTree,
   makeState,
   get,
   mod,

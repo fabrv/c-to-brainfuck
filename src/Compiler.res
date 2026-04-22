@@ -195,7 +195,6 @@ type rec idiomTree =
 | Split(int, int)
 | Translate(int)
 | Copy(int, int, int)
-| ClearWord
 | If(int, int, list<idiomTree>, list<idiomTree>)
 | WordDec(int, int)
 | WordInc(int, int)
@@ -260,12 +259,6 @@ let rec foldComplexIdioms = (tree: list<idiomTree>) => {
         Copy(split1, split2, offset),
         ...foldComplexIdioms(tail)
       }
-  | list{
-      ClearCell,
-      MoveNode(1),
-      ClearCell,
-      ...tail
-    } => list{ClearWord, ...foldComplexIdioms(tail)}
   | list{LoopNode(children), ...tail} =>
     list{LoopNode(foldComplexIdioms(children)), ...foldComplexIdioms(tail)}
   | list{head, ...tail} => list{head, ...foldComplexIdioms(tail)}
@@ -280,7 +273,9 @@ let rec foldIf = (tree: list<idiomTree>) => {
 
       switch reversed {
       | list{
-          ClearWord,
+          ClearCell,
+          MoveNode(1),
+          ClearCell,
           MoveNode(b),
           ...tail
         } => Some(list{
@@ -288,7 +283,7 @@ let rec foldIf = (tree: list<idiomTree>) => {
           ...tail->List.reverse,
           MoveNode(b-offset) 
         })
-      | list{ClearWord} if (a == -1) => Some(list{})
+      | list{ClearCell, MoveNode(1),ClearCell,} if (a == -1) => Some(list{})
       | _ => None
       }
     | _ => None
@@ -305,7 +300,7 @@ let rec foldIf = (tree: list<idiomTree>) => {
           ClearCell,
           MoveNode(b),
           ...tail
-        } if a == -b => Some(list{
+        } => Some(list{
           MoveNode(a+offset),
           ...tail,
           MoveNode(b-offset)
@@ -322,7 +317,9 @@ let rec foldIf = (tree: list<idiomTree>) => {
   | list{} => list{}
   | list{
       MoveNode(i),
-      ClearWord,
+      ClearCell,
+      MoveNode(1),
+      ClearCell,
       MoveNode(a),
       Copy(b, c, d),
       ModifyNode(1),
@@ -345,7 +342,9 @@ let rec foldIf = (tree: list<idiomTree>) => {
       }
       | _ => list{
           MoveNode(i),
-          ClearWord,
+          ClearCell,
+          MoveNode(1),
+          ClearCell,
           MoveNode(a),
           Copy(b, c, d),
           ModifyNode(1),
@@ -366,7 +365,12 @@ let rec foldIf = (tree: list<idiomTree>) => {
 let rec foldWordIdioms = (tree: list<idiomTree>) => {
   let getTrueBlock = (block: list<idiomTree>, offset) => {
     switch block {
-    | list{ClearWord, MoveNode(_)} => Some(list{})
+    | list{
+      ClearCell,
+      MoveNode(1),
+      ClearCell,
+      MoveNode(_)
+    } => Some(list{})
     | list{ClearCell, MoveNode(a), ...tail} =>
       let reversed = tail->List.reverse
 
@@ -439,7 +443,9 @@ let rec foldWordIdioms = (tree: list<idiomTree>) => {
     }
   | list{
       MoveNode(y),
-      ClearWord,
+      ClearCell,
+      MoveNode(1),
+      ClearCell,
       MoveNode(a),
       If(
         b,
@@ -476,7 +482,9 @@ let rec foldWordIdioms = (tree: list<idiomTree>) => {
         }
       | _ => list{
           MoveNode(y),
-          ClearWord,
+          ClearCell,
+          MoveNode(1),
+          ClearCell,
           MoveNode(a),
           If(
             b,

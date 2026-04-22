@@ -442,26 +442,7 @@ function foldComplexIdioms(tree) {
     return /* [] */0;
   }
   let children = tree.hd;
-  if (typeof children !== "object") {
-    if (children === "ClearCell") {
-      let match = tree.tl;
-      if (match !== 0) {
-        let match$1 = match.hd;
-        if (typeof match$1 === "object" && match$1.TAG === "MoveNode" && match$1._0 === 1) {
-          let match$2 = match.tl;
-          if (match$2 !== 0) {
-            let tmp = match$2.hd;
-            if (typeof tmp !== "object" && tmp === "ClearCell") {
-              return {
-                hd: "ClearWord",
-                tl: foldComplexIdioms(match$2.tl)
-              };
-            }
-          }
-        }
-      }
-    }
-  } else {
+  if (typeof children === "object") {
     switch (children.TAG) {
       case "LoopNode" :
         return {
@@ -472,15 +453,15 @@ function foldComplexIdioms(tree) {
           tl: foldComplexIdioms(tree.tl)
         };
       case "Split" :
-        let match$3 = tree.tl;
-        if (match$3 !== 0) {
-          let offset = match$3.hd;
+        let match = tree.tl;
+        if (match !== 0) {
+          let offset = match.hd;
           if (typeof offset === "object" && offset.TAG === "MoveNode") {
-            let match$4 = match$3.tl;
-            if (match$4 !== 0) {
-              let negOffset = match$4.hd;
+            let match$1 = match.tl;
+            if (match$1 !== 0) {
+              let negOffset = match$1.hd;
               if (typeof negOffset === "object" && negOffset.TAG === "Translate") {
-                let tail = match$4.tl;
+                let tail = match$1.tl;
                 let negOffset$1 = negOffset._0;
                 let offset$1 = offset._0;
                 let split2 = children._1;
@@ -564,18 +545,43 @@ function foldIf(tree) {
     if (typeof tmp === "object") {
       return;
     }
-    if (tmp !== "ClearWord") {
+    if (tmp !== "ClearCell") {
       return;
     }
     let match = reversed.tl;
     if (match === 0) {
+      return;
+    }
+    let match$1 = match.hd;
+    if (typeof match$1 !== "object") {
+      return;
+    }
+    if (match$1.TAG !== "MoveNode") {
+      return;
+    }
+    if (match$1._0 !== 1) {
+      return;
+    }
+    let match$2 = match.tl;
+    if (match$2 === 0) {
+      return;
+    }
+    let tmp$1 = match$2.hd;
+    if (typeof tmp$1 === "object") {
+      return;
+    }
+    if (tmp$1 !== "ClearCell") {
+      return;
+    }
+    let match$3 = match$2.tl;
+    if (match$3 === 0) {
       if (a$1 === -1) {
         return /* [] */0;
       } else {
         return;
       }
     }
-    let b = match.hd;
+    let b = match$3.hd;
     if (typeof b !== "object" || b.TAG !== "MoveNode") {
       return;
     } else {
@@ -585,7 +591,7 @@ function foldIf(tree) {
             TAG: "MoveNode",
             _0: a$1 + (offset + 1 | 0) | 0
           },
-          tl: Stdlib_List.reverse(match.tl)
+          tl: Stdlib_List.reverse(match$3.tl)
         },
         {
           hd: {
@@ -629,14 +635,9 @@ function foldIf(tree) {
       }
     }
     let b = match.hd;
-    if (typeof b !== "object") {
+    if (typeof b !== "object" || b.TAG !== "MoveNode") {
       return;
-    }
-    if (b.TAG !== "MoveNode") {
-      return;
-    }
-    let b$1 = b._0;
-    if (a$1 === (-b$1 | 0)) {
+    } else {
       return Belt_List.concatMany([
         {
           hd: {
@@ -648,7 +649,7 @@ function foldIf(tree) {
         {
           hd: {
             TAG: "MoveNode",
-            _0: b$1 - offset | 0
+            _0: b._0 - offset | 0
           },
           tl: /* [] */0
         }
@@ -665,147 +666,168 @@ function foldIf(tree) {
         let match = tree.tl;
         if (match !== 0) {
           let tmp = match.hd;
-          if (typeof tmp !== "object" && tmp === "ClearWord") {
+          if (typeof tmp !== "object" && tmp === "ClearCell") {
             let match$1 = match.tl;
             if (match$1 !== 0) {
-              let a = match$1.hd;
-              if (typeof a === "object" && a.TAG === "MoveNode") {
-                let match$2 = match$1.tl;
-                if (match$2 !== 0) {
-                  let match$3 = match$2.hd;
-                  if (typeof match$3 === "object" && match$3.TAG === "Copy") {
-                    let match$4 = match$2.tl;
+              let match$2 = match$1.hd;
+              if (typeof match$2 === "object" && match$2.TAG === "MoveNode" && match$2._0 === 1) {
+                let match$3 = match$1.tl;
+                if (match$3 !== 0) {
+                  let tmp$1 = match$3.hd;
+                  if (typeof tmp$1 !== "object" && tmp$1 === "ClearCell") {
+                    let match$4 = match$3.tl;
                     if (match$4 !== 0) {
-                      let match$5 = match$4.hd;
-                      if (typeof match$5 === "object" && match$5.TAG === "ModifyNode" && match$5._0 === 1) {
-                        let match$6 = match$4.tl;
-                        if (match$6 !== 0) {
-                          let match$7 = match$6.hd;
-                          if (typeof match$7 === "object" && match$7.TAG === "MoveNode" && match$7._0 === 1) {
-                            let match$8 = match$6.tl;
-                            if (match$8 !== 0) {
-                              let thenBlock = match$8.hd;
-                              if (typeof thenBlock === "object" && thenBlock.TAG === "LoopNode") {
-                                let match$9 = match$8.tl;
+                      let a = match$4.hd;
+                      if (typeof a === "object" && a.TAG === "MoveNode") {
+                        let match$5 = match$4.tl;
+                        if (match$5 !== 0) {
+                          let match$6 = match$5.hd;
+                          if (typeof match$6 === "object" && match$6.TAG === "Copy") {
+                            let match$7 = match$5.tl;
+                            if (match$7 !== 0) {
+                              let match$8 = match$7.hd;
+                              if (typeof match$8 === "object" && match$8.TAG === "ModifyNode" && match$8._0 === 1) {
+                                let match$9 = match$7.tl;
                                 if (match$9 !== 0) {
                                   let match$10 = match$9.hd;
-                                  if (typeof match$10 === "object" && match$10.TAG === "MoveNode" && match$10._0 === -1) {
+                                  if (typeof match$10 === "object" && match$10.TAG === "MoveNode" && match$10._0 === 1) {
                                     let match$11 = match$9.tl;
                                     if (match$11 !== 0) {
-                                      let elseBlock = match$11.hd;
-                                      if (typeof elseBlock === "object" && elseBlock.TAG === "LoopNode") {
+                                      let thenBlock = match$11.hd;
+                                      if (typeof thenBlock === "object" && thenBlock.TAG === "LoopNode") {
                                         let match$12 = match$11.tl;
                                         if (match$12 !== 0) {
-                                          let j = match$12.hd;
-                                          if (typeof j === "object" && j.TAG === "MoveNode") {
-                                            let c = match$3._1;
-                                            let a$1 = a._0;
-                                            if (a$1 === (-c | 0)) {
-                                              let tail = match$12.tl;
-                                              let j$1 = j._0;
-                                              let elseBlock$1 = elseBlock._0;
-                                              let thenBlock$1 = thenBlock._0;
-                                              let b = match$3._0;
-                                              let i$1 = i._0;
-                                              let trueBlock = getTrueBlock(thenBlock$1, b);
-                                              let falseBlock = getFalseBlock(elseBlock$1, b);
-                                              let exit = 0;
-                                              if (trueBlock !== undefined) {
-                                                if (falseBlock !== undefined) {
-                                                  return {
-                                                    hd: {
-                                                      TAG: "MoveNode",
-                                                      _0: i$1 - b | 0
-                                                    },
-                                                    tl: {
-                                                      hd: {
-                                                        TAG: "If",
-                                                        _0: b,
-                                                        _1: c,
-                                                        _2: foldIf(trueBlock),
-                                                        _3: foldIf(falseBlock)
-                                                      },
-                                                      tl: {
-                                                        hd: {
-                                                          TAG: "MoveNode",
-                                                          _0: b
-                                                        },
-                                                        tl: foldIf({
-                                                          hd: {
-                                                            TAG: "MoveNode",
-                                                            _0: j$1
-                                                          },
-                                                          tl: tail
-                                                        })
-                                                      }
-                                                    }
-                                                  };
-                                                }
-                                                exit = 2;
-                                              } else {
-                                                exit = 2;
-                                              }
-                                              if (exit === 2) {
-                                                return {
-                                                  hd: {
-                                                    TAG: "MoveNode",
-                                                    _0: i$1
-                                                  },
-                                                  tl: {
-                                                    hd: "ClearWord",
-                                                    tl: {
-                                                      hd: {
-                                                        TAG: "MoveNode",
-                                                        _0: a$1
-                                                      },
-                                                      tl: {
-                                                        hd: {
-                                                          TAG: "Copy",
-                                                          _0: b,
-                                                          _1: c,
-                                                          _2: match$3._2
-                                                        },
-                                                        tl: {
-                                                          hd: {
-                                                            TAG: "ModifyNode",
-                                                            _0: 1
-                                                          },
-                                                          tl: {
+                                          let match$13 = match$12.hd;
+                                          if (typeof match$13 === "object" && match$13.TAG === "MoveNode" && match$13._0 === -1) {
+                                            let match$14 = match$12.tl;
+                                            if (match$14 !== 0) {
+                                              let elseBlock = match$14.hd;
+                                              if (typeof elseBlock === "object" && elseBlock.TAG === "LoopNode") {
+                                                let match$15 = match$14.tl;
+                                                if (match$15 !== 0) {
+                                                  let j = match$15.hd;
+                                                  if (typeof j === "object" && j.TAG === "MoveNode") {
+                                                    let c = match$6._1;
+                                                    let a$1 = a._0;
+                                                    if (a$1 === (-c | 0)) {
+                                                      let tail = match$15.tl;
+                                                      let j$1 = j._0;
+                                                      let elseBlock$1 = elseBlock._0;
+                                                      let thenBlock$1 = thenBlock._0;
+                                                      let b = match$6._0;
+                                                      let i$1 = i._0;
+                                                      let trueBlock = getTrueBlock(thenBlock$1, b);
+                                                      let falseBlock = getFalseBlock(elseBlock$1, b);
+                                                      let exit = 0;
+                                                      if (trueBlock !== undefined) {
+                                                        if (falseBlock !== undefined) {
+                                                          return {
                                                             hd: {
                                                               TAG: "MoveNode",
-                                                              _0: 1
+                                                              _0: i$1 - b | 0
                                                             },
                                                             tl: {
                                                               hd: {
-                                                                TAG: "LoopNode",
-                                                                _0: thenBlock$1
+                                                                TAG: "If",
+                                                                _0: b,
+                                                                _1: c,
+                                                                _2: foldIf(trueBlock),
+                                                                _3: foldIf(falseBlock)
                                                               },
                                                               tl: {
                                                                 hd: {
                                                                   TAG: "MoveNode",
-                                                                  _0: -1
+                                                                  _0: b
                                                                 },
+                                                                tl: foldIf({
+                                                                  hd: {
+                                                                    TAG: "MoveNode",
+                                                                    _0: j$1
+                                                                  },
+                                                                  tl: tail
+                                                                })
+                                                              }
+                                                            }
+                                                          };
+                                                        }
+                                                        exit = 2;
+                                                      } else {
+                                                        exit = 2;
+                                                      }
+                                                      if (exit === 2) {
+                                                        return {
+                                                          hd: {
+                                                            TAG: "MoveNode",
+                                                            _0: i$1
+                                                          },
+                                                          tl: {
+                                                            hd: "ClearCell",
+                                                            tl: {
+                                                              hd: {
+                                                                TAG: "MoveNode",
+                                                                _0: 1
+                                                              },
+                                                              tl: {
+                                                                hd: "ClearCell",
                                                                 tl: {
                                                                   hd: {
-                                                                    TAG: "LoopNode",
-                                                                    _0: elseBlock$1
+                                                                    TAG: "MoveNode",
+                                                                    _0: a$1
                                                                   },
                                                                   tl: {
                                                                     hd: {
-                                                                      TAG: "MoveNode",
-                                                                      _0: j$1
+                                                                      TAG: "Copy",
+                                                                      _0: b,
+                                                                      _1: c,
+                                                                      _2: match$6._2
                                                                     },
-                                                                    tl: foldIf(tail)
+                                                                    tl: {
+                                                                      hd: {
+                                                                        TAG: "ModifyNode",
+                                                                        _0: 1
+                                                                      },
+                                                                      tl: {
+                                                                        hd: {
+                                                                          TAG: "MoveNode",
+                                                                          _0: 1
+                                                                        },
+                                                                        tl: {
+                                                                          hd: {
+                                                                            TAG: "LoopNode",
+                                                                            _0: thenBlock$1
+                                                                          },
+                                                                          tl: {
+                                                                            hd: {
+                                                                              TAG: "MoveNode",
+                                                                              _0: -1
+                                                                            },
+                                                                            tl: {
+                                                                              hd: {
+                                                                                TAG: "LoopNode",
+                                                                                _0: elseBlock$1
+                                                                              },
+                                                                              tl: {
+                                                                                hd: {
+                                                                                  TAG: "MoveNode",
+                                                                                  _0: j$1
+                                                                                },
+                                                                                tl: foldIf(tail)
+                                                                              }
+                                                                            }
+                                                                          }
+                                                                        }
+                                                                      }
+                                                                    }
                                                                   }
                                                                 }
                                                               }
                                                             }
                                                           }
-                                                        }
+                                                        };
                                                       }
                                                     }
                                                   }
-                                                };
+                                                }
                                               }
                                             }
                                           }
@@ -852,90 +874,90 @@ function foldWordIdioms(tree) {
     if (typeof tmp === "object") {
       return;
     }
-    switch (tmp) {
-      case "ClearCell" :
-        let match = block.tl;
-        if (match === 0) {
-          return;
-        }
-        let a = match.hd;
-        if (typeof a !== "object") {
-          return;
-        }
-        if (a.TAG !== "MoveNode") {
-          return;
-        }
-        let a$1 = a._0;
-        let reversed = Stdlib_List.reverse(match.tl);
-        if (reversed === 0) {
-          return;
-        }
-        let match$1 = reversed.hd;
-        if (typeof match$1 !== "object") {
-          return;
-        }
-        if (match$1.TAG !== "MoveNode") {
-          return;
-        }
-        if (match$1._0 !== -1) {
-          return;
-        }
-        let match$2 = reversed.tl;
-        if (match$2 === 0) {
-          return;
-        }
-        let tmp$1 = match$2.hd;
-        if (typeof tmp$1 === "object") {
-          return;
-        }
-        if (tmp$1 !== "ClearCell") {
-          return;
-        }
-        let match$3 = match$2.tl;
-        if (match$3 === 0) {
-          return;
-        }
-        let b = match$3.hd;
-        if (typeof b !== "object") {
-          return;
-        }
-        if (b.TAG !== "MoveNode") {
-          return;
-        }
-        let b$1 = b._0;
-        if ((a$1 + b$1 | 0) === 1) {
-          return Belt_List.concatMany([
-            {
-              hd: {
-                TAG: "MoveNode",
-                _0: a$1 + offset | 0
-              },
-              tl: Stdlib_List.reverse(match$3.tl)
-            },
-            {
-              hd: {
-                TAG: "MoveNode",
-                _0: b$1 - (offset + 1 | 0) | 0
-              },
-              tl: /* [] */0
+    if (tmp !== "ClearCell") {
+      return;
+    }
+    let match = block.tl;
+    if (match === 0) {
+      return;
+    }
+    let a = match.hd;
+    if (typeof a !== "object") {
+      return;
+    }
+    if (a.TAG !== "MoveNode") {
+      return;
+    }
+    let a$1 = a._0;
+    if (a$1 === 1) {
+      let match$1 = match.tl;
+      if (match$1 !== 0) {
+        let tmp$1 = match$1.hd;
+        if (typeof tmp$1 !== "object" && tmp$1 === "ClearCell") {
+          let match$2 = match$1.tl;
+          if (match$2 !== 0) {
+            let tmp$2 = match$2.hd;
+            if (typeof tmp$2 === "object" && tmp$2.TAG === "MoveNode" && match$2.tl === 0) {
+              return /* [] */0;
             }
-          ]);
-        } else {
-          return;
+          }
         }
-      case "ClearWord" :
-        let match$4 = block.tl;
-        if (match$4 === 0) {
-          return;
+      }
+    }
+    let reversed = Stdlib_List.reverse(match.tl);
+    if (reversed === 0) {
+      return;
+    }
+    let match$3 = reversed.hd;
+    if (typeof match$3 !== "object") {
+      return;
+    }
+    if (match$3.TAG !== "MoveNode") {
+      return;
+    }
+    if (match$3._0 !== -1) {
+      return;
+    }
+    let match$4 = reversed.tl;
+    if (match$4 === 0) {
+      return;
+    }
+    let tmp$3 = match$4.hd;
+    if (typeof tmp$3 === "object") {
+      return;
+    }
+    if (tmp$3 !== "ClearCell") {
+      return;
+    }
+    let match$5 = match$4.tl;
+    if (match$5 === 0) {
+      return;
+    }
+    let b = match$5.hd;
+    if (typeof b !== "object") {
+      return;
+    }
+    if (b.TAG !== "MoveNode") {
+      return;
+    }
+    let b$1 = b._0;
+    if ((a$1 + b$1 | 0) === 1) {
+      return Belt_List.concatMany([
+        {
+          hd: {
+            TAG: "MoveNode",
+            _0: a$1 + offset | 0
+          },
+          tl: Stdlib_List.reverse(match$5.tl)
+        },
+        {
+          hd: {
+            TAG: "MoveNode",
+            _0: b$1 - (offset + 1 | 0) | 0
+          },
+          tl: /* [] */0
         }
-        let tmp$2 = match$4.hd;
-        if (typeof tmp$2 !== "object" || tmp$2.TAG !== "MoveNode" || match$4.tl !== 0) {
-          return;
-        } else {
-          return /* [] */0;
-        }
-      default:
-        return;
+      ]);
     }
   };
   let getFalseBlock = (block, offset) => {
@@ -1008,285 +1030,306 @@ function foldWordIdioms(tree) {
           let match$1 = match.hd;
           let i$1 = i._0;
           if (typeof match$1 !== "object") {
-            if (match$1 === "ClearWord") {
+            if (match$1 === "ClearCell") {
               let match$2 = match.tl;
               if (match$2 !== 0) {
-                let a = match$2.hd;
-                if (typeof a === "object" && a.TAG === "MoveNode") {
-                  let match$3 = match$2.tl;
-                  if (match$3 !== 0) {
-                    let match$4 = match$3.hd;
-                    if (typeof match$4 === "object" && match$4.TAG === "If") {
-                      let match$5 = match$4._2;
+                let match$3 = match$2.hd;
+                if (typeof match$3 === "object" && match$3.TAG === "MoveNode" && match$3._0 === 1) {
+                  let match$4 = match$2.tl;
+                  if (match$4 !== 0) {
+                    let tmp = match$4.hd;
+                    if (typeof tmp !== "object" && tmp === "ClearCell") {
+                      let match$5 = match$4.tl;
                       if (match$5 !== 0) {
-                        let d = match$5.hd;
-                        if (typeof d === "object" && d.TAG === "MoveNode") {
+                        let a = match$5.hd;
+                        if (typeof a === "object" && a.TAG === "MoveNode") {
                           let match$6 = match$5.tl;
                           if (match$6 !== 0) {
                             let match$7 = match$6.hd;
-                            if (typeof match$7 === "object" && match$7.TAG === "ModifyNode" && match$7._0 === 1) {
-                              let match$8 = match$6.tl;
+                            if (typeof match$7 === "object" && match$7.TAG === "If") {
+                              let match$8 = match$7._2;
                               if (match$8 !== 0) {
-                                let e = match$8.hd;
-                                if (typeof e === "object" && e.TAG === "MoveNode" && match$8.tl === 0) {
-                                  let match$9 = match$4._3;
+                                let d = match$8.hd;
+                                if (typeof d === "object" && d.TAG === "MoveNode") {
+                                  let match$9 = match$8.tl;
                                   if (match$9 !== 0) {
-                                    let f = match$9.hd;
-                                    if (typeof f === "object" && f.TAG === "MoveNode") {
-                                      let match$10 = match$9.tl;
-                                      if (match$10 !== 0) {
-                                        let match$11 = match$10.hd;
-                                        if (typeof match$11 === "object" && match$11.TAG === "ModifyNode" && match$11._0 === 1) {
-                                          let match$12 = match$10.tl;
+                                    let match$10 = match$9.hd;
+                                    if (typeof match$10 === "object" && match$10.TAG === "ModifyNode" && match$10._0 === 1) {
+                                      let match$11 = match$9.tl;
+                                      if (match$11 !== 0) {
+                                        let e = match$11.hd;
+                                        if (typeof e === "object" && e.TAG === "MoveNode" && match$11.tl === 0) {
+                                          let match$12 = match$7._3;
                                           if (match$12 !== 0) {
-                                            let g = match$12.hd;
-                                            if (typeof g === "object" && g.TAG === "MoveNode" && match$12.tl === 0) {
-                                              let match$13 = match$3.tl;
+                                            let f = match$12.hd;
+                                            if (typeof f === "object" && f.TAG === "MoveNode") {
+                                              let match$13 = match$12.tl;
                                               if (match$13 !== 0) {
                                                 let match$14 = match$13.hd;
-                                                if (typeof match$14 === "object" && match$14.TAG === "MoveNode" && match$14._0 === 2) {
+                                                if (typeof match$14 === "object" && match$14.TAG === "ModifyNode" && match$14._0 === 1) {
                                                   let match$15 = match$13.tl;
                                                   if (match$15 !== 0) {
-                                                    let match$16 = match$15.hd;
-                                                    if (typeof match$16 === "object" && match$16.TAG === "MoveNode" && match$16._0 === -1) {
-                                                      let match$17 = match$15.tl;
-                                                      if (match$17 !== 0) {
-                                                        let match$18 = match$17.hd;
-                                                        if (typeof match$18 === "object" && match$18.TAG === "If") {
-                                                          let match$19 = match$18._2;
-                                                          if (match$19 !== 0) {
-                                                            let j = match$19.hd;
-                                                            if (typeof j === "object" && j.TAG === "MoveNode") {
-                                                              let match$20 = match$19.tl;
+                                                    let g = match$15.hd;
+                                                    if (typeof g === "object" && g.TAG === "MoveNode" && match$15.tl === 0) {
+                                                      let match$16 = match$6.tl;
+                                                      if (match$16 !== 0) {
+                                                        let match$17 = match$16.hd;
+                                                        if (typeof match$17 === "object" && match$17.TAG === "MoveNode" && match$17._0 === 2) {
+                                                          let match$18 = match$16.tl;
+                                                          if (match$18 !== 0) {
+                                                            let match$19 = match$18.hd;
+                                                            if (typeof match$19 === "object" && match$19.TAG === "MoveNode" && match$19._0 === -1) {
+                                                              let match$20 = match$18.tl;
                                                               if (match$20 !== 0) {
                                                                 let match$21 = match$20.hd;
-                                                                if (typeof match$21 === "object" && match$21.TAG === "ModifyNode" && match$21._0 === 1) {
-                                                                  let match$22 = match$20.tl;
+                                                                if (typeof match$21 === "object" && match$21.TAG === "If") {
+                                                                  let match$22 = match$21._2;
                                                                   if (match$22 !== 0) {
-                                                                    let k = match$22.hd;
-                                                                    if (typeof k === "object" && k.TAG === "MoveNode" && match$22.tl === 0) {
-                                                                      let match$23 = match$18._3;
+                                                                    let j = match$22.hd;
+                                                                    if (typeof j === "object" && j.TAG === "MoveNode") {
+                                                                      let match$23 = match$22.tl;
                                                                       if (match$23 !== 0) {
-                                                                        let l = match$23.hd;
-                                                                        if (typeof l === "object" && l.TAG === "MoveNode") {
-                                                                          let match$24 = match$23.tl;
-                                                                          if (match$24 !== 0) {
-                                                                            let match$25 = match$24.hd;
-                                                                            if (typeof match$25 === "object" && match$25.TAG === "ModifyNode" && match$25._0 === 1) {
-                                                                              let match$26 = match$24.tl;
+                                                                        let match$24 = match$23.hd;
+                                                                        if (typeof match$24 === "object" && match$24.TAG === "ModifyNode" && match$24._0 === 1) {
+                                                                          let match$25 = match$23.tl;
+                                                                          if (match$25 !== 0) {
+                                                                            let k = match$25.hd;
+                                                                            if (typeof k === "object" && k.TAG === "MoveNode" && match$25.tl === 0) {
+                                                                              let match$26 = match$21._3;
                                                                               if (match$26 !== 0) {
-                                                                                let m = match$26.hd;
-                                                                                if (typeof m === "object" && m.TAG === "MoveNode" && match$26.tl === 0) {
-                                                                                  let match$27 = match$17.tl;
+                                                                                let l = match$26.hd;
+                                                                                if (typeof l === "object" && l.TAG === "MoveNode") {
+                                                                                  let match$27 = match$26.tl;
                                                                                   if (match$27 !== 0) {
-                                                                                    let n = match$27.hd;
-                                                                                    if (typeof n === "object" && n.TAG === "MoveNode") {
-                                                                                      let match$28 = match$27.tl;
-                                                                                      if (match$28 !== 0) {
-                                                                                        let o = match$28.hd;
-                                                                                        if (typeof o === "object" && o.TAG === "MoveNode") {
-                                                                                          let match$29 = match$28.tl;
-                                                                                          if (match$29 !== 0) {
-                                                                                            let thenBlock = match$29.hd;
-                                                                                            if (typeof thenBlock === "object" && thenBlock.TAG === "LoopNode") {
-                                                                                              let match$30 = match$29.tl;
-                                                                                              if (match$30 !== 0) {
-                                                                                                let match$31 = match$30.hd;
-                                                                                                if (typeof match$31 === "object" && match$31.TAG === "MoveNode" && match$31._0 === 1) {
-                                                                                                  let match$32 = match$30.tl;
+                                                                                    let match$28 = match$27.hd;
+                                                                                    if (typeof match$28 === "object" && match$28.TAG === "ModifyNode" && match$28._0 === 1) {
+                                                                                      let match$29 = match$27.tl;
+                                                                                      if (match$29 !== 0) {
+                                                                                        let m = match$29.hd;
+                                                                                        if (typeof m === "object" && m.TAG === "MoveNode" && match$29.tl === 0) {
+                                                                                          let match$30 = match$20.tl;
+                                                                                          if (match$30 !== 0) {
+                                                                                            let n = match$30.hd;
+                                                                                            if (typeof n === "object" && n.TAG === "MoveNode") {
+                                                                                              let match$31 = match$30.tl;
+                                                                                              if (match$31 !== 0) {
+                                                                                                let o = match$31.hd;
+                                                                                                if (typeof o === "object" && o.TAG === "MoveNode") {
+                                                                                                  let match$32 = match$31.tl;
                                                                                                   if (match$32 !== 0) {
-                                                                                                    let elseBlock = match$32.hd;
-                                                                                                    if (typeof elseBlock === "object" && elseBlock.TAG === "LoopNode") {
+                                                                                                    let thenBlock = match$32.hd;
+                                                                                                    if (typeof thenBlock === "object" && thenBlock.TAG === "LoopNode") {
                                                                                                       let match$33 = match$32.tl;
                                                                                                       if (match$33 !== 0) {
-                                                                                                        let z = match$33.hd;
-                                                                                                        if (typeof z === "object" && z.TAG === "MoveNode") {
-                                                                                                          let tail = match$33.tl;
-                                                                                                          let z$1 = z._0;
-                                                                                                          let elseBlock$1 = elseBlock._0;
-                                                                                                          let thenBlock$1 = thenBlock._0;
-                                                                                                          let d$1 = d._0;
-                                                                                                          let b = match$4._0;
-                                                                                                          let trueBlock = getTrueBlock(thenBlock$1, d$1);
-                                                                                                          let falseBlock = getFalseBlock(elseBlock$1, d$1);
-                                                                                                          let exit = 0;
-                                                                                                          if (trueBlock !== undefined) {
-                                                                                                            if (falseBlock !== undefined) {
-                                                                                                              return {
-                                                                                                                hd: {
-                                                                                                                  TAG: "MoveNode",
-                                                                                                                  _0: i$1 - d$1 | 0
-                                                                                                                },
-                                                                                                                tl: {
-                                                                                                                  hd: {
-                                                                                                                    TAG: "WordIf",
-                                                                                                                    _0: b,
-                                                                                                                    _1: d$1,
-                                                                                                                    _2: foldWordIdioms(trueBlock),
-                                                                                                                    _3: foldWordIdioms(falseBlock)
-                                                                                                                  },
-                                                                                                                  tl: {
-                                                                                                                    hd: {
-                                                                                                                      TAG: "MoveNode",
-                                                                                                                      _0: z$1
-                                                                                                                    },
-                                                                                                                    tl: foldWordIdioms({
-                                                                                                                      hd: {
-                                                                                                                        TAG: "MoveNode",
-                                                                                                                        _0: d$1 + 1 | 0
-                                                                                                                      },
-                                                                                                                      tl: tail
-                                                                                                                    })
+                                                                                                        let match$34 = match$33.hd;
+                                                                                                        if (typeof match$34 === "object" && match$34.TAG === "MoveNode" && match$34._0 === 1) {
+                                                                                                          let match$35 = match$33.tl;
+                                                                                                          if (match$35 !== 0) {
+                                                                                                            let elseBlock = match$35.hd;
+                                                                                                            if (typeof elseBlock === "object" && elseBlock.TAG === "LoopNode") {
+                                                                                                              let match$36 = match$35.tl;
+                                                                                                              if (match$36 !== 0) {
+                                                                                                                let z = match$36.hd;
+                                                                                                                if (typeof z === "object" && z.TAG === "MoveNode") {
+                                                                                                                  let tail = match$36.tl;
+                                                                                                                  let z$1 = z._0;
+                                                                                                                  let elseBlock$1 = elseBlock._0;
+                                                                                                                  let thenBlock$1 = thenBlock._0;
+                                                                                                                  let d$1 = d._0;
+                                                                                                                  let b = match$7._0;
+                                                                                                                  let trueBlock = getTrueBlock(thenBlock$1, d$1);
+                                                                                                                  let falseBlock = getFalseBlock(elseBlock$1, d$1);
+                                                                                                                  let exit = 0;
+                                                                                                                  if (trueBlock !== undefined) {
+                                                                                                                    if (falseBlock !== undefined) {
+                                                                                                                      return {
+                                                                                                                        hd: {
+                                                                                                                          TAG: "MoveNode",
+                                                                                                                          _0: i$1 - d$1 | 0
+                                                                                                                        },
+                                                                                                                        tl: {
+                                                                                                                          hd: {
+                                                                                                                            TAG: "WordIf",
+                                                                                                                            _0: b,
+                                                                                                                            _1: d$1,
+                                                                                                                            _2: foldWordIdioms(trueBlock),
+                                                                                                                            _3: foldWordIdioms(falseBlock)
+                                                                                                                          },
+                                                                                                                          tl: {
+                                                                                                                            hd: {
+                                                                                                                              TAG: "MoveNode",
+                                                                                                                              _0: z$1
+                                                                                                                            },
+                                                                                                                            tl: foldWordIdioms({
+                                                                                                                              hd: {
+                                                                                                                                TAG: "MoveNode",
+                                                                                                                                _0: d$1 + 1 | 0
+                                                                                                                              },
+                                                                                                                              tl: tail
+                                                                                                                            })
+                                                                                                                          }
+                                                                                                                        }
+                                                                                                                      };
+                                                                                                                    }
+                                                                                                                    exit = 2;
+                                                                                                                  } else {
+                                                                                                                    exit = 2;
                                                                                                                   }
-                                                                                                                }
-                                                                                                              };
-                                                                                                            }
-                                                                                                            exit = 2;
-                                                                                                          } else {
-                                                                                                            exit = 2;
-                                                                                                          }
-                                                                                                          if (exit === 2) {
-                                                                                                            return {
-                                                                                                              hd: {
-                                                                                                                TAG: "MoveNode",
-                                                                                                                _0: i$1
-                                                                                                              },
-                                                                                                              tl: {
-                                                                                                                hd: "ClearWord",
-                                                                                                                tl: {
-                                                                                                                  hd: {
-                                                                                                                    TAG: "MoveNode",
-                                                                                                                    _0: a._0
-                                                                                                                  },
-                                                                                                                  tl: {
-                                                                                                                    hd: {
-                                                                                                                      TAG: "If",
-                                                                                                                      _0: b,
-                                                                                                                      _1: match$4._1,
-                                                                                                                      _2: {
-                                                                                                                        hd: {
-                                                                                                                          TAG: "MoveNode",
-                                                                                                                          _0: d$1
-                                                                                                                        },
-                                                                                                                        tl: {
-                                                                                                                          hd: {
-                                                                                                                            TAG: "ModifyNode",
-                                                                                                                            _0: 1
-                                                                                                                          },
-                                                                                                                          tl: {
-                                                                                                                            hd: {
-                                                                                                                              TAG: "MoveNode",
-                                                                                                                              _0: e._0
-                                                                                                                            },
-                                                                                                                            tl: /* [] */0
-                                                                                                                          }
-                                                                                                                        }
-                                                                                                                      },
-                                                                                                                      _3: {
-                                                                                                                        hd: {
-                                                                                                                          TAG: "MoveNode",
-                                                                                                                          _0: f._0
-                                                                                                                        },
-                                                                                                                        tl: {
-                                                                                                                          hd: {
-                                                                                                                            TAG: "ModifyNode",
-                                                                                                                            _0: 1
-                                                                                                                          },
-                                                                                                                          tl: {
-                                                                                                                            hd: {
-                                                                                                                              TAG: "MoveNode",
-                                                                                                                              _0: g._0
-                                                                                                                            },
-                                                                                                                            tl: /* [] */0
-                                                                                                                          }
-                                                                                                                        }
-                                                                                                                      }
-                                                                                                                    },
-                                                                                                                    tl: {
+                                                                                                                  if (exit === 2) {
+                                                                                                                    return {
                                                                                                                       hd: {
                                                                                                                         TAG: "MoveNode",
-                                                                                                                        _0: 2
+                                                                                                                        _0: i$1
                                                                                                                       },
                                                                                                                       tl: {
-                                                                                                                        hd: {
-                                                                                                                          TAG: "MoveNode",
-                                                                                                                          _0: -1
-                                                                                                                        },
+                                                                                                                        hd: "ClearCell",
                                                                                                                         tl: {
                                                                                                                           hd: {
-                                                                                                                            TAG: "If",
-                                                                                                                            _0: match$18._0,
-                                                                                                                            _1: match$18._1,
-                                                                                                                            _2: {
-                                                                                                                              hd: {
-                                                                                                                                TAG: "MoveNode",
-                                                                                                                                _0: j._0
-                                                                                                                              },
-                                                                                                                              tl: {
-                                                                                                                                hd: {
-                                                                                                                                  TAG: "ModifyNode",
-                                                                                                                                  _0: 1
-                                                                                                                                },
-                                                                                                                                tl: {
-                                                                                                                                  hd: {
-                                                                                                                                    TAG: "MoveNode",
-                                                                                                                                    _0: k._0
-                                                                                                                                  },
-                                                                                                                                  tl: /* [] */0
-                                                                                                                                }
-                                                                                                                              }
-                                                                                                                            },
-                                                                                                                            _3: {
-                                                                                                                              hd: {
-                                                                                                                                TAG: "MoveNode",
-                                                                                                                                _0: l._0
-                                                                                                                              },
-                                                                                                                              tl: {
-                                                                                                                                hd: {
-                                                                                                                                  TAG: "ModifyNode",
-                                                                                                                                  _0: 1
-                                                                                                                                },
-                                                                                                                                tl: {
-                                                                                                                                  hd: {
-                                                                                                                                    TAG: "MoveNode",
-                                                                                                                                    _0: m._0
-                                                                                                                                  },
-                                                                                                                                  tl: /* [] */0
-                                                                                                                                }
-                                                                                                                              }
-                                                                                                                            }
+                                                                                                                            TAG: "MoveNode",
+                                                                                                                            _0: 1
                                                                                                                           },
                                                                                                                           tl: {
-                                                                                                                            hd: {
-                                                                                                                              TAG: "MoveNode",
-                                                                                                                              _0: n._0
-                                                                                                                            },
+                                                                                                                            hd: "ClearCell",
                                                                                                                             tl: {
                                                                                                                               hd: {
                                                                                                                                 TAG: "MoveNode",
-                                                                                                                                _0: o._0
+                                                                                                                                _0: a._0
                                                                                                                               },
                                                                                                                               tl: {
                                                                                                                                 hd: {
-                                                                                                                                  TAG: "LoopNode",
-                                                                                                                                  _0: thenBlock$1
+                                                                                                                                  TAG: "If",
+                                                                                                                                  _0: b,
+                                                                                                                                  _1: match$7._1,
+                                                                                                                                  _2: {
+                                                                                                                                    hd: {
+                                                                                                                                      TAG: "MoveNode",
+                                                                                                                                      _0: d$1
+                                                                                                                                    },
+                                                                                                                                    tl: {
+                                                                                                                                      hd: {
+                                                                                                                                        TAG: "ModifyNode",
+                                                                                                                                        _0: 1
+                                                                                                                                      },
+                                                                                                                                      tl: {
+                                                                                                                                        hd: {
+                                                                                                                                          TAG: "MoveNode",
+                                                                                                                                          _0: e._0
+                                                                                                                                        },
+                                                                                                                                        tl: /* [] */0
+                                                                                                                                      }
+                                                                                                                                    }
+                                                                                                                                  },
+                                                                                                                                  _3: {
+                                                                                                                                    hd: {
+                                                                                                                                      TAG: "MoveNode",
+                                                                                                                                      _0: f._0
+                                                                                                                                    },
+                                                                                                                                    tl: {
+                                                                                                                                      hd: {
+                                                                                                                                        TAG: "ModifyNode",
+                                                                                                                                        _0: 1
+                                                                                                                                      },
+                                                                                                                                      tl: {
+                                                                                                                                        hd: {
+                                                                                                                                          TAG: "MoveNode",
+                                                                                                                                          _0: g._0
+                                                                                                                                        },
+                                                                                                                                        tl: /* [] */0
+                                                                                                                                      }
+                                                                                                                                    }
+                                                                                                                                  }
                                                                                                                                 },
                                                                                                                                 tl: {
                                                                                                                                   hd: {
                                                                                                                                     TAG: "MoveNode",
-                                                                                                                                    _0: 1
+                                                                                                                                    _0: 2
                                                                                                                                   },
                                                                                                                                   tl: {
                                                                                                                                     hd: {
-                                                                                                                                      TAG: "LoopNode",
-                                                                                                                                      _0: elseBlock$1
+                                                                                                                                      TAG: "MoveNode",
+                                                                                                                                      _0: -1
                                                                                                                                     },
                                                                                                                                     tl: {
                                                                                                                                       hd: {
-                                                                                                                                        TAG: "MoveNode",
-                                                                                                                                        _0: z$1
+                                                                                                                                        TAG: "If",
+                                                                                                                                        _0: match$21._0,
+                                                                                                                                        _1: match$21._1,
+                                                                                                                                        _2: {
+                                                                                                                                          hd: {
+                                                                                                                                            TAG: "MoveNode",
+                                                                                                                                            _0: j._0
+                                                                                                                                          },
+                                                                                                                                          tl: {
+                                                                                                                                            hd: {
+                                                                                                                                              TAG: "ModifyNode",
+                                                                                                                                              _0: 1
+                                                                                                                                            },
+                                                                                                                                            tl: {
+                                                                                                                                              hd: {
+                                                                                                                                                TAG: "MoveNode",
+                                                                                                                                                _0: k._0
+                                                                                                                                              },
+                                                                                                                                              tl: /* [] */0
+                                                                                                                                            }
+                                                                                                                                          }
+                                                                                                                                        },
+                                                                                                                                        _3: {
+                                                                                                                                          hd: {
+                                                                                                                                            TAG: "MoveNode",
+                                                                                                                                            _0: l._0
+                                                                                                                                          },
+                                                                                                                                          tl: {
+                                                                                                                                            hd: {
+                                                                                                                                              TAG: "ModifyNode",
+                                                                                                                                              _0: 1
+                                                                                                                                            },
+                                                                                                                                            tl: {
+                                                                                                                                              hd: {
+                                                                                                                                                TAG: "MoveNode",
+                                                                                                                                                _0: m._0
+                                                                                                                                              },
+                                                                                                                                              tl: /* [] */0
+                                                                                                                                            }
+                                                                                                                                          }
+                                                                                                                                        }
                                                                                                                                       },
-                                                                                                                                      tl: foldWordIdioms(tail)
+                                                                                                                                      tl: {
+                                                                                                                                        hd: {
+                                                                                                                                          TAG: "MoveNode",
+                                                                                                                                          _0: n._0
+                                                                                                                                        },
+                                                                                                                                        tl: {
+                                                                                                                                          hd: {
+                                                                                                                                            TAG: "MoveNode",
+                                                                                                                                            _0: o._0
+                                                                                                                                          },
+                                                                                                                                          tl: {
+                                                                                                                                            hd: {
+                                                                                                                                              TAG: "LoopNode",
+                                                                                                                                              _0: thenBlock$1
+                                                                                                                                            },
+                                                                                                                                            tl: {
+                                                                                                                                              hd: {
+                                                                                                                                                TAG: "MoveNode",
+                                                                                                                                                _0: 1
+                                                                                                                                              },
+                                                                                                                                              tl: {
+                                                                                                                                                hd: {
+                                                                                                                                                  TAG: "LoopNode",
+                                                                                                                                                  _0: elseBlock$1
+                                                                                                                                                },
+                                                                                                                                                tl: {
+                                                                                                                                                  hd: {
+                                                                                                                                                    TAG: "MoveNode",
+                                                                                                                                                    _0: z$1
+                                                                                                                                                  },
+                                                                                                                                                  tl: foldWordIdioms(tail)
+                                                                                                                                                }
+                                                                                                                                              }
+                                                                                                                                            }
+                                                                                                                                          }
+                                                                                                                                        }
+                                                                                                                                      }
                                                                                                                                     }
                                                                                                                                   }
                                                                                                                                 }
@@ -1295,11 +1338,11 @@ function foldWordIdioms(tree) {
                                                                                                                           }
                                                                                                                         }
                                                                                                                       }
-                                                                                                                    }
+                                                                                                                    };
                                                                                                                   }
                                                                                                                 }
                                                                                                               }
-                                                                                                            };
+                                                                                                            }
                                                                                                           }
                                                                                                         }
                                                                                                       }
@@ -1352,29 +1395,29 @@ function foldWordIdioms(tree) {
             switch (match$1.TAG) {
               case "ModifyNode" :
                 if (match$1._0 === 1) {
-                  let match$34 = match.tl;
-                  if (match$34 !== 0) {
-                    let match$35 = match$34.hd;
-                    if (typeof match$35 === "object" && match$35.TAG === "MoveNode" && match$35._0 === 0) {
-                      let match$36 = match$34.tl;
-                      if (match$36 !== 0) {
-                        let match$37 = match$36.hd;
-                        if (typeof match$37 === "object" && match$37.TAG === "If" && match$37._2 === 0) {
-                          let match$38 = match$37._3;
-                          if (match$38 !== 0) {
-                            let match$39 = match$38.hd;
-                            if (typeof match$39 === "object" && match$39.TAG === "MoveNode" && match$39._0 === -1) {
-                              let match$40 = match$38.tl;
-                              if (match$40 !== 0) {
-                                let match$41 = match$40.hd;
-                                if (typeof match$41 === "object" && match$41.TAG === "ModifyNode" && match$41._0 === 1) {
-                                  let match$42 = match$40.tl;
-                                  if (match$42 !== 0) {
-                                    let match$43 = match$42.hd;
-                                    if (typeof match$43 === "object" && match$43.TAG === "MoveNode" && match$43._0 === 1 && match$42.tl === 0) {
-                                      let match$44 = match$36.tl;
-                                      if (match$44 !== 0) {
-                                        let j$1 = match$44.hd;
+                  let match$37 = match.tl;
+                  if (match$37 !== 0) {
+                    let match$38 = match$37.hd;
+                    if (typeof match$38 === "object" && match$38.TAG === "MoveNode" && match$38._0 === 0) {
+                      let match$39 = match$37.tl;
+                      if (match$39 !== 0) {
+                        let match$40 = match$39.hd;
+                        if (typeof match$40 === "object" && match$40.TAG === "If" && match$40._2 === 0) {
+                          let match$41 = match$40._3;
+                          if (match$41 !== 0) {
+                            let match$42 = match$41.hd;
+                            if (typeof match$42 === "object" && match$42.TAG === "MoveNode" && match$42._0 === -1) {
+                              let match$43 = match$41.tl;
+                              if (match$43 !== 0) {
+                                let match$44 = match$43.hd;
+                                if (typeof match$44 === "object" && match$44.TAG === "ModifyNode" && match$44._0 === 1) {
+                                  let match$45 = match$43.tl;
+                                  if (match$45 !== 0) {
+                                    let match$46 = match$45.hd;
+                                    if (typeof match$46 === "object" && match$46.TAG === "MoveNode" && match$46._0 === 1 && match$45.tl === 0) {
+                                      let match$47 = match$39.tl;
+                                      if (match$47 !== 0) {
+                                        let j$1 = match$47.hd;
                                         if (typeof j$1 === "object" && j$1.TAG === "MoveNode") {
                                           return {
                                             hd: {
@@ -1384,8 +1427,8 @@ function foldWordIdioms(tree) {
                                             tl: {
                                               hd: {
                                                 TAG: "WordInc",
-                                                _0: match$37._0 + 1 | 0,
-                                                _1: match$37._1 + 1 | 0
+                                                _0: match$40._0 + 1 | 0,
+                                                _1: match$40._1 + 1 | 0
                                               },
                                               tl: {
                                                 hd: {
@@ -1397,7 +1440,7 @@ function foldWordIdioms(tree) {
                                                     TAG: "MoveNode",
                                                     _0: 1
                                                   },
-                                                  tl: match$44.tl
+                                                  tl: match$47.tl
                                                 })
                                               }
                                             }
@@ -1418,33 +1461,33 @@ function foldWordIdioms(tree) {
                 break;
               case "If" :
                 if (match$1._2 === 0) {
-                  let match$45 = match$1._3;
-                  if (match$45 !== 0) {
-                    let match$46 = match$45.hd;
-                    if (typeof match$46 === "object" && match$46.TAG === "MoveNode" && match$46._0 === -1) {
-                      let match$47 = match$45.tl;
-                      if (match$47 !== 0) {
-                        let match$48 = match$47.hd;
-                        if (typeof match$48 === "object" && match$48.TAG === "ModifyNode" && match$48._0 === -1) {
-                          let match$49 = match$47.tl;
-                          if (match$49 !== 0) {
-                            let match$50 = match$49.hd;
-                            if (typeof match$50 === "object" && match$50.TAG === "MoveNode" && match$50._0 === 1 && match$49.tl === 0) {
-                              let match$51 = match.tl;
-                              if (match$51 !== 0) {
-                                let c = match$51.hd;
+                  let match$48 = match$1._3;
+                  if (match$48 !== 0) {
+                    let match$49 = match$48.hd;
+                    if (typeof match$49 === "object" && match$49.TAG === "MoveNode" && match$49._0 === -1) {
+                      let match$50 = match$48.tl;
+                      if (match$50 !== 0) {
+                        let match$51 = match$50.hd;
+                        if (typeof match$51 === "object" && match$51.TAG === "ModifyNode" && match$51._0 === -1) {
+                          let match$52 = match$50.tl;
+                          if (match$52 !== 0) {
+                            let match$53 = match$52.hd;
+                            if (typeof match$53 === "object" && match$53.TAG === "MoveNode" && match$53._0 === 1 && match$52.tl === 0) {
+                              let match$54 = match.tl;
+                              if (match$54 !== 0) {
+                                let c = match$54.hd;
                                 if (typeof c === "object" && c.TAG === "MoveNode") {
-                                  let match$52 = match$51.tl;
-                                  if (match$52 !== 0) {
-                                    let d$2 = match$52.hd;
+                                  let match$55 = match$54.tl;
+                                  if (match$55 !== 0) {
+                                    let d$2 = match$55.hd;
                                     if (typeof d$2 === "object" && d$2.TAG === "MoveNode") {
-                                      let match$53 = match$52.tl;
-                                      if (match$53 !== 0) {
-                                        let match$54 = match$53.hd;
-                                        if (typeof match$54 === "object" && match$54.TAG === "ModifyNode" && match$54._0 === -1) {
-                                          let match$55 = match$53.tl;
-                                          if (match$55 !== 0) {
-                                            let j$2 = match$55.hd;
+                                      let match$56 = match$55.tl;
+                                      if (match$56 !== 0) {
+                                        let match$57 = match$56.hd;
+                                        if (typeof match$57 === "object" && match$57.TAG === "ModifyNode" && match$57._0 === -1) {
+                                          let match$58 = match$56.tl;
+                                          if (match$58 !== 0) {
+                                            let j$2 = match$58.hd;
                                             if (typeof j$2 === "object" && j$2.TAG === "MoveNode") {
                                               let c$1 = c._0;
                                               let a$1 = match$1._0;
@@ -1470,7 +1513,7 @@ function foldWordIdioms(tree) {
                                                           TAG: "MoveNode",
                                                           _0: 1
                                                         },
-                                                        tl: match$55.tl
+                                                        tl: match$58.tl
                                                       })
                                                     }
                                                   }

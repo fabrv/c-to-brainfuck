@@ -3,44 +3,44 @@
 import * as VM2 from "../VM2.js";
 import * as Buntest from "bun:test";
 import * as Operations from "../Operations.js";
-import * as Interpreter from "../Interpreter.js";
 import * as Stdlib_Result from "@rescript/runtime/lib/es6/Stdlib_Result.js";
+import * as MicroInterpreter from "../MicroInterpreter.js";
 
 Buntest.describe("VM2", () => {
   Buntest.describe("Patterns", () => {
     Buntest.test("Validate `if_` on positive case", () => {
       let bfCode = "+" + VM2.Patterns.if_(1, [">>>>>+<<<<<"], [">>>>>++<<<<<"]);
-      let output = Stdlib_Result.map(Interpreter.run(bfCode), mem => mem[5]);
+      let output = Stdlib_Result.map(MicroInterpreter.run(bfCode), mem => mem[5]);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       Buntest.expect(Stdlib_Result.getOr(output, 0)).toBe(1);
     });
     Buntest.test("Validate `if_` on negative case", () => {
       let bfCode = VM2.Patterns.if_(1, [">>>>>+<<<<<"], [">>>>>++<<<<<"]);
-      let output = Stdlib_Result.map(Interpreter.run(bfCode), mem => mem[5]);
+      let output = Stdlib_Result.map(MicroInterpreter.run(bfCode), mem => mem[5]);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       Buntest.expect(Stdlib_Result.getOr(output, 0)).toBe(2);
     });
     Buntest.test("Validate `if_` on positive case with junk in nth position", () => {
       let bfCode = "+>+++++<" + VM2.Patterns.if_(1, [">>>>>+<<<<<"], [">>>>>++<<<<<"]);
-      let output = Stdlib_Result.map(Interpreter.run(bfCode), mem => mem[5]);
+      let output = Stdlib_Result.map(MicroInterpreter.run(bfCode), mem => mem[5]);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       Buntest.expect(Stdlib_Result.getOr(output, 0)).toBe(1);
     });
     Buntest.test("Validate `if_` on negative case with junk in nth position", () => {
       let bfCode = ">+++<" + VM2.Patterns.if_(1, [">>>>>+<<<<<"], [">>>>>++<<<<<"]);
-      let output = Stdlib_Result.map(Interpreter.run(bfCode), mem => mem[5]);
+      let output = Stdlib_Result.map(MicroInterpreter.run(bfCode), mem => mem[5]);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       Buntest.expect(Stdlib_Result.getOr(output, 0)).toBe(2);
     });
     Buntest.test("Validate `if_` on positive case with q=3", () => {
       let bfCode = "+" + VM2.Patterns.if_(3, [">>>>>+<<<<<"], [">>>>>++<<<<<"]);
-      let output = Stdlib_Result.map(Interpreter.run(bfCode), mem => mem[5]);
+      let output = Stdlib_Result.map(MicroInterpreter.run(bfCode), mem => mem[5]);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       Buntest.expect(Stdlib_Result.getOr(output, 0)).toBe(1);
     });
     Buntest.test("Validate `if_` on negative case with q=3", () => {
       let bfCode = VM2.Patterns.if_(3, [">>>>>+<<<<<"], [">>>>>++<<<<<"]);
-      let output = Stdlib_Result.map(Interpreter.run(bfCode), mem => mem[5]);
+      let output = Stdlib_Result.map(MicroInterpreter.run(bfCode), mem => mem[5]);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       Buntest.expect(Stdlib_Result.getOr(output, 0)).toBe(2);
     });
@@ -49,25 +49,25 @@ Buntest.describe("VM2", () => {
       let elseBranch = [">>>>>>>>>>++<<<<<<<<<<"];
       Buntest.test("Validate `wordIf` when H=0, L=0", () => {
         let bfCode = VM2.Patterns.wordIf(2, 7, thenBranch, elseBranch);
-        let output = Stdlib_Result.map(Interpreter.run(bfCode), mem => mem[10]);
+        let output = Stdlib_Result.map(MicroInterpreter.run(bfCode), mem => mem[10]);
         Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
         Buntest.expect(Stdlib_Result.getOr(output, 0)).toBe(2);
       });
       Buntest.test("Validate `wordIf` when H=1, L=1", () => {
         let bfCode = "+>+<" + VM2.Patterns.wordIf(2, 7, thenBranch, elseBranch);
-        let output = Stdlib_Result.map(Interpreter.run(bfCode), mem => mem[10]);
+        let output = Stdlib_Result.map(MicroInterpreter.run(bfCode), mem => mem[10]);
         Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
         Buntest.expect(Stdlib_Result.getOr(output, 0)).toBe(1);
       });
       Buntest.test("Validate `wordIf` when H=1, L=0", () => {
         let bfCode = "+" + VM2.Patterns.wordIf(2, 7, thenBranch, elseBranch);
-        let output = Stdlib_Result.map(Interpreter.run(bfCode), mem => mem[10]);
+        let output = Stdlib_Result.map(MicroInterpreter.run(bfCode), mem => mem[10]);
         Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
         Buntest.expect(Stdlib_Result.getOr(output, 0)).toBe(1);
       });
       Buntest.test("Validate `wordIf` when H=0, L=1", () => {
         let bfCode = ">+<" + VM2.Patterns.wordIf(2, 7, thenBranch, elseBranch);
-        let output = Stdlib_Result.map(Interpreter.run(bfCode), mem => mem[10]);
+        let output = Stdlib_Result.map(MicroInterpreter.run(bfCode), mem => mem[10]);
         Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
         Buntest.expect(Stdlib_Result.getOr(output, 0)).toBe(1);
       });
@@ -75,7 +75,7 @@ Buntest.describe("VM2", () => {
     Buntest.describe("wordInc", () => {
       Buntest.test("simple increment: H=0, L=0 → H=0, L=1", () => {
         let bfCode = VM2.Patterns.wordInc(4);
-        let output = Interpreter.run(bfCode);
+        let output = MicroInterpreter.run(bfCode);
         Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
         let mem = Stdlib_Result.getOr(output, []);
         Buntest.expect(mem[0]).toBe(0);
@@ -83,7 +83,7 @@ Buntest.describe("VM2", () => {
       });
       Buntest.test("no overflow: H=0, L=254 → H=0, L=255", () => {
         let bfCode = ">" + "+".repeat(254) + "<" + VM2.Patterns.wordInc(4);
-        let output = Interpreter.run(bfCode);
+        let output = MicroInterpreter.run(bfCode);
         Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
         let mem = Stdlib_Result.getOr(output, []);
         Buntest.expect(mem[0]).toBe(0);
@@ -91,7 +91,7 @@ Buntest.describe("VM2", () => {
       });
       Buntest.test("overflow: H=0, L=255 → H=1, L=0", () => {
         let bfCode = ">" + "+".repeat(255) + "<" + VM2.Patterns.wordInc(4);
-        let output = Interpreter.run(bfCode);
+        let output = MicroInterpreter.run(bfCode);
         Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
         let mem = Stdlib_Result.getOr(output, []);
         Buntest.expect(mem[0]).toBe(1);
@@ -99,7 +99,7 @@ Buntest.describe("VM2", () => {
       });
       Buntest.test("overflow with existing H: H=5, L=255 → H=6, L=0", () => {
         let bfCode = "+".repeat(5) + ">" + "+".repeat(255) + "<" + VM2.Patterns.wordInc(4);
-        let output = Interpreter.run(bfCode);
+        let output = MicroInterpreter.run(bfCode);
         Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
         let mem = Stdlib_Result.getOr(output, []);
         Buntest.expect(mem[0]).toBe(6);
@@ -109,7 +109,7 @@ Buntest.describe("VM2", () => {
     Buntest.describe("wordDec", () => {
       Buntest.test("simple decrement: H=0, L=1 → H=0, L=0", () => {
         let bfCode = ">+<" + VM2.Patterns.wordDec(4);
-        let output = Interpreter.run(bfCode);
+        let output = MicroInterpreter.run(bfCode);
         Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
         let mem = Stdlib_Result.getOr(output, []);
         Buntest.expect(mem[0]).toBe(0);
@@ -117,7 +117,7 @@ Buntest.describe("VM2", () => {
       });
       Buntest.test("no underflow: H=5, L=1 → H=5, L=0", () => {
         let bfCode = "+".repeat(5) + ">+<" + VM2.Patterns.wordDec(4);
-        let output = Interpreter.run(bfCode);
+        let output = MicroInterpreter.run(bfCode);
         Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
         let mem = Stdlib_Result.getOr(output, []);
         Buntest.expect(mem[0]).toBe(5);
@@ -125,7 +125,7 @@ Buntest.describe("VM2", () => {
       });
       Buntest.test("underflow: H=1, L=0 → H=0, L=255", () => {
         let bfCode = "+" + VM2.Patterns.wordDec(4);
-        let output = Interpreter.run(bfCode);
+        let output = MicroInterpreter.run(bfCode);
         Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
         let mem = Stdlib_Result.getOr(output, []);
         Buntest.expect(mem[0]).toBe(0);
@@ -133,7 +133,7 @@ Buntest.describe("VM2", () => {
       });
       Buntest.test("underflow with wrap: H=0, L=0 → H=255, L=255", () => {
         let bfCode = VM2.Patterns.wordDec(4);
-        let output = Interpreter.run(bfCode);
+        let output = MicroInterpreter.run(bfCode);
         Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
         let mem = Stdlib_Result.getOr(output, []);
         Buntest.expect(mem[0]).toBe(255);
@@ -143,7 +143,7 @@ Buntest.describe("VM2", () => {
     Buntest.describe("moveTo", () => {
       Buntest.test("move value to positive offset", () => {
         let bfCode = "+".repeat(42) + VM2.Patterns.moveTo(5);
-        let output = Interpreter.run(bfCode);
+        let output = MicroInterpreter.run(bfCode);
         Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
         let mem = Stdlib_Result.getOr(output, []);
         Buntest.expect(mem[0]).toBe(0);
@@ -151,7 +151,7 @@ Buntest.describe("VM2", () => {
       });
       Buntest.test("move value to negative offset", () => {
         let bfCode = ">>>>>" + "+".repeat(100) + VM2.Patterns.moveTo(-3);
-        let output = Interpreter.run(bfCode);
+        let output = MicroInterpreter.run(bfCode);
         Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
         let mem = Stdlib_Result.getOr(output, []);
         Buntest.expect(mem[5]).toBe(0);
@@ -159,7 +159,7 @@ Buntest.describe("VM2", () => {
       });
       Buntest.test("move zero value", () => {
         let bfCode = VM2.Patterns.moveTo(3);
-        let output = Interpreter.run(bfCode);
+        let output = MicroInterpreter.run(bfCode);
         Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
         let mem = Stdlib_Result.getOr(output, []);
         Buntest.expect(mem[0]).toBe(0);
@@ -167,7 +167,7 @@ Buntest.describe("VM2", () => {
       });
       Buntest.test("move adds to existing value at destination", () => {
         let bfCode = "+".repeat(5) + ">>>" + "+".repeat(10) + "<<<" + VM2.Patterns.moveTo(3);
-        let output = Interpreter.run(bfCode);
+        let output = MicroInterpreter.run(bfCode);
         Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
         let mem = Stdlib_Result.getOr(output, []);
         Buntest.expect(mem[0]).toBe(0);
@@ -177,7 +177,7 @@ Buntest.describe("VM2", () => {
     Buntest.describe("copy", () => {
       Buntest.test("copy value to positive offset", () => {
         let bfCode = "+".repeat(42) + VM2.Patterns.copy(2, 5);
-        let output = Interpreter.run(bfCode);
+        let output = MicroInterpreter.run(bfCode);
         Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
         let mem = Stdlib_Result.getOr(output, []);
         Buntest.expect(mem[0]).toBe(42);
@@ -186,7 +186,7 @@ Buntest.describe("VM2", () => {
       });
       Buntest.test("copy value to negative offset", () => {
         let bfCode = ">>>>>" + "+".repeat(100) + VM2.Patterns.copy(1, -3);
-        let output = Interpreter.run(bfCode);
+        let output = MicroInterpreter.run(bfCode);
         Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
         let mem = Stdlib_Result.getOr(output, []);
         Buntest.expect(mem[5]).toBe(100);
@@ -195,7 +195,7 @@ Buntest.describe("VM2", () => {
       });
       Buntest.test("copy zero value", () => {
         let bfCode = VM2.Patterns.copy(1, 3);
-        let output = Interpreter.run(bfCode);
+        let output = MicroInterpreter.run(bfCode);
         Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
         let mem = Stdlib_Result.getOr(output, []);
         Buntest.expect(mem[0]).toBe(0);
@@ -204,7 +204,7 @@ Buntest.describe("VM2", () => {
       });
       Buntest.test("copy adds to existing value at destination", () => {
         let bfCode = "+".repeat(5) + ">>>" + "+".repeat(10) + "<<<" + VM2.Patterns.copy(1, 3);
-        let output = Interpreter.run(bfCode);
+        let output = MicroInterpreter.run(bfCode);
         Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
         let mem = Stdlib_Result.getOr(output, []);
         Buntest.expect(mem[0]).toBe(5);
@@ -213,7 +213,7 @@ Buntest.describe("VM2", () => {
       });
       Buntest.test("copy large value (255)", () => {
         let bfCode = "+".repeat(255) + VM2.Patterns.copy(1, 4);
-        let output = Interpreter.run(bfCode);
+        let output = MicroInterpreter.run(bfCode);
         Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
         let mem = Stdlib_Result.getOr(output, []);
         Buntest.expect(mem[0]).toBe(255);
@@ -225,7 +225,7 @@ Buntest.describe("VM2", () => {
   Buntest.describe("add", () => {
     Buntest.test("add B to A: A=0, B=5 → A=5, B=5", () => {
       let bfCode = ">>>>>" + "+".repeat(5) + "<<<<<" + VM2.add("B");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(0);
@@ -235,7 +235,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("add B to A: A=10, B=5 → A=15, B=5", () => {
       let bfCode = ">" + "+".repeat(10) + ">>>>" + "+".repeat(5) + "<<<<<" + VM2.add("B");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(0);
@@ -245,7 +245,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("add B to A with overflow: A=250, B=10 → A=260 (H=1, L=4), B=10", () => {
       let bfCode = ">" + "+".repeat(250) + ">>>>" + "+".repeat(10) + "<<<<<" + VM2.add("B");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(1);
@@ -255,7 +255,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("add B to A: A=0, B=0 → A=0, B=0", () => {
       let bfCode = VM2.add("B");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(0);
@@ -265,7 +265,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("add C to A: A=0, C=100 → A=100, C=100", () => {
       let bfCode = ">>>>>>>>>" + "+".repeat(100) + "<<<<<<<<<" + VM2.add("C");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(0);
@@ -275,7 +275,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("add with high byte: A=0, B=(H=1,L=0) → A=(H=1,L=0), B=(H=1,L=0)", () => {
       let bfCode = ">>>>+<<<<" + VM2.add("B");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(1);
@@ -285,7 +285,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("add A to A (self-add): A=5 → A=10", () => {
       let bfCode = ">" + "+".repeat(5) + "<" + VM2.add("A");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(0);
@@ -293,7 +293,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("add A to A with overflow: A=200 → A=400 (H=1, L=144)", () => {
       let bfCode = ">" + "+".repeat(200) + "<" + VM2.add("A");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(1);
@@ -303,7 +303,7 @@ Buntest.describe("VM2", () => {
   Buntest.describe("sub", () => {
     Buntest.test("sub B from A: A=10, B=5 → A=5, B=5", () => {
       let bfCode = ">" + "+".repeat(10) + ">>>>" + "+".repeat(5) + "<<<<<" + VM2.sub("B");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(0);
@@ -313,7 +313,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("sub B from A: A=5, B=5 → A=0, B=5", () => {
       let bfCode = ">" + "+".repeat(5) + ">>>>" + "+".repeat(5) + "<<<<<" + VM2.sub("B");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(0);
@@ -323,7 +323,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("sub B from A with underflow: A=5, B=10 → A=(H=255,L=251), B=10", () => {
       let bfCode = ">" + "+".repeat(5) + ">>>>" + "+".repeat(10) + "<<<<<" + VM2.sub("B");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(255);
@@ -333,7 +333,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("sub B from A: A=0, B=0 → A=0, B=0", () => {
       let bfCode = VM2.sub("B");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(0);
@@ -343,7 +343,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("sub C from A: A=100, C=30 → A=70, C=30", () => {
       let bfCode = ">" + "+".repeat(100) + ">>>>>>>>" + "+".repeat(30) + "<<<<<<<<<" + VM2.sub("C");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(0);
@@ -353,7 +353,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("sub with high byte: A=(H=1,L=0), B=(H=0,L=1) → A=(H=0,L=255), B=(H=0,L=1)", () => {
       let bfCode = "+>>>>>+<<<<<" + VM2.sub("B");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(0);
@@ -363,7 +363,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("sub A from A (self-sub): A=10 → A=0", () => {
       let bfCode = ">" + "+".repeat(10) + "<" + VM2.sub("A");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(0);
@@ -371,7 +371,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("sub A from A with high byte: A=(H=1,L=5) → A=0", () => {
       let bfCode = "+>" + "+".repeat(5) + "<" + VM2.sub("A");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(0);
@@ -381,7 +381,7 @@ Buntest.describe("VM2", () => {
   Buntest.describe("mul", () => {
     Buntest.test("mul B to A: A=3, B=4 → A=12, B=4", () => {
       let bfCode = ">" + "+".repeat(3) + ">>>>" + "+".repeat(4) + "<<<<<" + VM2.mul("B");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(0);
@@ -391,7 +391,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("mul by zero: A=5, B=0 → A=0, B=0", () => {
       let bfCode = ">" + "+".repeat(5) + "<" + VM2.mul("B");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(0);
@@ -399,7 +399,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("mul zero by value: A=0, B=5 → A=0, B=5", () => {
       let bfCode = ">>>>>" + "+".repeat(5) + "<<<<<" + VM2.mul("B");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(0);
@@ -408,7 +408,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("mul with overflow: A=20, B=15 → A=300 (H=1, L=44)", () => {
       let bfCode = ">" + "+".repeat(20) + ">>>>" + "+".repeat(15) + "<<<<<" + VM2.mul("B");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(1);
@@ -417,7 +417,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("mul A by A (self-mul/square): A=5 → A=25", () => {
       let bfCode = ">" + "+".repeat(5) + "<" + VM2.mul("A");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(0);
@@ -425,7 +425,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("mul by one: A=42, B=1 → A=42, B=1", () => {
       let bfCode = ">" + "+".repeat(42) + ">>>>+<<<<<" + VM2.mul("B");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(0);
@@ -436,7 +436,7 @@ Buntest.describe("VM2", () => {
   Buntest.describe("div", () => {
     Buntest.test("div B from A: A=12, B=4 → A=3, B=4", () => {
       let bfCode = ">" + "+".repeat(12) + ">>>>" + "+".repeat(4) + "<<<<<" + VM2.div("B");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(0);
@@ -446,7 +446,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("div with remainder: A=10, B=3 → A=3, B=3", () => {
       let bfCode = ">" + "+".repeat(10) + ">>>>" + "+".repeat(3) + "<<<<<" + VM2.div("B");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(0);
@@ -455,7 +455,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("div by zero: A=5, B=0 → A=0, B=0", () => {
       let bfCode = ">" + "+".repeat(5) + "<" + VM2.div("B");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(0);
@@ -463,7 +463,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("div zero by value: A=0, B=5 → A=0, B=5", () => {
       let bfCode = ">>>>>" + "+".repeat(5) + "<<<<<" + VM2.div("B");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(0);
@@ -472,7 +472,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("div A by A (self-div): A=5 → A=1", () => {
       let bfCode = ">" + "+".repeat(5) + "<" + VM2.div("A");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(0);
@@ -480,7 +480,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("div by one: A=42, B=1 → A=42, B=1", () => {
       let bfCode = ">" + "+".repeat(42) + ">>>>+<<<<<" + VM2.div("B");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(0);
@@ -489,7 +489,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("div smaller by larger: A=3, B=5 → A=0, B=5", () => {
       let bfCode = ">" + "+".repeat(3) + ">>>>" + "+".repeat(5) + "<<<<<" + VM2.div("B");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(0);
@@ -500,7 +500,7 @@ Buntest.describe("VM2", () => {
   Buntest.describe("mod", () => {
     Buntest.test("mod with no remainder: A=12, B=4 → A=0, B=4", () => {
       let bfCode = ">" + "+".repeat(12) + ">>>>" + "+".repeat(4) + "<<<<<" + VM2.mod_("B");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(0);
@@ -510,7 +510,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("mod with remainder: A=10, B=3 → A=1, B=3", () => {
       let bfCode = ">" + "+".repeat(10) + ">>>>" + "+".repeat(3) + "<<<<<" + VM2.mod_("B");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(0);
@@ -519,7 +519,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("mod by zero: A=5, B=0 → A=5, B=0", () => {
       let bfCode = ">" + "+".repeat(5) + "<" + VM2.mod_("B");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(0);
@@ -527,7 +527,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("mod zero by value: A=0, B=5 → A=0, B=5", () => {
       let bfCode = ">>>>>" + "+".repeat(5) + "<<<<<" + VM2.mod_("B");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(0);
@@ -536,7 +536,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("mod A by A (self-mod): A=5 → A=0", () => {
       let bfCode = ">" + "+".repeat(5) + "<" + VM2.mod_("A");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(0);
@@ -544,7 +544,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("mod by one: A=42, B=1 → A=0, B=1", () => {
       let bfCode = ">" + "+".repeat(42) + ">>>>+<<<<<" + VM2.mod_("B");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(0);
@@ -553,7 +553,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("mod smaller by larger: A=3, B=5 → A=3, B=5", () => {
       let bfCode = ">" + "+".repeat(3) + ">>>>" + "+".repeat(5) + "<<<<<" + VM2.mod_("B");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(0);
@@ -562,7 +562,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("mod with larger remainder: A=17, B=5 → A=2, B=5", () => {
       let bfCode = ">" + "+".repeat(17) + ">>>>" + "+".repeat(5) + "<<<<<" + VM2.mod_("B");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(0);
@@ -573,7 +573,7 @@ Buntest.describe("VM2", () => {
   Buntest.describe("and", () => {
     Buntest.test("and both non-zero: A=5, B=3 → A=1", () => {
       let bfCode = ">" + "+".repeat(5) + ">>>>" + "+".repeat(3) + "<<<<<" + VM2.and_("B");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(0);
@@ -581,7 +581,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("and A zero: A=0, B=5 → A=0", () => {
       let bfCode = ">>>>>" + "+".repeat(5) + "<<<<<" + VM2.and_("B");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(0);
@@ -589,7 +589,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("and B zero: A=5, B=0 → A=0", () => {
       let bfCode = ">" + "+".repeat(5) + "<" + VM2.and_("B");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(0);
@@ -597,7 +597,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("and both zero: A=0, B=0 → A=0", () => {
       let bfCode = VM2.and_("B");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(0);
@@ -605,7 +605,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("and A with itself (non-zero): A=7 → A=1", () => {
       let bfCode = ">" + "+".repeat(7) + "<" + VM2.and_("A");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(0);
@@ -613,7 +613,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("and A with itself (zero): A=0 → A=0", () => {
       let bfCode = VM2.and_("A");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(0);
@@ -621,7 +621,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("and with high byte set: A=(1,0), B=1 → A=1", () => {
       let bfCode = "+>>>>>+<<<<<" + VM2.and_("B");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(0);
@@ -631,7 +631,7 @@ Buntest.describe("VM2", () => {
   Buntest.describe("or_", () => {
     Buntest.test("or both non-zero: A=5, B=3 → A=1", () => {
       let bfCode = ">" + "+".repeat(5) + ">>>>" + "+".repeat(3) + "<<<<<" + VM2.or_("B");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(0);
@@ -639,7 +639,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("or A zero: A=0, B=5 → A=1", () => {
       let bfCode = ">>>>>" + "+".repeat(5) + "<<<<<" + VM2.or_("B");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(0);
@@ -647,7 +647,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("or B zero: A=5, B=0 → A=1", () => {
       let bfCode = ">" + "+".repeat(5) + "<" + VM2.or_("B");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(0);
@@ -655,7 +655,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("or both zero: A=0, B=0 → A=0", () => {
       let bfCode = VM2.or_("B");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(0);
@@ -663,7 +663,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("or A with itself (non-zero): A=7 → A=1", () => {
       let bfCode = ">" + "+".repeat(7) + "<" + VM2.or_("A");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(0);
@@ -671,7 +671,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("or A with itself (zero): A=0 → A=0", () => {
       let bfCode = VM2.or_("A");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(0);
@@ -679,7 +679,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("or with high byte set: A=(1,0), B=0 → A=1", () => {
       let bfCode = "+" + VM2.or_("B");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(0);
@@ -689,7 +689,7 @@ Buntest.describe("VM2", () => {
   Buntest.describe("xor_", () => {
     Buntest.test("xor both non-zero: A=5, B=3 → A=0", () => {
       let bfCode = ">" + "+".repeat(5) + ">>>>" + "+".repeat(3) + "<<<<<" + VM2.xor_("B");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(0);
@@ -697,7 +697,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("xor A zero: A=0, B=5 → A=1", () => {
       let bfCode = ">>>>>" + "+".repeat(5) + "<<<<<" + VM2.xor_("B");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(0);
@@ -705,7 +705,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("xor B zero: A=5, B=0 → A=1", () => {
       let bfCode = ">" + "+".repeat(5) + "<" + VM2.xor_("B");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(0);
@@ -713,7 +713,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("xor both zero: A=0, B=0 → A=0", () => {
       let bfCode = VM2.xor_("B");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(0);
@@ -721,7 +721,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("xor A with itself (non-zero): A=7 → A=0", () => {
       let bfCode = ">" + "+".repeat(7) + "<" + VM2.xor_("A");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(0);
@@ -729,7 +729,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("xor A with itself (zero): A=0 → A=0", () => {
       let bfCode = VM2.xor_("A");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(0);
@@ -737,7 +737,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("xor with high byte set: A=(1,0), B=0 → A=1", () => {
       let bfCode = "+" + VM2.xor_("B");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[0]).toBe(0);
@@ -747,7 +747,7 @@ Buntest.describe("VM2", () => {
   Buntest.describe("push", () => {
     Buntest.test("push B onto stack at SP=0: B=42 → mem[0]=42, SP=1", () => {
       let bfCode = Operations.move(VM2.getRegOffset("B") + 1 | 0) + "+".repeat(42) + Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0) + VM2.push("B");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("SP")]).toBe(0);
@@ -757,7 +757,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("push B onto stack at SP=1: B=99 → mem[1]=99, SP=2", () => {
       let bfCode = Operations.move(VM2.getRegOffset("B") + 1 | 0) + "+".repeat(99) + Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0) + Operations.move(VM2.getRegOffset("SP") + 1 | 0) + "+" + Operations.move(-(VM2.getRegOffset("SP") + 1 | 0) | 0) + VM2.push("B");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("SP") + 1 | 0]).toBe(2);
@@ -765,7 +765,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("push A onto stack: A=(1,5) → SP incremented", () => {
       let bfCode = "+" + Operations.move(1) + "+".repeat(5) + Operations.move(-1) + VM2.push("A");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("SP") + 1 | 0]).toBe(1);
@@ -774,7 +774,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("push twice: B=10, push B, B=20, push B → SP=2", () => {
       let bfCode = Operations.move(VM2.getRegOffset("B") + 1 | 0) + "+".repeat(10) + Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0) + VM2.push("B") + Operations.move(VM2.getRegOffset("B") + 1 | 0) + "+".repeat(10) + Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0) + VM2.push("B");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("SP") + 1 | 0]).toBe(2);
@@ -782,7 +782,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("push C onto stack at SP=0: C=255 → SP=1", () => {
       let bfCode = Operations.move(VM2.getRegOffset("C") + 1 | 0) + "+".repeat(255) + Operations.move(-(VM2.getRegOffset("C") + 1 | 0) | 0) + VM2.push("C");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("SP") + 1 | 0]).toBe(1);
@@ -792,7 +792,7 @@ Buntest.describe("VM2", () => {
   Buntest.describe("pop", () => {
     Buntest.test("push then pop: B=42, push B, pop C → C=42", () => {
       let bfCode = Operations.move(VM2.getRegOffset("B") + 1 | 0) + "+".repeat(42) + Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0) + VM2.push("B") + VM2.pop("C");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("C")]).toBe(0);
@@ -801,14 +801,14 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("push twice, pop once: push 10, push 20, pop → gets 20", () => {
       let bfCode = Operations.move(VM2.getRegOffset("B") + 1 | 0) + "+".repeat(10) + Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0) + VM2.push("B") + Operations.move(VM2.getRegOffset("B") + 1 | 0) + "+".repeat(10) + Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0) + VM2.push("B") + VM2.pop("C");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("C") + 1 | 0]).toBe(20);
     });
     Buntest.test("push twice, pop twice: push 10, push 20, pop C, pop D → C=20, D=10", () => {
       let bfCode = Operations.move(VM2.getRegOffset("B") + 1 | 0) + "+".repeat(10) + Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0) + VM2.push("B") + Operations.move(VM2.getRegOffset("B") + 1 | 0) + "+".repeat(10) + Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0) + VM2.push("B") + VM2.pop("C") + VM2.pop("D");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("C") + 1 | 0]).toBe(20);
@@ -816,14 +816,14 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("pop clears destination register: C=99, push B=5, pop C → C=5", () => {
       let bfCode = Operations.move(VM2.getRegOffset("C") + 1 | 0) + "+".repeat(99) + Operations.move(-(VM2.getRegOffset("C") + 1 | 0) | 0) + Operations.move(VM2.getRegOffset("B") + 1 | 0) + "+".repeat(5) + Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0) + VM2.push("B") + VM2.pop("C");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("C") + 1 | 0]).toBe(5);
     });
     Buntest.test("push and pop with high byte: B=(1,5), push B, pop C → C=(1,5)", () => {
       let bfCode = Operations.move(VM2.getRegOffset("B")) + "+" + Operations.move(1) + "+".repeat(5) + Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0) + VM2.push("B") + VM2.pop("C");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("C")]).toBe(1);
@@ -831,7 +831,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("push zero value: B=0, push B, pop C → C=0", () => {
       let bfCode = VM2.push("B") + VM2.pop("C");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("C")]).toBe(0);
@@ -839,14 +839,14 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("push max value: B=255, push B, pop C → C=255", () => {
       let bfCode = Operations.move(VM2.getRegOffset("B") + 1 | 0) + "+".repeat(255) + Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0) + VM2.push("B") + VM2.pop("C");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("C") + 1 | 0]).toBe(255);
     });
     Buntest.test("pop decrements SP: push B, pop C → SP back to 0", () => {
       let bfCode = Operations.move(VM2.getRegOffset("B") + 1 | 0) + "+".repeat(42) + Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0) + VM2.push("B") + VM2.pop("C");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("SP")]).toBe(0);
@@ -854,7 +854,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("pop decrements SP: push twice, pop once → SP=1", () => {
       let bfCode = Operations.move(VM2.getRegOffset("B") + 1 | 0) + "+".repeat(10) + Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0) + VM2.push("B") + VM2.push("B") + VM2.pop("C");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("SP")]).toBe(0);
@@ -862,7 +862,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("pop decrements SP: push twice, pop twice → SP=0", () => {
       let bfCode = Operations.move(VM2.getRegOffset("B") + 1 | 0) + "+".repeat(10) + Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0) + VM2.push("B") + VM2.push("B") + VM2.pop("C") + VM2.pop("D");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("SP")]).toBe(0);
@@ -877,7 +877,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
         VM2.mov("B")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
@@ -892,7 +892,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("C") + 1 | 0) | 0),
         VM2.mov("C")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
@@ -907,7 +907,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("A") + 1 | 0) | 0),
         VM2.mov("A")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
@@ -923,7 +923,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
         VM2.mov("B")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
@@ -938,7 +938,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
         VM2.mov("B")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(1);
@@ -953,7 +953,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("A") + 1 | 0) | 0),
         VM2.mov("B")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
@@ -966,7 +966,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
         VM2.mov("B")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
@@ -980,7 +980,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("D") + 1 | 0) | 0),
         VM2.mov("D")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
@@ -996,7 +996,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("A") + 1 | 0) | 0),
         VM2.sto("B")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("B")]).toBe(0);
@@ -1011,7 +1011,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("A") + 1 | 0) | 0),
         VM2.sto("C")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("C")]).toBe(0);
@@ -1026,7 +1026,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("A") + 1 | 0) | 0),
         VM2.sto("A")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
@@ -1042,7 +1042,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
         VM2.sto("B")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("B")]).toBe(0);
@@ -1057,7 +1057,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("A") + 1 | 0) | 0),
         VM2.sto("B")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("B")]).toBe(1);
@@ -1072,7 +1072,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
         VM2.sto("B")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("B")]).toBe(0);
@@ -1085,7 +1085,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("A") + 1 | 0) | 0),
         VM2.sto("B")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("B")]).toBe(0);
@@ -1099,7 +1099,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("A") + 1 | 0) | 0),
         VM2.sto("D")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("D")]).toBe(0);
@@ -1116,7 +1116,7 @@ Buntest.describe("VM2", () => {
         VM2.push("C"),
         VM2.ld("B")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
@@ -1137,7 +1137,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
         VM2.ld("B")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
@@ -1154,7 +1154,7 @@ Buntest.describe("VM2", () => {
         VM2.push("C"),
         VM2.ld("B")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
@@ -1170,7 +1170,7 @@ Buntest.describe("VM2", () => {
         VM2.push("C"),
         VM2.ld("B")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(1);
@@ -1181,7 +1181,7 @@ Buntest.describe("VM2", () => {
         VM2.push("C"),
         VM2.ld("B")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
@@ -1195,7 +1195,7 @@ Buntest.describe("VM2", () => {
         VM2.push("C"),
         VM2.ld("B")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
@@ -1220,7 +1220,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("C") + 1 | 0) | 0),
         VM2.ld("C")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
@@ -1234,7 +1234,7 @@ Buntest.describe("VM2", () => {
         VM2.push("C"),
         VM2.ld("B")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("B")]).toBe(0);
@@ -1251,7 +1251,7 @@ Buntest.describe("VM2", () => {
         "[-]>[-]<",
         VM2.ld("B")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
@@ -1269,7 +1269,7 @@ Buntest.describe("VM2", () => {
         "[-]>[-]<",
         VM2.ld("B")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
@@ -1291,7 +1291,7 @@ Buntest.describe("VM2", () => {
         "[-]>[-]<",
         VM2.ld("B")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
@@ -1308,7 +1308,7 @@ Buntest.describe("VM2", () => {
         "[-]>[-]<",
         VM2.ld("B")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(1);
@@ -1319,7 +1319,7 @@ Buntest.describe("VM2", () => {
         VM2.st("B"),
         VM2.ld("B")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
@@ -1334,7 +1334,7 @@ Buntest.describe("VM2", () => {
         "[-]>[-]<",
         VM2.ld("B")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
@@ -1352,7 +1352,7 @@ Buntest.describe("VM2", () => {
         "[-]>[-]<",
         VM2.ld("C")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
@@ -1365,7 +1365,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("A") + 1 | 0) | 0),
         VM2.st("B")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
@@ -1375,7 +1375,7 @@ Buntest.describe("VM2", () => {
   Buntest.describe("ldi", () => {
     Buntest.test("ldi small value: ldi(42) → A=42", () => {
       let bfCode = [VM2.ldi(42)].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
@@ -1388,7 +1388,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("A") + 1 | 0) | 0),
         VM2.ldi(0)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
@@ -1396,7 +1396,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("ldi max byte: ldi(255) → A=255", () => {
       let bfCode = [VM2.ldi(255)].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
@@ -1404,7 +1404,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("ldi with overflow into high byte: ldi(256) → A=(1,0)", () => {
       let bfCode = [VM2.ldi(256)].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(1);
@@ -1412,7 +1412,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("ldi larger value: ldi(300) → A=(1,44)", () => {
       let bfCode = [VM2.ldi(300)].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(1);
@@ -1420,7 +1420,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("ldi 16-bit value: ldi(1000) → A=(3,232)", () => {
       let bfCode = [VM2.ldi(1000)].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(3);
@@ -1428,7 +1428,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("ldi max 16-bit: ldi(65535) → A=(255,255)", () => {
       let bfCode = [VM2.ldi(65535)].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(255);
@@ -1441,7 +1441,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("A") + 1 | 0) | 0),
         VM2.ldi(5)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
@@ -1449,7 +1449,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("ldi negative underflows: ldi(-1) → A=(255,255)", () => {
       let bfCode = [VM2.ldi(-1)].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(255);
@@ -1457,7 +1457,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("ldi negative larger: ldi(-10) → A=(255,246)", () => {
       let bfCode = [VM2.ldi(-10)].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(255);
@@ -1473,7 +1473,7 @@ Buntest.describe("VM2", () => {
         VM2.push("C"),
         VM2.ldo("B", 0)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
@@ -1495,7 +1495,7 @@ Buntest.describe("VM2", () => {
         VM2.push("C"),
         VM2.ldo("B", 2)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
@@ -1517,7 +1517,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
         VM2.ldo("B", 1)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
@@ -1537,7 +1537,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
         VM2.ldo("B", 2)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A") + 1 | 0]).toBe(42);
@@ -1554,7 +1554,7 @@ Buntest.describe("VM2", () => {
         VM2.push("C"),
         VM2.ldo("B", 0)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(1);
@@ -1572,7 +1572,7 @@ Buntest.describe("VM2", () => {
         VM2.push("D"),
         VM2.ldo("C", 1)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
@@ -1589,7 +1589,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("A") + 1 | 0) | 0),
         VM2.ldo("B", 0)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
@@ -1603,7 +1603,7 @@ Buntest.describe("VM2", () => {
         VM2.push("C"),
         VM2.ldo("A", 0)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
@@ -1621,7 +1621,7 @@ Buntest.describe("VM2", () => {
         VM2.push("C"),
         VM2.ldo("A", 1)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
@@ -1644,7 +1644,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("A") + 1 | 0) | 0),
         VM2.ldo("A", 2)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
@@ -1659,7 +1659,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("A") + 1 | 0) | 0),
         VM2.shiftLeft("B")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
@@ -1675,7 +1675,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
         VM2.shiftLeft("B")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
@@ -1691,7 +1691,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
         VM2.shiftLeft("B")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
@@ -1707,7 +1707,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
         VM2.shiftLeft("B")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
@@ -1723,7 +1723,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
         VM2.shiftLeft("B")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(1);
@@ -1736,7 +1736,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
         VM2.shiftLeft("B")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
@@ -1752,7 +1752,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
         VM2.shiftLeft("B")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A") + 1 | 0]).toBe(8);
@@ -1769,7 +1769,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("C") + 1 | 0) | 0),
         VM2.shiftLeft("C")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
@@ -1784,7 +1784,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("A") + 1 | 0) | 0),
         VM2.shiftRight("B")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
@@ -1800,7 +1800,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
         VM2.shiftRight("B")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
@@ -1816,7 +1816,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
         VM2.shiftRight("B")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
@@ -1832,7 +1832,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
         VM2.shiftRight("B")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
@@ -1848,7 +1848,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
         VM2.shiftRight("B")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
@@ -1864,7 +1864,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
         VM2.shiftRight("B")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
@@ -1877,7 +1877,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
         VM2.shiftRight("B")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A")]).toBe(0);
@@ -1893,7 +1893,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
         VM2.shiftRight("B")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("A") + 1 | 0]).toBe(4);
@@ -1912,7 +1912,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
         VM2.cmp("B")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("Flags")]).toBe(1);
@@ -1928,7 +1928,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
         VM2.cmp("B")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("Flags")]).toBe(0);
@@ -1944,7 +1944,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
         VM2.cmp("B")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("Flags")]).toBe(0);
@@ -1952,7 +1952,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("cmp zeros: A=0, B=0 → EQ=1, GT=0", () => {
       let bfCode = [VM2.cmp("B")].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("Flags")]).toBe(1);
@@ -1965,7 +1965,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("A") + 1 | 0) | 0),
         VM2.cmp("B")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("Flags")]).toBe(0);
@@ -1978,7 +1978,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
         VM2.cmp("B")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("Flags")]).toBe(0);
@@ -1998,7 +1998,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
         VM2.cmp("B")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("Flags")]).toBe(1);
@@ -2016,7 +2016,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
         VM2.cmp("B")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("Flags")]).toBe(0);
@@ -2029,7 +2029,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("A") + 1 | 0) | 0),
         VM2.cmp("A")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("Flags")]).toBe(1);
@@ -2045,7 +2045,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("C") + 1 | 0) | 0),
         VM2.cmp("C")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("Flags")]).toBe(0);
@@ -2064,7 +2064,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
         VM2.cmp("B")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("Flags")]).toBe(0);
@@ -2087,7 +2087,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
         VM2.cmp("B")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("Flags")]).toBe(0);
@@ -2097,7 +2097,7 @@ Buntest.describe("VM2", () => {
   Buntest.describe("jmp", () => {
     Buntest.test("jmp small value: jmp(42) → IP=42", () => {
       let bfCode = [VM2.jmp(42)].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
@@ -2110,7 +2110,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("IP") + 1 | 0) | 0),
         VM2.jmp(0)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
@@ -2118,7 +2118,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("jmp max byte: jmp(255) → IP=255", () => {
       let bfCode = [VM2.jmp(255)].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
@@ -2126,7 +2126,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("jmp with overflow into high byte: jmp(256) → IP=(1,0)", () => {
       let bfCode = [VM2.jmp(256)].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(1);
@@ -2134,7 +2134,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("jmp larger value: jmp(300) → IP=(1,44)", () => {
       let bfCode = [VM2.jmp(300)].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(1);
@@ -2142,7 +2142,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("jmp 16-bit value: jmp(1000) → IP=(3,232)", () => {
       let bfCode = [VM2.jmp(1000)].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(3);
@@ -2150,7 +2150,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("jmp max 16-bit: jmp(65535) → IP=(255,255)", () => {
       let bfCode = [VM2.jmp(65535)].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(255);
@@ -2163,7 +2163,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("IP") + 1 | 0) | 0),
         VM2.jmp(5)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
@@ -2171,7 +2171,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("jmp negative underflows: jmp(-1) → IP=(255,255)", () => {
       let bfCode = [VM2.jmp(-1)].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(255);
@@ -2179,7 +2179,7 @@ Buntest.describe("VM2", () => {
     });
     Buntest.test("jmp negative larger: jmp(-10) → IP=(255,246)", () => {
       let bfCode = [VM2.jmp(-10)].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(255);
@@ -2195,7 +2195,7 @@ Buntest.describe("VM2", () => {
         VM2.cmp("B"),
         VM2.jeq(42)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
@@ -2209,7 +2209,7 @@ Buntest.describe("VM2", () => {
         VM2.cmp("B"),
         VM2.jeq(42)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
@@ -2223,7 +2223,7 @@ Buntest.describe("VM2", () => {
         VM2.cmp("B"),
         VM2.jeq(42)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
@@ -2234,7 +2234,7 @@ Buntest.describe("VM2", () => {
         VM2.cmp("B"),
         VM2.jeq(100)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
@@ -2248,7 +2248,7 @@ Buntest.describe("VM2", () => {
         VM2.cmp("B"),
         VM2.jeq(1000)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(3);
@@ -2263,7 +2263,7 @@ Buntest.describe("VM2", () => {
         VM2.cmp("B"),
         VM2.jeq(100)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
@@ -2277,7 +2277,7 @@ Buntest.describe("VM2", () => {
         VM2.cmp("B"),
         VM2.jeq(77)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
@@ -2291,7 +2291,7 @@ Buntest.describe("VM2", () => {
         VM2.cmp("B"),
         VM2.jeq(42)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("Flags")]).toBe(1);
@@ -2307,7 +2307,7 @@ Buntest.describe("VM2", () => {
         VM2.cmp("B"),
         VM2.jne(42)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
@@ -2321,7 +2321,7 @@ Buntest.describe("VM2", () => {
         VM2.cmp("B"),
         VM2.jne(42)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
@@ -2335,7 +2335,7 @@ Buntest.describe("VM2", () => {
         VM2.cmp("B"),
         VM2.jne(42)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
@@ -2346,7 +2346,7 @@ Buntest.describe("VM2", () => {
         VM2.cmp("B"),
         VM2.jne(100)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
@@ -2360,7 +2360,7 @@ Buntest.describe("VM2", () => {
         VM2.cmp("B"),
         VM2.jne(1000)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(3);
@@ -2375,7 +2375,7 @@ Buntest.describe("VM2", () => {
         VM2.cmp("B"),
         VM2.jne(100)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
@@ -2389,7 +2389,7 @@ Buntest.describe("VM2", () => {
         VM2.cmp("B"),
         VM2.jne(77)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
@@ -2403,7 +2403,7 @@ Buntest.describe("VM2", () => {
         VM2.cmp("B"),
         VM2.jne(42)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("Flags")]).toBe(0);
@@ -2419,7 +2419,7 @@ Buntest.describe("VM2", () => {
         VM2.cmp("B"),
         VM2.jgt(42)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
@@ -2433,7 +2433,7 @@ Buntest.describe("VM2", () => {
         VM2.cmp("B"),
         VM2.jgt(42)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
@@ -2447,7 +2447,7 @@ Buntest.describe("VM2", () => {
         VM2.cmp("B"),
         VM2.jgt(42)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
@@ -2458,7 +2458,7 @@ Buntest.describe("VM2", () => {
         VM2.cmp("B"),
         VM2.jgt(100)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
@@ -2470,7 +2470,7 @@ Buntest.describe("VM2", () => {
         VM2.cmp("B"),
         VM2.jgt(100)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
@@ -2484,7 +2484,7 @@ Buntest.describe("VM2", () => {
         VM2.cmp("B"),
         VM2.jgt(1000)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(3);
@@ -2499,7 +2499,7 @@ Buntest.describe("VM2", () => {
         VM2.cmp("B"),
         VM2.jgt(100)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
@@ -2513,7 +2513,7 @@ Buntest.describe("VM2", () => {
         VM2.cmp("B"),
         VM2.jgt(77)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
@@ -2527,7 +2527,7 @@ Buntest.describe("VM2", () => {
         VM2.cmp("B"),
         VM2.jgt(42)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("Flags")]).toBe(0);
@@ -2543,7 +2543,7 @@ Buntest.describe("VM2", () => {
         VM2.cmp("B"),
         VM2.jle(42)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
@@ -2557,7 +2557,7 @@ Buntest.describe("VM2", () => {
         VM2.cmp("B"),
         VM2.jle(42)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
@@ -2571,7 +2571,7 @@ Buntest.describe("VM2", () => {
         VM2.cmp("B"),
         VM2.jle(42)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
@@ -2582,7 +2582,7 @@ Buntest.describe("VM2", () => {
         VM2.cmp("B"),
         VM2.jle(100)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
@@ -2596,7 +2596,7 @@ Buntest.describe("VM2", () => {
         VM2.cmp("B"),
         VM2.jle(1000)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(3);
@@ -2610,7 +2610,7 @@ Buntest.describe("VM2", () => {
         VM2.cmp("B"),
         VM2.jle(42)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("Flags")]).toBe(0);
@@ -2626,7 +2626,7 @@ Buntest.describe("VM2", () => {
         VM2.cmp("B"),
         VM2.jge(42)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
@@ -2640,7 +2640,7 @@ Buntest.describe("VM2", () => {
         VM2.cmp("B"),
         VM2.jge(42)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
@@ -2654,7 +2654,7 @@ Buntest.describe("VM2", () => {
         VM2.cmp("B"),
         VM2.jge(42)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
@@ -2665,7 +2665,7 @@ Buntest.describe("VM2", () => {
         VM2.cmp("B"),
         VM2.jge(100)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
@@ -2679,7 +2679,7 @@ Buntest.describe("VM2", () => {
         VM2.cmp("B"),
         VM2.jge(1000)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(3);
@@ -2693,7 +2693,7 @@ Buntest.describe("VM2", () => {
         VM2.cmp("B"),
         VM2.jge(42)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("Flags")]).toBe(0);
@@ -2709,7 +2709,7 @@ Buntest.describe("VM2", () => {
         VM2.cmp("B"),
         VM2.jlt(42)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
@@ -2723,7 +2723,7 @@ Buntest.describe("VM2", () => {
         VM2.cmp("B"),
         VM2.jlt(42)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
@@ -2737,7 +2737,7 @@ Buntest.describe("VM2", () => {
         VM2.cmp("B"),
         VM2.jlt(42)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
@@ -2748,7 +2748,7 @@ Buntest.describe("VM2", () => {
         VM2.cmp("B"),
         VM2.jlt(100)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
@@ -2762,7 +2762,7 @@ Buntest.describe("VM2", () => {
         VM2.cmp("B"),
         VM2.jlt(100)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
@@ -2776,7 +2776,7 @@ Buntest.describe("VM2", () => {
         VM2.cmp("B"),
         VM2.jlt(1000)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(3);
@@ -2790,7 +2790,7 @@ Buntest.describe("VM2", () => {
         VM2.cmp("B"),
         VM2.jlt(42)
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("Flags")]).toBe(0);
@@ -2805,7 +2805,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
         VM2.jmpr("B")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
@@ -2820,7 +2820,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("C") + 1 | 0) | 0),
         VM2.jmpr("C")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
@@ -2838,7 +2838,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
         VM2.jmpr("B")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
@@ -2853,7 +2853,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
         VM2.jmpr("B")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(1);
@@ -2868,7 +2868,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("IP") + 1 | 0) | 0),
         VM2.jmpr("B")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
@@ -2881,7 +2881,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("B") + 1 | 0) | 0),
         VM2.jmpr("B")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
@@ -2895,7 +2895,7 @@ Buntest.describe("VM2", () => {
         Operations.move(-(VM2.getRegOffset("D") + 1 | 0) | 0),
         VM2.jmpr("D")
       ].join("");
-      let output = Interpreter.run(bfCode);
+      let output = MicroInterpreter.run(bfCode);
       Buntest.expect(Stdlib_Result.isOk(output)).toBeTrue();
       let mem = Stdlib_Result.getOr(output, []);
       Buntest.expect(mem[VM2.getRegOffset("IP")]).toBe(0);
@@ -2905,7 +2905,7 @@ Buntest.describe("VM2", () => {
   });
 });
 
-let run = Interpreter.run;
+let run = MicroInterpreter.run;
 
 export {
   run,

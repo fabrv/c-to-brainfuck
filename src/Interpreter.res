@@ -6,6 +6,38 @@ type state = {
   dp: int,
 }
 
+let opToName = operation => switch (operation: operation) {
+| Output => "Output"
+| Input => "Input"
+| Debug => "Debug"
+}
+
+let rec printTree = tree => switch tree {
+| list{} => ""
+| list{OpNode(op), ...tail} => `OpNode(${op->opToName}),\n` ++ printTree(tail)
+| list{MoveNode(n), ...tail} => `MoveNode(${n->Int.toString}),\n` ++ printTree(tail)
+| list{ModifyNode(n), ...tail} => `ModifyNode(${n->Int.toString}),\n` ++ printTree(tail) 
+| list{ClearCell, ...tail} => `ClearCell,\n` ++ printTree(tail)
+| list{Split(a, b), ...tail} => `Split(${a->Int.toString}, ${b->Int.toString})\n` ++ printTree(tail)
+| list{Translate(a), ...tail} => `Translate(${a->Int.toString}),\n` ++ printTree(tail)
+| list{LoopNode(children), ...tail} =>
+  `LoopNode(list{\n${printTree(children)}}),\n` ++ printTree(tail)
+| list{Copy(a, b, c), ...tail} =>
+  `Copy(${a->Int.toString}, ${b->Int.toString}, ${c->Int.toString}),\n` ++ printTree(tail)
+| list{If(a, b, then, else_), ...tail} =>
+  `If(${a->Int.toString}, ${b->Int.toString},\n\nlist{${printTree(then)}},\n\nlist{${printTree(else_)}}),\n`
+  ++ printTree(tail)
+| list{WordDec(a, b), ...tail} => `WordDec(${a->Int.toString}, ${b->Int.toString}),\n`
+  ++ printTree(tail)
+
+| list{WordInc(a, b), ...tail} => `WordInc(${a->Int.toString}, ${b->Int.toString}),\n`
+  ++ printTree(tail)
+| list{WordIf(a, b, then, else_), ...tail} =>
+  `WordIf(${a->Int.toString}, ${b->Int.toString},\n\nlist{${printTree(then)}},\n\nlist{${printTree(else_)}}),\n`
+  ++ printTree(tail)
+| list{Crawler, ...tail} => `Crawler,\n` ++ printTree(tail)
+}
+
 let makeState = () => {memory: Array.make(~length=256, 0), dp: 0}
 
 let get = (s: state, ~offset: int=0) => s.memory->Array.get(s.dp + offset)->Option.getOr(0)
@@ -20,10 +52,12 @@ let set = (s: state, v: int, ~offset: int=0) => {
 
 external prompt: (string) => string = "prompt"
 
-let operation = (s, operation: operation) => {
+let operation = (s, operation: operation, ~ast: list<idiomTree>=list{}) => {
   let {memory, dp} = s
   switch operation {
-  | Debug => MicroInterpreter.memdump(memory, dp)
+  | Debug =>
+    // MicroInterpreter.memdump(memory, dp)
+    Console.log2(`dp: ${dp->Int.toString}`, printTree(ast))
   | Output => Console.log(get(s))
   | Input => memory->Array.set(dp, prompt("Input:")->Int.fromString->Option.getOr(0)->mod(256))
   }
@@ -128,7 +162,7 @@ let crawler = (s) => {
 let rec exec = (s: state, ast: list<idiomTree>) => {
   switch ast {
   | list{} => s
-  | list{OpNode(op), ...tail} => exec(operation(s, op), tail)
+  | list{OpNode(op), ...tail} => exec(operation(s, op, ~ast=ast), tail)
   | list{MoveNode(offset), ...tail} => exec(move(s, offset), tail)
   | list{ModifyNode(n), ...tail} => exec(modify(s, n), tail)
   | list{LoopNode(children), ...tail} =>
@@ -142,7 +176,6 @@ let rec exec = (s: state, ast: list<idiomTree>) => {
   | list{Split(offset1, offset2), ...tail} => exec(split(s, offset1, offset2), tail)
   | list{Translate(offset), ...tail} => exec(translate(s, offset), tail)
   | list{Copy(offset1, offset2, offset3), ...tail} => exec(copy(s, offset1, offset2, offset3), tail)
-  | list{ClearWord, ...tail} => exec(clearWord(s), tail)
   | list{If(offset1, offset2, then_, else_), ...tail} =>
     let fn = (get(s) > 0) ? then_ : else_
 
@@ -168,10 +201,14 @@ let run = (code: string) => {
   ->parse
   ->Result.map(foldCellIdioms)
   ->Result.map(foldComplexIdioms)
-  ->Result.map(foldIf)
+  //->Result.map(foldIf)
   ->Result.map(foldWordIdioms)
   ->Result.map(foldCrawler)
   ->Result.map(joinAdjacentMoves)
+  ->Result.map(ast => {
+    Console.log(printTree(ast))
+    ast
+  })
   // ->Result.map(listen)
   ->Result.map(ast => exec(makeState(), ast).memory)
 }
@@ -185,11 +222,16 @@ let harness = (name, fn, code) => {
 }
 
 let test = () => {
-  let code = (">+<" ++ Patterns.wordIf(2, 6, [
-    ">>>>>>>>>>+++++[-]<<<<<<<<<<"
-  ], [
-    ""
-  ]))
+  let code = [
+        //ldi(10),
+        //sto(B),
+        //ldi(15),
+        //">++>>>>+<<<<",
+        //cmp(B),
+        "#",
+        jne(5),
+      ]->Array.join("")
+
   harness("MICRO", MicroInterpreter.run, code)
   harness("COMPLETE", run, code)
 }

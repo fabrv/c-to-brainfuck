@@ -20,7 +20,6 @@
 0x0F  SHR   rx        ; R0 = R0 >> rx
 
 0x10  CMP   rx        ; Compare R0 with rx, set flags
-0x11  TST             ; Test if R0 == 0, set flags (rx ignored)
 
 0x12  JMP   rx        ; PC = immediate (rx ignored, next 2 bytes)
 0x13  JEQ   rx        ; Jump if equal
@@ -31,10 +30,11 @@
 0x18  JGE   rx        ; Jump if greater or equal
 0x19  JMPR  rx        ; PC = rx (register indirect jump)
 
-0x1A  CALL  rx        ; Push PC, jump to immediate (next 2 bytes)
+0x1A  CALL  rx        ; FP = SP, push PC, jump to immediate (next 2 bytes)
 0x1B  RET   rx        ; Pop PC (rx ignored)
 
 0x1C  PUSH  rx        ; Push rx onto stack
 0x1D  POP   rx        ; Pop stack into rx
 0x1E  INC   rx        ; rx = rx + 1
-0x1F  NOP   rx        ; Do nothing (rx ignored)
+0x1F  DEC   rx        ; rx = rx - 1
+0x20  NOP   rx        ; Do nothing (rx ignored)

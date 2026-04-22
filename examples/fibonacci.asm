@@ -1,41 +1,28 @@
-; Fibonacci(10) = 55
-; Computes the 10th Fibonacci number, result left in R0.
-;
-; Registers:
-;   R0 (A) - accumulator / current fib value
-;   R1 (B) - previous fib value
-;   R2 (C) - counter
-;   R3 (D) - limit (10)
-;
-; Fib sequence: 1 1 2 3 5 8 13 21 34 55
-;               1 2 3 4 5 6  7  8  9 10
+; Fibonacci(n): computes the nth Fibonacci number
+; Result ends up in register A
 
-; --- Setup ---
-; addr 00: B = 0
-; addr 03: D = 10 (limit)
-        LDI   0x0A
-        STO   R3
-; addr 06: C = 1 (counter starts at 1, we already have fib(1))
-        LDI   0x01
-        STO   R2
-; addr 09: A = 1 (current fib value, loaded last so it stays in R0)
-        LDI   0x01
-
-; --- Loop (addr 0x0C) ---
-; At loop entry: A = current, B = previous
-loop:
-; addr 0C: save current in temp (push A)
-        PUSH  R0
-; addr 0D: A = A + B (new current = current + previous)
-        ADD   R1
-; addr 0E: B = old current (pop into B)
-        POP   R1
-; addr 0F: C++ (increment counter)
-        INC   R2
-; addr 10: compare counter with limit
-        PUSH  R0
-        MOV   R2
-        CMP   R3
-        POP   R0
-; addr 14: if counter < limit, loop back
-        JLT   loop ; 0x0C
+        LDI   10        ; 0:  A = 10
+        STO   B         ; 1:  B = n (counter)
+        LDI   0         ; 2:  A = 0
+        STO   C         ; 3:  C = fib_prev = 0
+        LDI   1         ; 4:  A = 1
+        STO   D         ; 5:  D = fib_curr = 1
+loop:                   ; 6:  (no-op label slot)
+        LDI   0         ; 7:  A = 0
+        CMP   B         ; 8:  compare 0 with B
+        JEQ   end       ; 9:  if B == 0, jump to end
+        MOV   D         ; 10: A = fib_curr
+        STO   E         ; 11: E = temp = fib_curr
+        ADD   C         ; 12: A = fib_curr + fib_prev
+        STO   D         ; 13: D = new fib_curr
+        MOV   E         ; 14: A = temp
+        STO   C         ; 15: C = fib_prev = old fib_curr
+        LDI   1         ; 16: A = 1
+        STO   E         ; 17: E = 1
+        MOV   B         ; 18: A = B
+        SUB   E         ; 19: A = B - 1
+        STO   B         ; 20: B = B - 1
+        JMP   loop      ; 21: jump back to loop
+end:                    ; 22: (no-op label slot)
+        MOV   C         ; 23: A = fib(n) (result in C after n iterations)
+        JMP   100       ; 24: halt

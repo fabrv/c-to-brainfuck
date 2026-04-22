@@ -873,7 +873,7 @@ let subRegs = (a: reg, b: reg) => {
   ]->Array.join("")
 }
 
-let loadAny = (reg, immediate) => {  
+let loadAny = (reg, immediate) => {
   let (high, low) = getHighLow(immediate)
 
   [
@@ -1098,6 +1098,10 @@ let call = (immediate: int) => {
 }
 
 let ret = pop(IP)
+
+let inc = () => regInc
+let dec = () => regDec
+let nop = () => ""
 
 let run = (instructions: array<string>) => {
   let instructionCode = (code, i) => {
