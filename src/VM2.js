@@ -618,7 +618,10 @@ function mod_(reg) {
     Operations.move(1),
     copy(1, -toT1 | 0),
     Operations.move(-1),
-    Operations.move(-toT1 | 0)
+    Operations.move(-toT1 | 0),
+    Operations.move(toT2),
+    "[-]>[-]>>>[-]>[-]<<<<<",
+    Operations.move(-toT2 | 0)
   ].join("");
 }
 
@@ -1118,6 +1121,23 @@ function cmp(reg) {
   }
 }
 
+function tst() {
+  return [
+    Operations.move(getRegOffset("Flags")),
+    "[-]>[-]<",
+    Operations.move(-getRegOffset("Flags") | 0),
+    wordIf(2, 6, [
+      Operations.move(getRegOffset("Flags") + 1 | 0),
+      "+",
+      Operations.move(-(getRegOffset("Flags") + 1 | 0) | 0)
+    ], [
+      Operations.move(getRegOffset("Flags")),
+      "+",
+      Operations.move(-getRegOffset("Flags") | 0)
+    ])
+  ].join("");
+}
+
 function jmp(immediate) {
   let match = getHighLow(immediate);
   return [
@@ -1221,6 +1241,22 @@ function jmpr(reg) {
   ].join("");
 }
 
+function print(reg) {
+  return [
+    Operations.move(getRegOffset(reg)),
+    ".>.<",
+    Operations.move(-getRegOffset(reg) | 0)
+  ].join("");
+}
+
+function input(reg) {
+  return [
+    Operations.move(getRegOffset(reg)),
+    "[-]>[-]<,>,<",
+    Operations.move(-getRegOffset(reg) | 0)
+  ].join("");
+}
+
 function call(immediate) {
   return [
     Operations.move(getRegOffset("FP")),
@@ -1310,6 +1346,7 @@ export {
   shiftLeft,
   shiftRight,
   cmp,
+  tst,
   jmp,
   jeq,
   jne,
@@ -1318,6 +1355,8 @@ export {
   jge,
   jlt,
   jmpr,
+  print,
+  input,
   call,
   ret,
   inc,

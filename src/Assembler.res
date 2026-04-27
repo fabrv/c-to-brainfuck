@@ -174,6 +174,7 @@ let assembleInstruction = (mnemonic, operands: array<string>, labels, lineNo) =>
   | "SHR" => reg0()->Result.map(shiftRight)
 
   | "CMP" => reg0()->Result.map(cmp)
+  | "TST" => Ok(tst())
 
   | "JMP"  => imm0()->Result.map(jmp)
   | "JEQ"  => imm0()->Result.map(jeq)
@@ -194,6 +195,9 @@ let assembleInstruction = (mnemonic, operands: array<string>, labels, lineNo) =>
   | "DEC"  => reg0()->Result.map(regDec)
 
   | "NOP"  => Ok("")
+  | "OUT"  => reg0()->Result.map(print)
+  | "INP" => reg0()->Result.map(input)
+  | "DEBUG" => Ok("#")
 
   | other  => Error(UnknownMnemonic(other, lineNo))
   }

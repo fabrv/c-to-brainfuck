@@ -92,6 +92,9 @@ function exec(_s, _ast) {
       case "OpNode" :
         switch (n._0) {
           case "Output" :
+            process.stdout.write(String.fromCodePoint(get(s)));
+            _ast = ast.tl;
+            continue;
           case "Input" :
             _ast = ast.tl;
             continue;

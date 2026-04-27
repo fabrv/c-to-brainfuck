@@ -6,3 +6,4 @@
 output.js
 input.txt
 test.brainfuck
+src/**/*.js

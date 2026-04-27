@@ -504,6 +504,26 @@ Buntest.describe("Comments", () => {
   });
 });
 
+Buntest.describe("OUT", () => {
+  Buntest.test("OUT assembles and runs without error, A unchanged", () => {
+    let result = run(`
+      LDI 65
+      OUT R0
+    `);
+    Buntest.expect(Stdlib_Result.isOk(result)).toBeTrue();
+    Buntest.expect(memReg(Stdlib_Result.getOr(result, []), "A")).toBe(65);
+  });
+  Buntest.test("OUT with stored value: STO then OUT leaves B unchanged", () => {
+    let result = run(`
+      LDI 72
+      STO B
+      OUT B
+    `);
+    Buntest.expect(Stdlib_Result.isOk(result)).toBeTrue();
+    Buntest.expect(memReg(Stdlib_Result.getOr(result, []), "B")).toBe(72);
+  });
+});
+
 Buntest.describe("Integration", () => {
   Buntest.test("multi-instruction sequence: (3 + 4) * 2 = 14", () => {
     let result = run(`

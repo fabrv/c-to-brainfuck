@@ -522,6 +522,30 @@ describe("Comments", () => {
   })
 })
 
+// ── OUT ───────────────────────────────────────────────────────────────────────
+
+describe("OUT", () => {
+  test("OUT assembles and runs without error, A unchanged", () => {
+    let result = run(`
+      LDI 65
+      OUT R0
+    `)
+    expect(result->Result.isOk)->Expect.toBeTrue
+    expect(result->Result.getOr([])->memA)->Expect.toBe(65)
+  })
+
+  test("OUT with stored value: STO then OUT leaves B unchanged", () => {
+    let result = run(`
+      LDI 72
+      STO B
+      OUT B
+    `)
+    expect(result->Result.isOk)->Expect.toBeTrue
+    expect(result->Result.getOr([])->memB)->Expect.toBe(72)
+  })
+})
+
+// ── Integration ───────────────────────────────────────────────────────────────
 // Note: programs with many loop iterations are slow through the VM dispatch
 // and are covered by Scratch.res / manual runs instead.
 

@@ -20,6 +20,7 @@
 0x0F  SHR   rx        ; R0 = R0 >> rx
 
 0x10  CMP   rx        ; Compare R0 with rx, set flags
+0x11  TST             ; Test if R0 === 0, set flags (EQ=1 if R0==0, GT=1 if R0>0)
 
 0x12  JMP   rx        ; PC = immediate (rx ignored, next 2 bytes)
 0x13  JEQ   rx        ; Jump if equal
@@ -38,3 +39,5 @@
 0x1E  INC   rx        ; rx = rx + 1
 0x1F  DEC   rx        ; rx = rx - 1
 0x20  NOP   rx        ; Do nothing (rx ignored)
+0x21  OUT   rx        ; Output rx as ASCII character to stdout
+0x21  INP   rx        ; Output rx as ASCII character to stdout

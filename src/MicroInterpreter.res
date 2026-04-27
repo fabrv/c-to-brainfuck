@@ -19,6 +19,9 @@ let mod = (n: int, m: int) => ((n % m) + m) % m
 
 external prompt: (string) => unit = "prompt"
 
+@val @scope(("process", "stdout"))
+external write: string => unit = "write"
+
 let memdump = (mem: array<int>, dp: int) => {
   let registerName = [
     "IO", "A ", "B ", "C ", "D ", "E ", "IP", "FP", "SP",
@@ -73,6 +76,9 @@ let rec exec = (s: state, ast: list<tree>): state => {
     }
   | list{OpNode(Debug), ...rest} =>
     memdump(s.memory, s.dp) 
+    exec(s, rest)
+  | list{OpNode(Output), ...rest} =>
+    write(String.fromCodePoint(get(s)))
     exec(s, rest)
   | list{OpNode(_), ...rest} => exec(s, rest)
   }

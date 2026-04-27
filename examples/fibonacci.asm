@@ -1,6 +1,5 @@
 ; Fibonacci(n): computes the nth Fibonacci number
 ; Result ends up in register A
-
         LDI   10        ; 0:  A = 10
         STO   B         ; 1:  B = n (counter)
         LDI   0         ; 2:  A = 0

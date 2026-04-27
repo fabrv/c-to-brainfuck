@@ -2745,6 +2745,137 @@ describe("VM2", () => {
     })
   })
 
+  // tst() tests if A === 0, sets Flags accordingly
+  // Flags.H = EQ (1 if A == 0, 0 otherwise)
+  // Flags.L = GT (1 if A > 0, 0 otherwise)
+  describe("tst", () => {
+    test("tst when A=0: A=0 → EQ=1, GT=0", () => {
+      let bfCode = [tst()]->Array.join("")
+      let output = bfCode->run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(Flags->getRegOffset))->Expect.toBe(1)  // EQ = 1
+      expect(mem->Array.getUnsafe(Flags->getRegOffset + 1))->Expect.toBe(0)  // GT = 0
+    })
+
+    test("tst when A>0 (low byte): A=5 → EQ=0, GT=1", () => {
+      let bfCode = [
+        move(A->getRegOffset + 1),
+        String.repeat("+", 5),
+        move(-(A->getRegOffset + 1)),
+        tst(),
+      ]->Array.join("")
+      let output = bfCode->run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(Flags->getRegOffset))->Expect.toBe(0)  // EQ = 0
+      expect(mem->Array.getUnsafe(Flags->getRegOffset + 1))->Expect.toBe(1)  // GT = 1
+    })
+
+    test("tst when A>0 (high byte): A=(1,0) → EQ=0, GT=1", () => {
+      let bfCode = [
+        move(A->getRegOffset),
+        "+",
+        move(-(A->getRegOffset)),
+        tst(),
+      ]->Array.join("")
+      let output = bfCode->run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(Flags->getRegOffset))->Expect.toBe(0)  // EQ = 0
+      expect(mem->Array.getUnsafe(Flags->getRegOffset + 1))->Expect.toBe(1)  // GT = 1
+    })
+
+    test("tst when A>0 (both bytes): A=(1,5) → EQ=0, GT=1", () => {
+      let bfCode = [
+        move(A->getRegOffset),
+        "+",
+        move(1),
+        String.repeat("+", 5),
+        move(-(A->getRegOffset + 1)),
+        tst(),
+      ]->Array.join("")
+      let output = bfCode->run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(Flags->getRegOffset))->Expect.toBe(0)  // EQ = 0
+      expect(mem->Array.getUnsafe(Flags->getRegOffset + 1))->Expect.toBe(1)  // GT = 1
+    })
+
+    test("tst clears previous Flags: Flags=(1,1), A=0 → EQ=1, GT=0", () => {
+      let bfCode = [
+        // Set Flags to (1, 1) first
+        move(Flags->getRegOffset),
+        "+",
+        move(1),
+        "+",
+        move(-(Flags->getRegOffset + 1)),
+        // A is 0
+        tst(),
+      ]->Array.join("")
+      let output = bfCode->run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(Flags->getRegOffset))->Expect.toBe(1)  // EQ = 1
+      expect(mem->Array.getUnsafe(Flags->getRegOffset + 1))->Expect.toBe(0)  // GT = 0
+    })
+
+    test("tst clears previous Flags: Flags=(1,1), A=5 → EQ=0, GT=1", () => {
+      let bfCode = [
+        // Set Flags to (1, 1) first
+        move(Flags->getRegOffset),
+        "+",
+        move(1),
+        "+",
+        move(-(Flags->getRegOffset + 1)),
+        // Set A = 5
+        move(A->getRegOffset + 1),
+        String.repeat("+", 5),
+        move(-(A->getRegOffset + 1)),
+        tst(),
+      ]->Array.join("")
+      let output = bfCode->run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(Flags->getRegOffset))->Expect.toBe(0)  // EQ = 0
+      expect(mem->Array.getUnsafe(Flags->getRegOffset + 1))->Expect.toBe(1)  // GT = 1
+    })
+
+    test("tst preserves A: A=42, tst() → A still 42", () => {
+      let bfCode = [
+        move(A->getRegOffset + 1),
+        String.repeat("+", 42),
+        move(-(A->getRegOffset + 1)),
+        tst(),
+      ]->Array.join("")
+      let output = bfCode->run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(A->getRegOffset))->Expect.toBe(0)  // A.H
+      expect(mem->Array.getUnsafe(A->getRegOffset + 1))->Expect.toBe(42)  // A.L (preserved)
+    })
+
+    test("tst with large value: A=1000 → EQ=0, GT=1", () => {
+      let bfCode = [
+        ldi(1000),
+        tst(),
+      ]->Array.join("")
+      let output = bfCode->run
+
+      expect(output->Result.isOk)->Expect.toBeTrue
+      let mem = output->Result.getOr([])
+      expect(mem->Array.getUnsafe(Flags->getRegOffset))->Expect.toBe(0)  // EQ = 0
+      expect(mem->Array.getUnsafe(Flags->getRegOffset + 1))->Expect.toBe(1)  // GT = 1
+    })
+  })
+
   // jmp(immediate) loads an immediate value into IP (IP = immediate)
   describe("jmp", () => {
     test("jmp small value: jmp(42) → IP=42", () => {

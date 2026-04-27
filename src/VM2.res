@@ -569,6 +569,9 @@ let mod_ = (reg: reg) => {
       Patterns.copy(1, -toT1),
       move(-1),
       move(-toT1),
+      move(toT2),
+      "[-]>[-]>>>[-]>[-]<<<<<",
+      move(-toT2),
     ]->Array.join("")
   }
 }
@@ -988,6 +991,28 @@ let cmp = (reg: reg) => {
   }
 }
 
+// tst() tests if A === 0, sets Flags accordingly
+// Flags.H = EQ (1 if A == 0, 0 otherwise)
+// Flags.L = GT (1 if A > 0, 0 otherwise)
+let tst = () => {
+  [
+    move(Flags->getRegOffset),
+    "[-]>[-]<",
+    move(-(Flags->getRegOffset)),
+    Patterns.wordIf(2, 6, [
+      // A is non-zero, so set GT flag (A > 0)
+      move(Flags->getRegOffset + 1),
+      "+",
+      move(-(Flags->getRegOffset + 1)),
+    ], [
+      // A is zero, so set EQ flag (A == 0)
+      move(Flags->getRegOffset),
+      "+",
+      move(-(Flags->getRegOffset)),
+    ]),
+  ]->Array.join("")
+}
+
 let jmp = (immediate: int) => {
   let (high, low) = getHighLow(immediate) 
   [
@@ -1083,6 +1108,22 @@ let jmpr = (reg: reg) => {
     "[-]>[-]<",
     move(-(IP->getRegOffset)),
     copyRegs(reg, IP)
+  ]->Array.join("")
+}
+
+let print = (reg: reg) => {
+  [
+    move(reg->getRegOffset),
+    ".>.<",
+    move(-(reg->getRegOffset))
+  ]->Array.join("")
+}
+
+let input = (reg: reg) => {
+  [
+    move(reg->getRegOffset),
+    "[-]>[-]<,>,<",
+    move(-(reg->getRegOffset))
   ]->Array.join("")
 }
 

@@ -236,10 +236,17 @@ function assembleInstruction(mnemonic, operands, labels, lineNo) {
       return Stdlib_Result.map(imm0(), VM2.call);
     case "CMP" :
       return Stdlib_Result.map(reg0(), VM2.cmp);
+    case "DEBUG" :
+      return {
+        TAG: "Ok",
+        _0: "#"
+      };
     case "DEC" :
       return Stdlib_Result.map(reg0(), VM2.regDec);
     case "DIV" :
       return Stdlib_Result.map(reg0(), VM2.div);
+    case "IN" :
+      return Stdlib_Result.map(reg0(), VM2.input);
     case "INC" :
       return Stdlib_Result.map(reg0(), VM2.regInc);
     case "JEQ" :
@@ -290,6 +297,8 @@ function assembleInstruction(mnemonic, operands, labels, lineNo) {
       };
     case "OR" :
       return Stdlib_Result.map(reg0(), VM2.or_);
+    case "OUT" :
+      return Stdlib_Result.map(reg0(), VM2.print);
     case "POP" :
       return Stdlib_Result.map(reg0(), VM2.pop);
     case "PUSH" :
@@ -309,6 +318,11 @@ function assembleInstruction(mnemonic, operands, labels, lineNo) {
       return Stdlib_Result.map(reg0(), VM2.sto);
     case "SUB" :
       return Stdlib_Result.map(reg0(), VM2.sub);
+    case "TST" :
+      return {
+        TAG: "Ok",
+        _0: VM2.tst()
+      };
     case "XOR" :
       return Stdlib_Result.map(reg0(), VM2.xor_);
     default:
