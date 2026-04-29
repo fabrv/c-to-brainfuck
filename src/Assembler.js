@@ -245,10 +245,10 @@ function assembleInstruction(mnemonic, operands, labels, lineNo) {
       return Stdlib_Result.map(reg0(), VM2.regDec);
     case "DIV" :
       return Stdlib_Result.map(reg0(), VM2.div);
-    case "IN" :
-      return Stdlib_Result.map(reg0(), VM2.input);
     case "INC" :
       return Stdlib_Result.map(reg0(), VM2.regInc);
+    case "INP" :
+      return Stdlib_Result.map(reg0(), VM2.input);
     case "JEQ" :
       return Stdlib_Result.map(imm0(), VM2.jeq);
     case "JGE" :
