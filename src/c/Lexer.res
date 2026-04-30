@@ -1,6 +1,6 @@
-type tokenKind =
-  | Identifier
-  | Constant
+type token =
+  | Identifier(string)
+  | Constant(string)
   | Int
   | Void
   | Return
@@ -9,17 +9,12 @@ type tokenKind =
   | OpenBrace
   | CloseBrace
   | Semicolon
-  | LineComment
-  | BlockComment
+  | LineComment(string)
+  | BlockComment(string)
 
 type pattern = {
   pattern: string,
-  kind: tokenKind
-}
-
-type token = {
-  kind: tokenKind,
-  value: string
+  make: string => token,
 }
 
 let indexToPosition = (source: string, index: int): (int, int) => {
@@ -31,62 +26,26 @@ let indexToPosition = (source: string, index: int): (int, int) => {
 }
 
 let patterns: array<pattern> = [
-  {
-    pattern: "//[^\\n]*",
-    kind: LineComment
-  },
-  {
-    pattern: "/\\*[\\s\\S]*?\\*/",
-    kind: BlockComment
-  },
-  {
-    pattern: "int\\b",
-    kind: Int
-  },
-  {
-    pattern: "void\\b",
-    kind: Void
-  },
-  {
-    pattern: "return\\b",
-    kind: Return
-  },
-  {
-    pattern: "[a-zA-Z_]\\w*\\b",
-    kind: Identifier
-  },
-  {
-    pattern: "[0-9]+\\b",
-    kind: Constant
-  },
-  {
-    pattern: "\\(",
-    kind: OpenParen
-  },
-  {
-    pattern: "\\)",
-    kind: CloseParen
-  },
-  {
-    pattern: "{",
-    kind: OpenBrace
-  },
-  {
-    pattern: "}",
-    kind: CloseBrace
-  },
-  {
-    pattern: ";",
-    kind: Semicolon
-  },
+  {pattern: "//[^\\n]*", make: s => LineComment(s)},
+  {pattern: "/\\*[\\s\\S]*?\\*/", make: s => BlockComment(s)},
+  {pattern: "int\\b", make: _ => Int},
+  {pattern: "void\\b", make: _ => Void},
+  {pattern: "return\\b", make: _ => Return},
+  {pattern: "[a-zA-Z_]\\w*\\b", make: s => Identifier(s)},
+  {pattern: "[0-9]+\\b", make: s => Constant(s)},
+  {pattern: "\\(", make: _ => OpenParen},
+  {pattern: "\\)", make: _ => CloseParen},
+  {pattern: "{", make: _ => OpenBrace},
+  {pattern: "}", make: _ => CloseBrace},
+  {pattern: ";", make: _ => Semicolon},
 ]
 
 let anchorWrapper = pattern => `^(?:${pattern})`->RegExp.fromString
-type matchedToken = {match: string, kind: tokenKind, rest: string}
+type matchedToken = {token: token, length: int, rest: string}
 
 let headToken = input => {
   patterns
-  ->Array.filterMap(({pattern, kind}) => {
+  ->Array.filterMap(({pattern, make}) => {
     input
     ->String.match(anchorWrapper(pattern))
     ->Option.map(match => {
@@ -94,18 +53,16 @@ let headToken = input => {
       let rest = input->String.substring(~start=fullMatch->String.length)
 
       {
-        match: fullMatch,
-        kind,
-        rest
+        token: make(fullMatch),
+        length: fullMatch->String.length,
+        rest,
       }
     })
   })
-  ->Array.reduce(None, (acc, {match, kind, rest}) => {
-    let aLength = acc
-    ->Option.mapOr(0, ({match}) => match->String.length)
-    let bLength = match->String.length
+  ->Array.reduce(None, (acc, {token, length, rest}) => {
+    let aLength = acc->Option.mapOr(0, ({length}) => length)
 
-    bLength > aLength ? Some({match, kind, rest}) : acc
+    length > aLength ? Some({token, length, rest}) : acc
   })
 }
 
@@ -113,17 +70,14 @@ let tokenize = (source: string) => {
   let rec loop = (source: string, index: int) => {
     let str = source->String.trimStart
     let diff = source->String.length - str->String.length
-  
+
     switch str === "" {
-      | true => Ok(list{})
-      | false => {
-        switch str->headToken {
-          | None => Error((#UnknownExpression, index+diff))
-          | Some({match, rest, kind}) => {
-            loop(rest, index+match->String.length+diff)
-            ->Result.map(res =>  list{{kind, value: match}, ...res})
-          }
-        }
+    | true => Ok(list{})
+    | false =>
+      switch str->headToken {
+      | None => Error((#UnknownExpression, index + diff))
+      | Some({token, length, rest}) =>
+        loop(rest, index + length + diff)->Result.map(res => list{token, ...res})
       }
     }
   }
@@ -131,9 +85,3 @@ let tokenize = (source: string) => {
   loop(source, 0)
 }
 
-// let test = `
-// int intTest(void) {
-//     return 2;
-// }
-// `->tokenize
-// Console.log(test->Result.map(t => t->List.toArray))
