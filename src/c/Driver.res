@@ -31,6 +31,21 @@ let main = async () => {
         Process.process->Process.exitWithCode(1)
       }
     }
+  | (Some("--codegen"), Some(inputPath)) =>
+    let source = await file(inputPath)->File.text
+    switch Lexer.tokenize(source) {
+    | Error(error, index) =>
+      let (line, col) = source->Lexer.indexToPosition(index)
+      Console.log2(error, `at (${(line+1)->Int.toString}:${(col+1)->Int.toString})`)
+      Process.process->Process.exitWithCode(1)
+    | Ok(tokens) =>
+      switch Parser.parse(tokens) {
+      | Ok(tree) => Console.log(CodeGenerator.generate(tree))
+      | Error(e) =>
+        Console.log2("ParseError", e)
+        Process.process->Process.exitWithCode(1)
+      }
+    }
   | _ =>
     Console.log("Unknown flag or command")
     Process.process->Process.exitWithCode(1)

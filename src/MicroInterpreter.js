@@ -13,13 +13,15 @@ function makeState() {
   };
 }
 
-function get(s) {
-  return Stdlib_Option.getOr(s.memory[s.dp], 0);
+function get(s, offsetOpt) {
+  let offset = offsetOpt !== undefined ? offsetOpt : 0;
+  return Stdlib_Option.getOr(s.memory[s.dp + offset | 0], 0);
 }
 
-function set(s, v) {
+function set(s, v, offsetOpt) {
+  let offset = offsetOpt !== undefined ? offsetOpt : 0;
   let mem = s.memory.slice();
-  mem[s.dp] = v;
+  mem[s.dp + offset | 0] = v;
   return {
     memory: mem,
     dp: s.dp
@@ -80,6 +82,16 @@ dp: ` + dp.toString() + `
   console.log(str);
 }
 
+function wordDec(s) {
+  let newLow = mod(get(s, -1) - 1 | 0, 256);
+  let newHigh = newLow === 255 ? mod(get(s, -2) - 1 | 0, 256) : get(s, -2);
+  let newState = set(set(s, newLow, -1), newHigh, -2);
+  return {
+    memory: newState.memory,
+    dp: s.dp - 1 | 0
+  };
+}
+
 function exec(_s, _ast) {
   while (true) {
     let ast = _ast;
@@ -92,7 +104,7 @@ function exec(_s, _ast) {
       case "OpNode" :
         switch (n._0) {
           case "Output" :
-            process.stdout.write(String.fromCodePoint(get(s)));
+            process.stdout.write(String.fromCodePoint(get(s, undefined)));
             _ast = ast.tl;
             continue;
           case "Input" :
@@ -112,16 +124,236 @@ function exec(_s, _ast) {
         continue;
       case "ModifyNode" :
         _ast = ast.tl;
-        _s = set(s, mod(get(s) + n._0 | 0, 256));
+        _s = set(s, mod(get(s, undefined) + n._0 | 0, 256), undefined);
         continue;
       case "LoopNode" :
-        if (get(s) === 0) {
+        let body = n._0;
+        if (body !== 0) {
+          let match = body.hd;
+          if (match.TAG === "ModifyNode" && match._0 === -1 && body.tl === 0) {
+            let match$1 = ast.tl;
+            if (match$1 !== 0) {
+              let match$2 = match$1.hd;
+              if (match$2.TAG === "MoveNode" && match$2._0 === 1) {
+                let match$3 = match$1.tl;
+                if (match$3 !== 0) {
+                  let match$4 = match$3.hd;
+                  if (match$4.TAG === "LoopNode") {
+                    let match$5 = match$4._0;
+                    if (match$5 !== 0) {
+                      let match$6 = match$5.hd;
+                      if (match$6.TAG === "ModifyNode" && match$6._0 === -1 && match$5.tl === 0) {
+                        let match$7 = match$3.tl;
+                        if (match$7 !== 0) {
+                          let match$8 = match$7.hd;
+                          if (match$8.TAG === "MoveNode" && match$8._0 === -2) {
+                            let match$9 = match$7.tl;
+                            if (match$9 !== 0) {
+                              let match$10 = match$9.hd;
+                              if (match$10.TAG === "LoopNode") {
+                                let match$11 = match$10._0;
+                                if (match$11 !== 0) {
+                                  let match$12 = match$11.hd;
+                                  if (match$12.TAG === "MoveNode" && match$12._0 === 1) {
+                                    let match$13 = match$11.tl;
+                                    if (match$13 !== 0) {
+                                      let match$14 = match$13.hd;
+                                      if (match$14.TAG === "ModifyNode" && match$14._0 === 1) {
+                                        let match$15 = match$13.tl;
+                                        if (match$15 !== 0) {
+                                          let match$16 = match$15.hd;
+                                          if (match$16.TAG === "MoveNode" && match$16._0 === 1) {
+                                            let match$17 = match$15.tl;
+                                            if (match$17 !== 0) {
+                                              let match$18 = match$17.hd;
+                                              if (match$18.TAG === "ModifyNode" && match$18._0 === 1) {
+                                                let match$19 = match$17.tl;
+                                                if (match$19 !== 0) {
+                                                  let match$20 = match$19.hd;
+                                                  if (match$20.TAG === "MoveNode" && match$20._0 === -2) {
+                                                    let match$21 = match$19.tl;
+                                                    if (match$21 !== 0) {
+                                                      let match$22 = match$21.hd;
+                                                      if (match$22.TAG === "ModifyNode" && match$22._0 === -1 && match$21.tl === 0) {
+                                                        let match$23 = match$9.tl;
+                                                        if (match$23 !== 0) {
+                                                          let match$24 = match$23.hd;
+                                                          if (match$24.TAG === "MoveNode" && match$24._0 === 1) {
+                                                            let match$25 = match$23.tl;
+                                                            if (match$25 !== 0) {
+                                                              let match$26 = match$25.hd;
+                                                              if (match$26.TAG === "LoopNode") {
+                                                                let match$27 = match$26._0;
+                                                                if (match$27 !== 0) {
+                                                                  let match$28 = match$27.hd;
+                                                                  if (match$28.TAG === "MoveNode" && match$28._0 === -1) {
+                                                                    let match$29 = match$27.tl;
+                                                                    if (match$29 !== 0) {
+                                                                      let match$30 = match$29.hd;
+                                                                      if (match$30.TAG === "ModifyNode" && match$30._0 === 1) {
+                                                                        let match$31 = match$29.tl;
+                                                                        if (match$31 !== 0) {
+                                                                          let match$32 = match$31.hd;
+                                                                          if (match$32.TAG === "MoveNode" && match$32._0 === 1) {
+                                                                            let match$33 = match$31.tl;
+                                                                            if (match$33 !== 0) {
+                                                                              let match$34 = match$33.hd;
+                                                                              if (match$34.TAG === "ModifyNode" && match$34._0 === -1 && match$33.tl === 0) {
+                                                                                let match$35 = match$25.tl;
+                                                                                if (match$35 !== 0) {
+                                                                                  let match$36 = match$35.hd;
+                                                                                  if (match$36.TAG === "ModifyNode" && match$36._0 === 1) {
+                                                                                    let match$37 = match$35.tl;
+                                                                                    if (match$37 !== 0) {
+                                                                                      let match$38 = match$37.hd;
+                                                                                      if (match$38.TAG === "MoveNode" && match$38._0 === 1) {
+                                                                                        let match$39 = match$37.tl;
+                                                                                        if (match$39 !== 0) {
+                                                                                          let match$40 = match$39.hd;
+                                                                                          if (match$40.TAG === "LoopNode") {
+                                                                                            let match$41 = match$40._0;
+                                                                                            if (match$41 !== 0) {
+                                                                                              let match$42 = match$41.hd;
+                                                                                              if (match$42.TAG === "MoveNode" && match$42._0 === -1) {
+                                                                                                let match$43 = match$41.tl;
+                                                                                                if (match$43 !== 0) {
+                                                                                                  let match$44 = match$43.hd;
+                                                                                                  if (match$44.TAG === "LoopNode") {
+                                                                                                    let match$45 = match$44._0;
+                                                                                                    if (match$45 !== 0) {
+                                                                                                      let match$46 = match$45.hd;
+                                                                                                      if (match$46.TAG === "ModifyNode" && match$46._0 === -1 && match$45.tl === 0) {
+                                                                                                        let match$47 = match$43.tl;
+                                                                                                        if (match$47 !== 0) {
+                                                                                                          let match$48 = match$47.hd;
+                                                                                                          if (match$48.TAG === "MoveNode" && match$48._0 === 1) {
+                                                                                                            let match$49 = match$47.tl;
+                                                                                                            if (match$49 !== 0) {
+                                                                                                              let match$50 = match$49.hd;
+                                                                                                              if (match$50.TAG === "LoopNode") {
+                                                                                                                let match$51 = match$50._0;
+                                                                                                                if (match$51 !== 0) {
+                                                                                                                  let match$52 = match$51.hd;
+                                                                                                                  if (match$52.TAG === "ModifyNode" && match$52._0 === -1 && match$51.tl === 0 && match$49.tl === 0) {
+                                                                                                                    let match$53 = match$39.tl;
+                                                                                                                    if (match$53 !== 0) {
+                                                                                                                      let match$54 = match$53.hd;
+                                                                                                                      if (match$54.TAG === "MoveNode" && match$54._0 === -1) {
+                                                                                                                        let match$55 = match$53.tl;
+                                                                                                                        if (match$55 !== 0) {
+                                                                                                                          let match$56 = match$55.hd;
+                                                                                                                          if (match$56.TAG === "LoopNode") {
+                                                                                                                            let match$57 = match$56._0;
+                                                                                                                            if (match$57 !== 0) {
+                                                                                                                              let match$58 = match$57.hd;
+                                                                                                                              if (match$58.TAG === "MoveNode" && match$58._0 === -2) {
+                                                                                                                                let match$59 = match$57.tl;
+                                                                                                                                if (match$59 !== 0) {
+                                                                                                                                  let match$60 = match$59.hd;
+                                                                                                                                  if (match$60.TAG === "ModifyNode" && match$60._0 === -1) {
+                                                                                                                                    let match$61 = match$59.tl;
+                                                                                                                                    if (match$61 !== 0) {
+                                                                                                                                      let match$62 = match$61.hd;
+                                                                                                                                      if (match$62.TAG === "MoveNode" && match$62._0 === 2) {
+                                                                                                                                        let match$63 = match$61.tl;
+                                                                                                                                        if (match$63 !== 0) {
+                                                                                                                                          let match$64 = match$63.hd;
+                                                                                                                                          if (match$64.TAG === "LoopNode") {
+                                                                                                                                            let match$65 = match$64._0;
+                                                                                                                                            if (match$65 !== 0) {
+                                                                                                                                              let match$66 = match$65.hd;
+                                                                                                                                              if (match$66.TAG === "ModifyNode" && match$66._0 === -1 && match$65.tl === 0 && match$63.tl === 0) {
+                                                                                                                                                let match$67 = match$55.tl;
+                                                                                                                                                if (match$67 !== 0) {
+                                                                                                                                                  let match$68 = match$67.hd;
+                                                                                                                                                  if (match$68.TAG === "MoveNode" && match$68._0 === -1) {
+                                                                                                                                                    let match$69 = match$67.tl;
+                                                                                                                                                    if (match$69 !== 0) {
+                                                                                                                                                      let match$70 = match$69.hd;
+                                                                                                                                                      if (match$70.TAG === "ModifyNode" && match$70._0 === -1) {
+                                                                                                                                                        _ast = match$69.tl;
+                                                                                                                                                        _s = wordDec(s);
+                                                                                                                                                        continue;
+                                                                                                                                                      }
+                                                                                                                                                    }
+                                                                                                                                                  }
+                                                                                                                                                }
+                                                                                                                                              }
+                                                                                                                                            }
+                                                                                                                                          }
+                                                                                                                                        }
+                                                                                                                                      }
+                                                                                                                                    }
+                                                                                                                                  }
+                                                                                                                                }
+                                                                                                                              }
+                                                                                                                            }
+                                                                                                                          }
+                                                                                                                        }
+                                                                                                                      }
+                                                                                                                    }
+                                                                                                                  }
+                                                                                                                }
+                                                                                                              }
+                                                                                                            }
+                                                                                                          }
+                                                                                                        }
+                                                                                                      }
+                                                                                                    }
+                                                                                                  }
+                                                                                                }
+                                                                                              }
+                                                                                            }
+                                                                                          }
+                                                                                        }
+                                                                                      }
+                                                                                    }
+                                                                                  }
+                                                                                }
+                                                                              }
+                                                                            }
+                                                                          }
+                                                                        }
+                                                                      }
+                                                                    }
+                                                                  }
+                                                                }
+                                                              }
+                                                            }
+                                                          }
+                                                        }
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+        if (get(s, undefined) === 0) {
           _ast = ast.tl;
           continue;
         }
-        let s2 = exec(s, n._0);
+        let s2 = exec(s, body);
         _s = s2;
         continue;
+        break;
     }
   };
 }
@@ -136,6 +368,7 @@ export {
   set,
   mod,
   memdump,
+  wordDec,
   exec,
   run,
 }

@@ -1144,6 +1144,14 @@ let inc = () => regInc
 let dec = () => regDec
 let nop = () => ""
 
+let complement = reg => [
+  loadAny(T7, 0),
+  copyRegs(reg, T7),
+  loadAny(reg, 0),
+  regDec(reg),
+  sub(T7)
+]->Array.join("")
+
 let run = (instructions: array<string>) => {
   let instructionCode = (code, i) => {
     [
@@ -1172,7 +1180,6 @@ let run = (instructions: array<string>) => {
     loop([
       clearCell,
       move(4),
-
       instructions->Array.mapWithIndex(instructionCode)->Array.join(""),
       move(-4),
     ])

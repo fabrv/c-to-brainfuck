@@ -152,6 +152,7 @@ let assembleInstruction = (mnemonic, operands: array<string>, labels, lineNo) =>
   | "AND" => reg0()->Result.map(and_)
   | "OR"  => reg0()->Result.map(or_)
   | "XOR" => reg0()->Result.map(xor_)
+  | "NOT" => reg0()->Result.map(complement)
 
   | "MOV" => reg0()->Result.map(mov)
   | "STO" => reg0()->Result.map(sto)

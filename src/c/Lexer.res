@@ -11,6 +11,14 @@ type token =
   | Semicolon
   | LineComment(string)
   | BlockComment(string)
+  | BitwiseComp
+  | Minus
+  | Decrement
+  | Plus
+  | Increment
+  | Asterisk
+  | Slash
+  | Percent
 
 type pattern = {
   pattern: string,
@@ -38,6 +46,14 @@ let patterns: array<pattern> = [
   {pattern: "{", make: _ => OpenBrace},
   {pattern: "}", make: _ => CloseBrace},
   {pattern: ";", make: _ => Semicolon},
+  {pattern: "\\~", make: _ => BitwiseComp},
+  {pattern: "\\-\\-", make: _ => Decrement},
+  {pattern: "\\-", make: _ => Minus},
+  {pattern: "\\+\\+", make: _ => Increment},
+  {pattern: "\\+", make: _ => Plus},
+  {pattern: "\\*", make: _ => Asterisk},
+  {pattern: "\\/", make: _ => Slash},
+  {pattern: "\\%", make: _ => Percent},
 ]
 
 let anchorWrapper = pattern => `^(?:${pattern})`->RegExp.fromString

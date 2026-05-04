@@ -295,6 +295,8 @@ function assembleInstruction(mnemonic, operands, labels, lineNo) {
         TAG: "Ok",
         _0: ""
       };
+    case "NOT" :
+      return Stdlib_Result.map(reg0(), VM2.complement);
     case "OR" :
       return Stdlib_Result.map(reg0(), VM2.or_);
     case "OUT" :

@@ -7,11 +7,11 @@ type state = {
 
 let makeState = () => {memory: Array.make(~length=256, 0), dp: 0}
 
-let get = (s: state) => s.memory->Array.get(s.dp)->Option.getOr(0)
+let get = (s: state, ~offset: int=0) => s.memory->Array.get(s.dp + offset)->Option.getOr(0)
 
-let set = (s: state, v: int) => {
+let set = (s: state, v: int, ~offset: int=0) => {
   let mem = s.memory->Array.copy
-  mem->Array.setUnsafe(s.dp, v)
+  mem->Array.setUnsafe(s.dp+offset, v)
   {...s, memory: mem}
 }
 
@@ -62,9 +62,70 @@ ${ram}
   // prompt("")
 }
 
+let wordDec = (s: state): state => {
+  let newLow = mod(get(s, ~offset=-1) - 1, 256)
+  let newHigh = newLow === 255 ? mod(get(s, ~offset=-2) -1, 256) : get(s, ~offset=-2)
+
+  let newState = s
+  ->set(newLow, ~offset=-1)
+  ->set(newHigh, ~offset=-2)
+
+  {...newState, dp: s.dp - 1}
+}
+
 let rec exec = (s: state, ast: list<tree>): state => {
   switch ast {
   | list{} => s
+  | list{
+    LoopNode(list{
+      ModifyNode(-1),
+    }),
+    MoveNode(1),
+    LoopNode(list{
+      ModifyNode(-1),
+    }),
+    MoveNode(-2),
+    LoopNode(list{
+      MoveNode(1),
+      ModifyNode(1),
+      MoveNode(1),
+      ModifyNode(1),
+      MoveNode(-2),
+      ModifyNode(-1),
+    }),
+    MoveNode(1),
+    LoopNode(list{
+      MoveNode(-1),
+      ModifyNode(1),
+      MoveNode(1),
+      ModifyNode(-1),
+    }),
+    ModifyNode(1),
+    MoveNode(1),
+    LoopNode(list{
+      MoveNode(-1),
+      LoopNode(list{
+        ModifyNode(-1),
+      }),
+      MoveNode(1),
+      LoopNode(list{
+        ModifyNode(-1),
+      }),
+    }),
+    MoveNode(-1),
+    LoopNode(list{
+      MoveNode(-2),
+      ModifyNode(-1),
+      MoveNode(2),
+      LoopNode(list{
+        ModifyNode(-1),
+      }),
+    }),
+    MoveNode(-1),
+    ModifyNode(-1),
+    ...rest
+    } =>
+      exec(wordDec(s), rest)
   | list{MoveNode(n), ...rest} => exec({...s, dp: s.dp + n}, rest)
   | list{ModifyNode(n), ...rest} => exec(set(s, mod(get(s) + n, 256)), rest)
   | list{LoopNode(body), ...rest} =>

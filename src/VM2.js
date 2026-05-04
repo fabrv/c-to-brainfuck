@@ -1282,6 +1282,16 @@ function nop() {
   return "";
 }
 
+function complement(reg) {
+  return [
+    loadAny("T7", 0),
+    copyRegs(reg, "T7"),
+    loadAny(reg, 0),
+    regDec(reg),
+    sub("T7")
+  ].join("");
+}
+
 function run(instructions) {
   let instructionCode = (code, i) => [
     loadAny("T0", i),
@@ -1362,6 +1372,7 @@ export {
   inc,
   dec,
   nop,
+  complement,
   run,
 }
 /* crawler Not a pure module */
