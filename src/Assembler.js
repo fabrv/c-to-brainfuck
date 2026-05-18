@@ -232,6 +232,8 @@ function assembleInstruction(mnemonic, operands, labels, lineNo) {
       return Stdlib_Result.map(reg0(), VM2.add);
     case "AND" :
       return Stdlib_Result.map(reg0(), VM2.and_);
+    case "BOOL" :
+      return Stdlib_Result.map(reg0(), VM2.boolean);
     case "CALL" :
       return Stdlib_Result.map(imm0(), VM2.call);
     case "CMP" :
@@ -296,7 +298,10 @@ function assembleInstruction(mnemonic, operands, labels, lineNo) {
         _0: ""
       };
     case "NOT" :
-      return Stdlib_Result.map(reg0(), VM2.complement);
+      return {
+        TAG: "Ok",
+        _0: VM2.complement
+      };
     case "OR" :
       return Stdlib_Result.map(reg0(), VM2.or_);
     case "OUT" :

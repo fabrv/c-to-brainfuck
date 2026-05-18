@@ -19,6 +19,16 @@ type token =
   | Asterisk
   | Slash
   | Percent
+  | Exclamation
+  | And
+  | Or
+  | Equal
+  | NotEqual
+  | LessThan
+  | GreaterThan
+  | LessOrEqual
+  | GreaterOrEqual
+  | Assign
 
 type pattern = {
   pattern: string,
@@ -54,6 +64,16 @@ let patterns: array<pattern> = [
   {pattern: "\\*", make: _ => Asterisk},
   {pattern: "\\/", make: _ => Slash},
   {pattern: "\\%", make: _ => Percent},
+  {pattern: "!", make: _ => Exclamation},
+  {pattern: "&&", make: _ => And},
+  {pattern: "\\|\\|", make: _ => Or},
+  {pattern: "==", make: _ => Equal},
+  {pattern: "!=", make: _ => NotEqual},
+  {pattern: "<", make: _ => LessThan},
+  {pattern: ">", make: _ => GreaterThan},
+  {pattern: "<=", make: _ => LessOrEqual},
+  {pattern: ">=", make: _ => GreaterThan},
+  {pattern: "=", make: _ => Assign},
 ]
 
 let anchorWrapper = pattern => `^(?:${pattern})`->RegExp.fromString

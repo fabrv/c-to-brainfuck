@@ -1,4 +1,5 @@
 int main(void) {
-    // test case w/ multi-digit constant
-    return 2+2*4;
+    int a = 0;
+    0 && (a = 5);
+    return a;
 }

@@ -27,8 +27,10 @@ let rec prettyPrint = (tree: list<Compiler.tree>, level) => {
 
 let main = () => {
   let code = [
-    ldi(3520),
-    complement(A),
+    ldi(1234),
+    sto(B),
+    boolean(A),
+    complement,
     // Patterns.wordDec(2),
     "#",
   ]->Array.join("")

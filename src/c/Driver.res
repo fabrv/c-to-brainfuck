@@ -40,7 +40,7 @@ let main = async () => {
       Process.process->Process.exitWithCode(1)
     | Ok(tokens) =>
       switch Parser.parse(tokens) {
-      | Ok(tree) => Console.log(CodeGenerator.generate(tree))
+      | Ok(tree) => Console.log(CodeGenerator.generate(tree)) // Console.log(CodeGenerator.generate(tree, 0))
       | Error(e) =>
         Console.log2("ParseError", e)
         Process.process->Process.exitWithCode(1)

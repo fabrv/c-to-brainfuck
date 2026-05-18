@@ -59,7 +59,7 @@ dp: ${dp->Int.toString}
 ${ram}
 `
   Console.log(str)
-  // prompt("")
+  prompt("")
 }
 
 let wordDec = (s: state): state => {

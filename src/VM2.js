@@ -1282,13 +1282,20 @@ function nop() {
   return "";
 }
 
-function complement(reg) {
+let complement = [
+  loadAny("T7", 0),
+  copyRegs("A", "T7"),
+  loadAny("A", 0),
+  regDec("A"),
+  sub("T7"),
+  loadAny("T7", 0)
+].join("");
+
+function boolean(reg) {
   return [
-    loadAny("T7", 0),
-    copyRegs(reg, "T7"),
-    loadAny(reg, 0),
-    regDec(reg),
-    sub("T7")
+    Operations.move(getRegOffset(reg)),
+    wordIf(2, 6, ["[-]->[-]-<"], []),
+    Operations.move(-getRegOffset(reg) | 0)
   ].join("");
 }
 
@@ -1373,6 +1380,7 @@ export {
   dec,
   nop,
   complement,
+  boolean,
   run,
 }
 /* crawler Not a pure module */

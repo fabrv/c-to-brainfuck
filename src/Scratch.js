@@ -40,8 +40,10 @@ function prettyPrint(tree, level) {
 
 function main() {
   let code = [
-    VM2.ldi(3520),
-    VM2.complement("A"),
+    VM2.ldi(1234),
+    VM2.sto("B"),
+    VM2.boolean("A"),
+    VM2.complement,
     "#"
   ].join("");
   console.log(code);

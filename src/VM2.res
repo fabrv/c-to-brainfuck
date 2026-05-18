@@ -1144,12 +1144,19 @@ let inc = () => regInc
 let dec = () => regDec
 let nop = () => ""
 
-let complement = reg => [
+let complement = [
   loadAny(T7, 0),
-  copyRegs(reg, T7),
-  loadAny(reg, 0),
-  regDec(reg),
-  sub(T7)
+  copyRegs(A, T7),
+  loadAny(A, 0),
+  regDec(A),
+  sub(T7),
+  loadAny(T7, 0),
+]->Array.join("")
+
+let boolean = reg => [
+  move(reg->getRegOffset),
+  Patterns.wordIf(2, 6, ["[-]->[-]-<"], []),
+  move(-(reg->getRegOffset)),
 ]->Array.join("")
 
 let run = (instructions: array<string>) => {

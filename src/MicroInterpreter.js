@@ -80,6 +80,7 @@ dp: ` + dp.toString() + `
 ` + ram + `
 `;
   console.log(str);
+  prompt("");
 }
 
 function wordDec(s) {
