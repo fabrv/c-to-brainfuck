@@ -28,16 +28,32 @@ type binaryOperator =
   | Arithmetic(arithmeticOperator)
   | Logic(logicOperator)
   | Comparison(comparisonOperator)
+  | Assign
+
+type rec exp =
+  | Literal(int)
+  | UnaryOp(unaryOperator, exp)
+  | BinaryOp(binaryOperator, exp, exp)
+  | Var(string)
+  | Assignment(exp, exp)
+
+type rec statement =
+  | Return(exp)
+  | Null
+  | Expression(exp)
+
+type blockItem =
+  | Statement(statement)
+  | Declaration(string, option<exp>)
 
 type rec tree =
-  | ReturnStatement(tree)
-  | Function(string, tree)
+  | Function(string, list<blockItem>)
   | Program(tree)
-  | Literal(int)
-  | UnaryOp(unaryOperator, tree)
-  | BinaryOp(binaryOperator, tree, tree)
+  | BlockItem(blockItem)
+  | Expression(exp)
 
 let precedence = op => switch op {
+  | Assign => 1
   | Logic(Or) => 5
   | Logic(And) => 10
   | Comparison(Equal) | Comparison(NotEqual) => 30
@@ -62,6 +78,7 @@ let rec parseExpression = (tokens: list<token>, ~minPrec: int=0) => {
   let parsePrimary = (tokens: list<token>) => {
     switch tokens {
     | list{Constant(_), ..._} => parseConstant(tokens)
+    | list{Identifier(name), ...tail} => Ok(Var(name), tail)
     | list{Minus, ...tail} =>
       parseExpression(tail)
       ->Result.map(((expr, tail1)) => ((UnaryOp(Negate, expr), tail1)))
@@ -152,6 +169,11 @@ let rec parseExpression = (tokens: list<token>, ~minPrec: int=0) => {
         ->Result.flatMap(((right, rest2)) => {
           climb(BinaryOp(Logic(Or), left, right), rest2)
         })
+      | list{Assign, ...rest} if precedence(Assign) >= minPrec =>
+        parseExpression(rest, ~minPrec=precedence(Assign))
+        ->Result.flatMap(((right, rest2)) => {
+          climb(BinaryOp(Assign, left, right), rest2)
+        })
       | _ => Ok((left, tokens))
       }
     }
@@ -160,19 +182,62 @@ let rec parseExpression = (tokens: list<token>, ~minPrec: int=0) => {
   })
 }
 
-let parseStatement = (tokens: list<token>) => {
+let parseDeclaration = (tokens: list<token>) => {
+  Console.log(tokens->List.toArray)
   switch tokens {
+  | list{Int, Identifier(name), Semicolon, ...tail} =>
+    Ok(Declaration(name, None), tail)
+  | list{Int, Identifier(name), Assign, ...tail} =>
+    parseExpression(tail)->Result.flatMap(((expr, tail1)) => {
+      switch tail1 {
+      | list{Semicolon, ...rest} => Ok(Declaration(name, Some(expr)), rest)
+      | _ => Error("Expected semicolon")
+      }
+    })
+  | _ => Error("Expected data type")
+  }
+}
+
+let parseStatement = (tokens: list<token>) => {
+  let? Ok(stmt, tail) = switch tokens {
+    | list{Semicolon, ...tail} => Ok(Null, tail)
     | list{
       Return,
       ...tail
     } =>
       parseExpression(tail)->Result.flatMap(((expr, tail1)) => {
         switch tail1 {
-        | list{Semicolon, ...rest} => Ok(ReturnStatement(expr), rest)
+        | list{Semicolon, ...rest} => Ok(Return(expr), rest)
         | _ => Error("Expected semicolon")
         }
       })
-    | _ => Error("Expected return statement")
+    | list{
+      ...tail
+    } =>
+      parseExpression(tail)->Result.flatMap(((expr, tail1)) => {
+        switch tail1 {
+        | list{Semicolon, ...rest} => Ok(Return(expr), rest)
+        | _ => Error("Expected semicolon")
+        }
+      })
+  }
+
+  Ok(Statement(stmt), tail)
+}
+
+let parseBlockItem = (tokens: list<token>) => {
+  switch tokens {
+  | list{Int, ...tail} => parseDeclaration(list{Int, ...tail})
+  | list{...tail} => parseStatement(tail)
+  }
+}
+
+let rec parseBlock = (tokens: list<token>, ~acc=list{}) => {
+  switch parseBlockItem(tokens) {
+  | Ok((stmt, tail)) => parseBlock(tail, ~acc=list{...acc, stmt})
+  | Error(error) =>
+    Console.error(error)
+    (acc, tokens)
   }
 }
 
@@ -187,12 +252,12 @@ let parseFunction = (tokens: list<token>) => {
       OpenBrace,
       ...tail
     } =>
-      parseStatement(tail)->Result.flatMap(((body, rest)) => {
-        switch rest {
-          | list{CloseBrace, ...tail1} => Ok(Function(name, body), tail1)
-          | _ => Error("Expected closing brace '}'")
-        }
-      })
+      let (body, rest) = parseBlock(tail)
+      Console.log(body->List.toArray)
+      switch rest {
+        | list{CloseBrace, ...tail1} => Ok(Function(name, body), tail1)
+        | _ => Error("Expected closing brace '}'")
+      }
     | list{
       Int,
       Identifier(_),
@@ -242,23 +307,47 @@ let parse = tokens => {
 }
 
 let rec prettyPrint = (tree: tree, indent: int): string => {
+  let printStatement = statement => {
+    switch statement {
+    | Return(body) => `Return(\n${prettyPrint(Expression(body), indent + 1)})`
+    | Null => `Null`
+    | Expression(body) => `Expression(\n${prettyPrint(Expression(body), indent + 1)})`
+    }
+  }
   let pad = String.repeat("  ", indent)
   switch tree {
-  | ReturnStatement(body) => `${pad}ReturnStatement(\n${prettyPrint(body, indent + 1)})`
+  | BlockItem(Declaration(name, expr)) =>
+    switch expr {
+    | Some(body) => 
+      `${pad}Declaration(${name}, \n${prettyPrint(Expression(body), indent + 1)})`
+    | None => `${pad}Declaration(${name})`
+    }
+  | BlockItem(Statement(stmt)) => pad + printStatement(stmt)
   | Function(name, body) =>
-    `${pad}Function("${name}",\n${prettyPrint(body, indent + 1)})`
+    let bodyStr = body
+    ->List.toArray
+    ->Array.map(blockItem => {
+      let item = BlockItem(blockItem)
+      prettyPrint(item, indent + 1)
+    })
+    ->Array.join(",\n")
+
+    `${pad}Function(${name}, [\n\r${bodyStr}])`
   | Program(body) =>
     `${pad}Program(\n${prettyPrint(body, indent + 1)})`
-  | UnaryOp(op, body) =>
+  | Expression(UnaryOp(op, body)) =>
     let operation = switch op {
     | BitwiseComp => "BitwiseComp"
     | Negate => "Negate"
     | Not => "Not"
     }
 
-    `${pad}${operation}(\n${prettyPrint(body, indent + 1)})`
-  | Literal(value) => `${pad}Literal(${value->Int.toString})`
-  | BinaryOp(op, left, right) =>
+    `${pad}${operation}(\n${prettyPrint(Expression(body), indent + 1)})`
+  | Expression(Literal(value)) => `${pad}Literal(${value->Int.toString})`
+  | Expression(Var(value)) => `${pad}Var(${value})`
+  | Expression(Assignment(left, right)) =>
+    `${pad}Assignment(${prettyPrint(Expression(left), indent + 1)}, ${prettyPrint(Expression(right), indent + 1)})`
+  | Expression(BinaryOp(op, left, right)) =>
     let operation = switch op {
     | Arithmetic(Add) => "Add"
     | Arithmetic(Multiply) => "Multiply"
@@ -273,8 +362,9 @@ let rec prettyPrint = (tree: tree, indent: int): string => {
     | Comparison(GreaterOrEqual) => "GreaterOrEqual"
     | Logic(And) => "And"
     | Logic(Or) => "Or"
+    | Assign => "Assign"
     }
-    `${pad}${operation}(\n${prettyPrint(left, indent + 1)},\n${prettyPrint(right, indent+1)})`
+    `${pad}${operation}(\n${prettyPrint(Expression(left), indent + 1)},\n${prettyPrint(Expression(right), indent+1)})`
   }
 }
 

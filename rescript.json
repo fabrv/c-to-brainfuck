@@ -8,6 +8,9 @@
     "module": "esmodule",
     "in-source": true
   },
+  "experimental-features": {
+    "LetUnwrap": true
+  },
   "suffix": ".js",
   "dependencies": ["rescript-bun"],
   "compiler-flags": ["-open RescriptBun", "-open RescriptBun.Globals"]

@@ -55,9 +55,9 @@ type instr =
 
 let rec generateADT = (tree, next) => {
   switch tree {
-  | Literal(value) => (list{LDI(value)}, next)
-  | UnaryOp(op, expr) =>
-    let (code, c1) = generateADT(expr, next)
+  | Expression(Literal(value)) => (list{LDI(value)}, next)
+  | Expression(UnaryOp(op, expr)) =>
+    let (code, c1) = generateADT(Expression(expr), next)
     let opInstr = switch op {
     | Negate => list{DEC(A), NOT}
     | BitwiseComp => list{NOT}
@@ -80,7 +80,7 @@ let rec generateADT = (tree, next) => {
       },
       c1+2
     )
-  | BinaryOp(Arithmetic(op), left, right) =>
+  | Expression(BinaryOp(Arithmetic(op), left, right)) =>
     let operation = switch op {
     | Multiply => MUL(B)
     | Divide => DIV(B)
@@ -89,8 +89,8 @@ let rec generateADT = (tree, next) => {
     | Mod => MOD(B)
     }
 
-    let (rightCode, c1) = generateADT(right, next)
-    let (leftCode, c2) = generateADT(left, c1)
+    let (rightCode, c1) = generateADT(Expression(right), next)
+    let (leftCode, c2) = generateADT(Expression(left), c1)
 
     (
       list{
@@ -102,9 +102,9 @@ let rec generateADT = (tree, next) => {
       },
       c2
     )
-  | BinaryOp(Logic(op), left, right) =>
-    let (leftCode, c1) = generateADT(left, next)
-    let (rightCode, c2) = generateADT(right, c1)
+  | Expression(BinaryOp(Logic(op), left, right)) =>
+    let (leftCode, c1) = generateADT(Expression(left), next)
+    let (rightCode, c2) = generateADT(Expression(right), c1)
 
     (
       list{
@@ -134,9 +134,9 @@ let rec generateADT = (tree, next) => {
       },
       c2+2
     )
-  | BinaryOp(Comparison(op), left, right) =>
-    let (rightCode, c1) = generateADT(right, next)
-    let (leftCode, c2) = generateADT(left, c1)
+  | Expression(BinaryOp(Comparison(op), left, right)) =>
+    let (rightCode, c1) = generateADT(Expression(right), next)
+    let (leftCode, c2) = generateADT(Expression(left), c1)
     (
       list{
         ...rightCode,
@@ -160,14 +160,23 @@ let rec generateADT = (tree, next) => {
       },
       c2+2
     )
-  | ReturnStatement(expr) =>
-    let (code, c) = generateADT(expr, next)
+  | BlockItem(Statement(Return(expr))) =>
+    let (code, c) = generateADT(Expression(expr), next)
     (
       list{...code, RET},
       c
     )
   | Function(name, body) =>
-    let (code, c) = generateADT(body, next)
+    let (code, c) = body
+    ->List.reduce((list{}, next), ((adt, counter), item) => {
+      let (code, c) = generateADT(BlockItem(item), counter)
+      
+      (
+        list{...code, ...adt},
+        c
+      )
+    })
+
     (
       list{Label(name), ...code},
       c
