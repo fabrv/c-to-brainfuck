@@ -85,7 +85,7 @@ let rec generateADT = (tree, next) => {
     | Multiply => MUL(B)
     | Divide => DIV(B)
     | Add => ADD(B)
-    | Substract => SUB(B)
+    | Subtract => SUB(B)
     | Mod => MOD(B)
     }
 
