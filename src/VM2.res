@@ -778,7 +778,7 @@ let ld = (reg: reg) => {
     "[-]>[-]<",
     Patterns.toMem(actualReg),
     loop([
-      move(8),"+",move(-8),
+      move(12),"+",move(-12),
       Patterns.fromMem(actualReg),"+",
       Patterns.toMem(actualReg),"-",
     ]),
@@ -1113,9 +1113,9 @@ let jmpr = (reg: reg) => {
 
 let print = (reg: reg) => {
   [
-    move(reg->getRegOffset),
-    ".>.<",
-    move(-(reg->getRegOffset))
+    move(reg->getRegOffset + 1),
+    ".",
+    move(-(reg->getRegOffset + 1))
   ]->Array.join("")
 }
 
@@ -1175,7 +1175,8 @@ let run = (instructions: array<string>) => {
         code,
         // ^^^ INSTRUCTION CODE ^^^
         regInc(IP),
-        move(-4),"+",move(4),
+        // flag "an instruction ran this pass"; a counter would wrap to 0 after 256
+        move(-4),"[-]+",move(4),
         move(T1->getRegOffset),
       ]),
       move(-(T1->getRegOffset)),

@@ -1,0 +1,17 @@
+LDI 5
+TST
+LDI 0
+JEQ l1
+INC A
+l1:
+STO B
+LDI 0
+JNE l2
+INC A
+l2:
+STO C
+LDI 0
+JGT l3
+INC A
+l3:
+STO D

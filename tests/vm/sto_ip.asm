@@ -1,0 +1,6 @@
+LDI 4
+STO IP
+LDI 1
+STO B
+LDI 2
+STO C

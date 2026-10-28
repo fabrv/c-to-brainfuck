@@ -1,0 +1,9 @@
+LDI 6
+STO B
+JMPR B
+LDI 1
+STO C
+JMP e
+LDI 2
+STO D
+e:

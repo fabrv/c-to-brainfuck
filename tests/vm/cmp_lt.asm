@@ -1,0 +1,33 @@
+LDI 3
+STO B
+LDI 2
+CMP B
+LDI 0
+JLT l1
+INC A
+l1:
+STO C
+LDI 0
+JLE l2
+INC A
+l2:
+STO D
+LDI 0
+JGT l3
+INC A
+l3:
+STO E
+LDI 0
+JGE l4
+INC A
+l4:
+STO B
+LDI 0
+JEQ l5
+INC A
+l5:
+PUSH A
+LDI 0
+JNE l6
+INC A
+l6:

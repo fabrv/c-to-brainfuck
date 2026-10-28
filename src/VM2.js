@@ -839,9 +839,9 @@ function ld(reg) {
     "[-]>[-]<",
     toMem(actualReg),
     Operations.loop([
-      Operations.move(8),
+      Operations.move(12),
       "+",
-      Operations.move(-8),
+      Operations.move(-12),
       fromMem(actualReg),
       "+",
       toMem(actualReg),
@@ -1243,9 +1243,9 @@ function jmpr(reg) {
 
 function print(reg) {
   return [
-    Operations.move(getRegOffset(reg)),
-    ".>.<",
-    Operations.move(-getRegOffset(reg) | 0)
+    Operations.move(getRegOffset(reg) + 1 | 0),
+    ".",
+    Operations.move(-(getRegOffset(reg) + 1 | 0) | 0)
   ].join("");
 }
 
@@ -1313,7 +1313,7 @@ function run(instructions) {
       code,
       regInc("IP"),
       Operations.move(-4),
-      "+",
+      "[-]+",
       Operations.move(4),
       Operations.move(getRegOffset("T1"))
     ]),

@@ -1,0 +1,15 @@
+LDI 100
+STO SP
+CALL f
+STO B
+MOV FP
+STO C
+MOV SP
+STO D
+JMP end
+f:
+MOV FP
+STO E
+LDO FP, 0
+RET
+end:
